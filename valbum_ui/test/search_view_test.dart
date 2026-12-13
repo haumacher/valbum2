@@ -19,6 +19,7 @@ import 'l10n_german_test.dart' show speakGerman;
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 const String dataUrl = "http://server/valbum/data";
 
@@ -302,11 +303,11 @@ void main() {
     // The edit mode, by a long press on the tile, which selects it.
     await withFakeImageHttp(() => tester.longPress(tile));
     await settle(tester);
-    var action = find.descendant(
-        of: tile, matching: find.byTooltip(l10n.useAsAlbumPicture));
-    expect(action, findsOneWidget,
+    // An entry of the photo's menu, its ⋮ on the tile (issue #322).
+    await openPhotoMenu(tester, tile);
+    expect(find.byKey(const Key("tile-context-album-picture")), findsOneWidget,
         reason: "Offered on a saved search's tile to whoever may edit it.");
-    await tester.tap(action);
+    await tapPhotoMenuEntry(tester, "tile-context-album-picture");
     await settle(tester);
     await tester.tap(find.byIcon(Icons.save));
     await settle(tester);

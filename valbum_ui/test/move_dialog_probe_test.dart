@@ -81,9 +81,10 @@ void main() {
     expect(Uri.decodeFull(put.url.toString()), "${k.dataUrl}/2001-01-01 Probe/");
     var post =
         requests.singleWhere((r) => r.url.queryParameters["action"] == "move");
-    // The album was created for the move, see issue #277.
+    // The album was created for the move, see issue #277; the photo whose
+    // menu moved the selection covers it (#273, #322).
     expect(post.body,
-        '{"target":"2001-01-01 Probe","names":[{"name":"a.jpg"},{"name":"g1.jpg"},{"name":"clip.mp4"}],"created":{"cover":""}}');
+        '{"target":"2001-01-01 Probe","names":[{"name":"a.jpg"},{"name":"g1.jpg"},{"name":"clip.mp4"}],"created":{"cover":"a.jpg"}}');
     expect(find.textContaining("Moved 3 images to '2001-01-01 Probe'."),
         findsOneWidget);
   });

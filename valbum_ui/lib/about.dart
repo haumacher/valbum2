@@ -1,10 +1,10 @@
 /// What the app is, and where it comes from: the About dialog, issue #187.
 ///
-/// Offered at the end of every main menu — the listing, the album, the inbox,
-/// the viewer — and therefore inside a share link too, where the album's
-/// floating menu is what a visitor has, and on the bare pages a dead link
-/// ends on ([aboutButton]). A visitor who received a link is exactly who
-/// asks "what is this?".
+/// Offered as the last entry of the settings page (issue #322), and at the
+/// end of the menus a visitor of a link sees — the listing, the album, the
+/// viewer, the overview of what is shared with them — who has no settings
+/// page, and on the bare pages a dead link ends on ([aboutButton]). A
+/// visitor who received a link is exactly who asks "what is this?".
 ///
 /// Flutter's own [AboutDialog] is the frame: it is localized by the Material
 /// localizations, and its "View licenses" page lists the licences of every
@@ -102,7 +102,8 @@ void showAbout(BuildContext context) {
   );
 }
 
-/// The menu entry opening [showAbout], the last of every main menu.
+/// The menu entry opening [showAbout], the last of the menus a visitor of a
+/// link sees, who has no settings page to find it on (issue #322).
 PopupMenuItem<void Function(BuildContext)> aboutMenuItem(
   AppLocalizations l10n,
 ) =>

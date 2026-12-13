@@ -349,7 +349,7 @@ Every user holds one permission for the whole space — a role, a clearance and 
 
 ### Privacy levels
 
-Each photo is **Public**, **Members** or **Private**, set on its tile. A caller sees only what their
+Each photo is **Public**, **Members** or **Private**, set in its menu (⋮). A caller sees only what their
 clearance allows; a visitor who is not signed in sees public photos (with `--auth writes` or
 `anonymous: public`). *View as* in the album menu shows the album as members or the public see it.
 
@@ -367,8 +367,9 @@ and whether it may add photos. The link is shown once — treat it like a passwo
 
 - **Inbox**: *Make this an inbox* in the album properties. Photos are shown by day; tap a day to
   select it and move it into an album. The camera-roll sync creates one named `Inbox`.
-- **Moving**: *Move to…* for a selection, *Move album to…* for the album. Nothing is overwritten; a
-  photo the target already holds is set aside.
+- **Moving**: *Move to…* in the photo's menu (⋮) for a selection or the photo shown, *Move album
+  to…* in the album menu for the album. Nothing is overwritten; a photo the target already holds is
+  set aside.
 - **Reordering**: in the edit mode, drag a tile by its handle (top right).
 - **Dates and filing**: an album's date comes from its properties, its folder name or its earliest
   photo. A folder may file new albums by year or by year and month (*Filing rule*).
@@ -377,7 +378,7 @@ and whether it may add photos. The link is shown once — treat it like a passwo
 - **Deleting an album**: *Delete album…* moves it into the space's trash folder (an empty one is
   removed).
 - **Downloading**: *Download original* in the photo viewer; a selection in the edit mode downloads
-  as one zip (a phone saves the photos one by one).
+  as one zip from the photo's menu (a phone saves the photos one by one).
 
 ### Faces
 

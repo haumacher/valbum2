@@ -165,11 +165,11 @@ void main() {
 
         // Widening the filter brings it back. The edit mode's menu is long
         // enough to scroll in the test's window.
-        await tester.tap(find.byIcon(Icons.more_vert));
+        await tester.tap(find.byIcon(Icons.more_vert).last);
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byIcon(Icons.add_circle_outline));
+        await tester.ensureVisible(find.byKey(const Key("min-rating--1")));
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.add_circle_outline));
+        await tester.tap(find.byKey(const Key("min-rating--1")));
         await tester.pumpAndSettle();
         expect(tile("landscape.jpg"), findsOneWidget);
         expect(ratingColor(tester, Icons.remove), Colors.amberAccent);

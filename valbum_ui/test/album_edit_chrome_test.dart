@@ -93,19 +93,21 @@ void main() {
     });
   });
 
-  testWidgets('the menu names the view on the screen and offers the three',
+  testWidgets('the menu\'s row highlights the view on the screen (#322)',
       (tester) async {
     await withFakeImageHttp(() async {
       await pumpEditMode(tester, editableAlbum([]));
       await openMenu(tester);
 
       expect(find.text("View as"), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key("view-as-state"))).data,
-        "yourself",
-      );
       for (var value in ViewAs.values) {
         expect(find.byKey(Key("view-as-${value.name}")), findsOneWidget);
+        expect(
+          tester
+              .widget<IconButton>(find.byKey(Key("view-as-${value.name}")))
+              .isSelected,
+          value == ViewAs.owner,
+        );
       }
     });
   });
@@ -133,8 +135,10 @@ void main() {
       // And the menu now says which view that is.
       await openMenu(tester);
       expect(
-        tester.widget<Text>(find.byKey(const Key("view-as-state"))).data,
-        "public",
+        tester
+            .widget<IconButton>(find.byKey(const Key("view-as-public")))
+            .isSelected,
+        isTrue,
       );
 
       // The way back out of the preview is in the same menu.

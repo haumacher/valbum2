@@ -41,6 +41,7 @@ import 'label_dialog.dart';
 import 'l10n/app_localizations.dart';
 import 'listing_view.dart';
 import 'news.dart';
+import 'menu_rows.dart';
 import 'move_view.dart';
 import 'name_date.dart';
 import 'resource.dart';
@@ -86,14 +87,6 @@ enum ViewAs {
         ViewAs.owner => l10n.viewAsYourself,
         ViewAs.members => l10n.viewAsMembers,
         ViewAs.public => l10n.viewAsPublic,
-      };
-
-  /// The same view named in the line that says which one is on the screen:
-  /// "View as — yourself", see [AlbumContentState.albumMenu] (issue #100).
-  String state(AppLocalizations l10n) => switch (this) {
-        ViewAs.owner => l10n.viewAsStateYourself,
-        ViewAs.members => l10n.viewAsStateMembers,
-        ViewAs.public => l10n.viewAsStatePublic,
       };
 
   /// The value of the `viewAs` request parameter, `null` for the [owner],
@@ -1441,17 +1434,6 @@ class AlbumContentState extends State<AlbumContent>
         delegate: widget.albumState.navigator.delegate,
       );
 
-  /// Whether the menu's move acts on the selection, see issue #121.
-  ///
-  /// Exactly the condition the toolbar button carried: the edit mode holding
-  /// a selection. The edit mode itself already asks for `edit` and refuses a
-  /// share link, see [editMode].
-  ///
-  /// A reference moves as a reference (issue #307): its photograph stays where
-  /// it lies.
-  bool get mayMoveSelection =>
-      selection.isNotEmpty && PhotoAction.move.allowedFor(photoFacts);
-
   /// The photographs of the selection another album can reference, see issues
   /// #221 and #307: every selected image (a group by its representative),
   /// never a photograph that is gone.
@@ -1463,24 +1445,6 @@ class AlbumContentState extends State<AlbumContent>
             part.thumbnailName,
       ];
 
-  /// Whether "Add to album (as reference)…" is offered: a selection of the
-  /// edit mode holding a photograph (issues #221, #307).
-  bool get mayCollectSelection =>
-      editMode &&
-      PhotoAction.collect.allowedFor(photoFacts) &&
-      collectableNames.isNotEmpty;
-
-  /// Adds the selected photographs to another album as references, chosen or
-  /// created in the picker, see issues #221 and #307. Nothing changes in this
-  /// album.
-  Future<void> collectSelection() => collectWithPicker(
-        context: context,
-        client: client,
-        source: widget.albumState.path,
-        names: collectableNames,
-        delegate: widget.albumState.navigator.delegate,
-      );
-
   /// The references of the selection, by their names in this album (issue
   /// #307).
   List<String> get selectedReferences => [
@@ -1488,12 +1452,6 @@ class AlbumContentState extends State<AlbumContent>
           if (isSelected(part) && part is ImagePart && isReference(part))
             part.name,
       ];
-
-  /// Whether "Remove from album" is offered: a selection of the edit mode
-  /// holding a reference, see issues #221 and #307.
-  bool get mayRemoveReferences =>
-      PhotoAction.removeReference.allowedFor(photoFacts) &&
-      selectedReferences.isNotEmpty;
 
   /// Takes the selected references out of this album, see issues #221 and
   /// #307.
@@ -1550,11 +1508,6 @@ class AlbumContentState extends State<AlbumContent>
         self.parts.whereType<AbstractImage>().length;
     return label == null && !hidesSome ? parts : labelView(parts, label);
   }
-
-  /// Whether "Label…" is offered: a selection of the edit mode (issue #213).
-  bool get mayLabelSelection =>
-      PhotoAction.labels.allowedFor(photoFacts) &&
-      selection.any((part) => part is AbstractImage);
 
   /// Gives the selected photographs labels or takes labels off them, in the
   /// edit buffer (issue #213): saved with the album like every other edit.
@@ -1756,8 +1709,8 @@ class AlbumContentState extends State<AlbumContent>
 
   /// The originals the menu's download takes, see issues #164 and #209.
   ///
-  /// With the `download` right on the album only: the images of the selection
-  /// while the edit mode holds one, and otherwise the view — every image shown
+  /// With the `download` right on the album only: always the view (the
+  /// selection is downloaded from the photo's menu, issue #322) — every image shown
   /// at the rating filter standing, for a member exactly as for a share link,
   /// photographs and videos alike, and only the photographs of the label chip
   /// standing (#213). What the view does not show is not taken: an image below
@@ -1767,13 +1720,6 @@ class AlbumContentState extends State<AlbumContent>
   List<ImagePart> get downloadImages {
     if (!rights.mayDownload || isSearchView) {
       return const [];
-    }
-    // A reference whose photograph is gone has no original (#221, #307).
-    if (editMode && selection.isNotEmpty) {
-      return [
-        for (var image in downloadedImages(widget.album, selection))
-          if (!image.missing) image,
-      ];
     }
     return shownImages(shownParts(shownAlbum).toSet());
   }
@@ -2129,7 +2075,14 @@ class AlbumContentState extends State<AlbumContent>
   /// is part of it; otherwise the tile first becomes the selection alone, so
   /// that what the menu says is what it acts on. In the view mode it acts on
   /// the tile alone.
-  Future<void> showTileMenu(PhotoTile tile, Offset position) async {
+  ///
+  /// The ⋮ of the edit tile (issue #322) opens the same menu at the button,
+  /// [anchor]; a secondary click and the menu key at [position].
+  Future<void> showTileMenu(
+    PhotoTile tile,
+    Offset position, {
+    Rect? anchor,
+  }) async {
     if ((editMode || selectMode) && !tileSelected(tile.part)) {
       // The tile of a folded burst is all of its shots (issue #314).
       setState(() {
@@ -2139,13 +2092,66 @@ class AlbumContentState extends State<AlbumContent>
         lastClicked = tile.part;
       });
     }
-    await showPhotoTileMenu(
+    await showPhotoMenu(
       host: this,
       tile: tile,
-      position: position,
+      anchor: anchor ?? position & Size.zero,
       keyPrefix: "tile-context",
     );
   }
+
+  /// The parts a row of the photo's menu acts on: the selection where the
+  /// tile of [tile] is part of a selection of several, the tile alone
+  /// otherwise ([ratingTargets]).
+  List<AbstractImage> _rowTargets(PhotoTile tile) => [
+        for (var target in ratingTargets<AlbumPart>(tile.part, selection))
+          if (target is AbstractImage) target,
+      ];
+
+  @override
+  Future<void> ratePhotos(PhotoTile tile, int value) => rate(tile.part, value);
+
+  /// Sets the visibility of the photos of the row (issue #322), a group as a
+  /// whole ([setPrivacyOf]), into the buffer.
+  @override
+  Future<void> setPhotoPrivacy(PhotoTile tile, int level) async {
+    var targets = _rowTargets(tile);
+    editImage(() {
+      for (var target in targets) {
+        setPrivacyOf(target, level);
+      }
+    });
+  }
+
+  /// Turns the photos of the row (issue #322), a group by the photo its tile
+  /// shows, the album picture's crop carried along (#115), into the buffer.
+  @override
+  Future<void> turnPhotos(
+    PhotoTile tile,
+    Orientation Function(Orientation) operation,
+  ) async {
+    var targets = [
+      for (var target in _rowTargets(tile))
+        if (layouter.ToImage.toImage(target) case var image
+            when image.hasPicture)
+          image,
+    ];
+    editImage(() {
+      for (var image in targets) {
+        turnImage(image, operation(image.orientation));
+        syncIndexPictureOrientation(widget.album, image);
+      }
+    });
+  }
+
+  /// Makes the photo of [tile] the album's picture, see [indexPictureOf].
+  @override
+  Future<void> usePhotoAsAlbumPicture(PhotoTile tile) async =>
+      editImage(() => widget.album.indexPicture = indexPictureOf(tile.image));
+
+  @override
+  Future<void> selectSameCameraAs(PhotoTile tile) async =>
+      selectSameCamera(tile.image);
 
   @override
   void openPhoto(PhotoTile tile) => widget.pushPart(tile.part, tile.image.name);
@@ -2204,7 +2210,15 @@ class AlbumContentState extends State<AlbumContent>
     if (tile != null && !photoFacts.onSelection) {
       return downloadSelection([tile.image]);
     }
-    return downloadSelection(selectMode ? selectedDownloads : null);
+    if (selectMode) {
+      return downloadSelection(selectedDownloads);
+    }
+    // The selection of the edit mode, a reference whose photograph is gone
+    // left out: it has no original (#221, #307).
+    return downloadSelection([
+      for (var image in downloadedImages(widget.album, selection))
+        if (!image.missing) image,
+    ]);
   }
 
   @override
@@ -2788,272 +2802,219 @@ class AlbumContentState extends State<AlbumContent>
           WayBackButton(onPressed: widget.albumState.showParent),
       ];
 
-  /// The album's menu, with the rating filter in it.
+  /// The album's menu (issue #322): what concerns the album and the view of
+  /// it, nothing that concerns single photos or the selection — that is the
+  /// photo's menu, see `photo_actions.dart`. In groups: the view, all photos,
+  /// the album, the edit mode's own, and last the reload and the
+  /// administration.
   ///
-  /// The `+` and `-` keys stay the shortcut of the filter, see [onKey]; the
-  /// menu is the touch equivalent, telling the current threshold and offering
-  /// the two steps, each disabled at its GWT bound.
-  List<Widget> albumMenu(BuildContext context) => [
-        menu(context, [
-          // Whose album this is and what may be done with it, where that is
-          // not simply "mine", see issue #49.
-          if (sharedLine != null) ...[
-            PopupMenuItem<void Function(BuildContext)>(
-              enabled: false,
-              child: Text(sharedLine!, key: const Key("shared-line")),
-            ),
-            const PopupMenuDivider(),
-          ],
-          // The search of this album, see [maySearch]: it finds the album's
-          // own photographs alone (issue #249), and the search view offers to
-          // widen it to the whole library. An entry of the menu, not a button
-          // of the bar (issue #309); not in the edit mode, which a search
-          // would leave with its edits unsaved.
-          if (maySearch && !session.editMode)
-            keyedMenuItem(
-              const Key("open-search"),
-              Icons.search,
-              _l10n.searchAction,
-              (_) => widget.albumState.navigator
-                  .go(SearchRoute(widget.albumState.path)),
-            ),
-          // What the album is looked at as, in the edit session where the
-          // button used to be (issue #100): a line saying which view is on
-          // the screen, the three choices under it — the idiom the rating
-          // filter below uses.
-          if (session.editMode) ...viewAsEntries(),
-          if (_mayShare)
-            menuItem(
-                Icons.link, _l10n.shareLinkAction, (_) => shareAlbumLink()),
-          // What is done *with* this album, offered in the view mode as well
-          // as in the edit mode (issue #121): the properties were a toolbar
-          // icon of the edit mode alone, so retitling an album meant entering
-          // an edit session first.
-          if (mayEditAlbum)
-            keyedMenuItem(
-              const Key("album-properties"),
-              Icons.tune,
-              _l10n.albumProperties,
-              (_) => editProperties(),
-            ),
-          // Whether the album -- or the collection -- stands out in the folder
-          // it lies in (issue #239); an album at the root lies in none.
-          if (mayEditAlbum && widget.albumState.path.isNotEmpty)
-            keyedMenuItem(
-              const Key("toggle-star"),
-              widget.album.starred ? Icons.star_border : Icons.star,
-              widget.album.starred
-                  ? _l10n.removeStarAction
-                  : _l10n.addStarAction,
-              (_) => toggleStar(),
-            ),
-          // One entry, two meanings, told apart by what there is to move: the
-          // selection while the edit mode holds one, the album itself
-          // otherwise — which is the move the listing tile above offers.
-          if (mayMoveSelection)
-            keyedMenuItem(
-              const Key("move-to"),
-              Icons.drive_file_move,
-              _l10n.moveSubjectTo(ImageSubject(selection.length).asked(_l10n)),
-              (_) => moveSelection(),
-            )
-          else if (mayMoveAlbum)
-            keyedMenuItem(
-              const Key("move-to"),
-              Icons.drive_file_move,
-              _l10n.moveAlbumTo,
-              (_) => moveAlbum(),
-            ),
-          // The copy the `download` right promises (issues #164, #209): the
-          // selection of the edit mode, and otherwise the whole view.
-          if (downloadImages.isNotEmpty)
-            keyedMenuItem(
-              const Key("download-selection"),
-              Icons.download,
-              _l10n.downloadSelection(downloadImages.length),
-              (_) => downloadSelection(),
-            ),
-          // The labels of the selection, the album's sub-views (issue #213):
-          // an edit of the buffer like every other one, saved with it.
-          if (mayLabelSelection)
-            keyedMenuItem(
-              const Key("label-selection"),
-              Icons.label_outline,
-              _l10n.labelSelectionAction,
-              (_) => labelSelection(),
-            ),
-          // Some of them, for whoever has no edit mode to select in (#209).
-          if (maySelect)
-            keyedMenuItem(
-              const Key("select-mode"),
-              Icons.check_circle_outline,
-              _l10n.selectPhotos,
-              (_) => enterSelectMode(),
-            ),
-          // The bursts as one tile each, or every shot singly: a view of
-          // this device, remembered (issue #257).
-          if (offersStacking)
-            keyedMenuItem(
-              const Key("toggle-stacks"),
-              stacking ? Icons.view_module_outlined : Icons.burst_mode_outlined,
-              stacking ? _l10n.unstackShotsAction : _l10n.stackShotsAction,
-              (_) => setStacking(!stacking),
-            ),
-          // The delete the listing above offers on this album's own tile,
-          // asked from inside the album (#109) — and under the same condition
-          // the move is: the album is an entry of the listing above it, and
-          // changing that listing is what deleting it is.
-          if (mayDeleteAlbum)
-            keyedMenuItem(
-              const Key("delete-album"),
-              Icons.delete_outline,
-              _l10n.deleteAlbumAction,
-              (_) => deleteAlbum(),
-            ),
-          // An edit like every other one: offered inside the edit session, so
-          // that the new order is reviewed and saved (or discarded) the way a
-          // move or a heading is, see issue #76.
-          // Sections laid out before the images arrive, see issue #158 — in
-          // the view mode too where the album holds no image, since the edit
-          // mode is otherwise entered by a long press on a tile.
-          // A search shows its photographs in date order and stores no
-          // heading (issue #227).
-          if ((editMode || (mayEnterEditMode && !holdsImages)) &&
-              !isSearch(widget.album))
-            keyedMenuItem(
-              const Key("add-heading"),
-              Icons.title,
-              _l10n.addHeading,
-              (_) => addHeading(),
-            ),
-          if (editMode && !isSearch(widget.album))
-            menuItem(Icons.sort, _l10n.sortByDate, (_) => sortByDate()),
-          // The headings made from the photos (issue #238), into the buffer
-          // like the other heading actions beside it.
-          if (editMode && holdsImages && !isSearch(widget.album))
-            keyedMenuItem(
-              const Key("group-by"),
-              Icons.segment,
-              _l10n.groupByAction,
-              (_) => groupBy(),
-            ),
-          menuLabel(
-            _l10n.minRatingLabel,
-            "≥ $minRating",
-            valueKey: const Key("minRating"),
+  /// The `+` and `-` keys stay the shortcut of the rating filter, see
+  /// [onKey]; the menu's row sets the lowest rating shown in one tap.
+  List<Widget> albumMenu(BuildContext context) {
+    var search = isSearch(widget.album);
+    var groups = <List<PopupMenuEntry<void Function(BuildContext)>>>[
+      // The view.
+      [
+        // The search of this album, see [maySearch]: it finds the album's
+        // own photographs alone (issue #249), and the search view offers to
+        // widen it to the whole library. Not in the edit mode, which a
+        // search would leave with its edits unsaved.
+        if (maySearch && !session.editMode)
+          keyedMenuItem(
+            const Key("open-search"),
+            Icons.search,
+            _l10n.searchAction,
+            (_) => widget.albumState.navigator
+                .go(SearchRoute(widget.albumState.path)),
           ),
-          menuItem(
-            Icons.add_circle_outline,
-            _l10n.showMoreImages,
-            (_) => showMore(),
-            enabled: minRating > minMinRating,
+        minRatingRow(),
+        // The bursts as one tile each, or every shot singly: a view of
+        // this device, remembered (issue #257).
+        if (offersStacking)
+          keyedMenuItem(
+            const Key("toggle-stacks"),
+            stacking ? Icons.view_module_outlined : Icons.burst_mode_outlined,
+            stacking ? _l10n.unstackShotsAction : _l10n.stackShotsAction,
+            (_) => setStacking(!stacking),
           ),
-          menuItem(
-            Icons.remove_circle_outline,
-            _l10n.showFewerImages,
-            (_) => showLess(),
-            enabled: minRating < maxMinRating,
+        // Who is in this album, see issue #126. Offered to everybody who
+        // sees the menu — only the editing controls need `edit`, and the
+        // screen says so itself — but never in a share link, which the
+        // server answers no face at all (issue #124), and never where the
+        // space does not look for faces or this album has none.
+        if (mayOpenPersons(context) && !showsOtherAlbums)
+          keyedMenuItem(
+            const Key("persons"),
+            Icons.people_outline,
+            _l10n.personsMenuEntry,
+            (_) => showPersons(),
           ),
-          // References to the selection in another album, chosen or created
-          // (issues #221, #307); nothing changes in this album. Below the
-          // filter, so that the entries a selection always had keep their
-          // places.
-          if (mayCollectSelection)
-            keyedMenuItem(
-              const Key("add-to-collection"),
-              Icons.add_link,
-              _l10n.addToAlbumAsReference,
-              (_) => collectSelection(),
-            ),
-          if (mayRemoveReferences)
-            keyedMenuItem(
-              const Key("remove-from-collection"),
-              Icons.link_off,
-              _l10n.removeReference,
-              (_) => removeSelectedReferences(),
-            ),
-          // What a saved search looks for, and what it found added to an
-          // album as references (issues #227, #307).
-          if (mayEditSearch)
-            keyedMenuItem(
-              const Key("edit-search"),
-              Icons.manage_search,
-              _l10n.editSearch,
-              (_) => editSearch(),
-            ),
-          if (mayCollectAll)
-            keyedMenuItem(
-              const Key("collect-all"),
-              Icons.add_link,
-              _l10n.addAllToAlbumAsReference,
-              (_) => collectAll(),
-            ),
-
+        // The photographs rated as trash, restored or purged on a page of
+        // their own, see issue #152.
+        if (mayShowTrash)
+          keyedMenuItem(
+            const Key("show-trash"),
+            Icons.delete_sweep_outlined,
+            _l10n.showTrash,
+            (_) => showTrash(),
+          ),
+      ],
+      // All photos of the view.
+      [
+        // Some of them, for whoever has no edit mode to select in (#209).
+        if (maySelect)
+          keyedMenuItem(
+            const Key("select-mode"),
+            Icons.check_circle_outline,
+            _l10n.selectPhotos,
+            (_) => enterSelectMode(),
+          ),
+        // The copy the `download` right promises (issues #164, #209): the
+        // whole view; the selection is downloaded from the photo's menu.
+        if (downloadImages.isNotEmpty)
+          keyedMenuItem(
+            const Key("download-selection"),
+            Icons.download,
+            _l10n.downloadSelection(downloadImages.length),
+            (_) => downloadSelection(),
+          ),
+        // What a saved search found, added to an album as references
+        // (issues #227, #307).
+        if (mayCollectAll)
+          keyedMenuItem(
+            const Key("collect-all"),
+            Icons.add_link,
+            _l10n.addAllToAlbumAsReference,
+            (_) => collectAll(),
+          ),
+      ],
+      // The album itself, offered in the view mode as well as in the edit
+      // mode (issue #121).
+      [
+        if (_mayShare)
+          menuItem(Icons.link, _l10n.shareLinkAction, (_) => shareAlbumLink()),
+        if (mayEditAlbum)
+          keyedMenuItem(
+            const Key("album-properties"),
+            Icons.tune,
+            _l10n.albumProperties,
+            (_) => editProperties(),
+          ),
+        // Whether the album -- or the collection -- stands out in the folder
+        // it lies in (issue #239); an album at the root lies in none.
+        if (mayEditAlbum && widget.albumState.path.isNotEmpty)
+          keyedMenuItem(
+            const Key("toggle-star"),
+            widget.album.starred ? Icons.star_border : Icons.star,
+            widget.album.starred
+                ? _l10n.removeStarAction
+                : _l10n.addStarAction,
+            (_) => toggleStar(),
+          ),
+        // The move the listing tile above offers.
+        if (mayMoveAlbum)
+          keyedMenuItem(
+            const Key("move-to"),
+            Icons.drive_file_move,
+            _l10n.moveAlbumTo,
+            (_) => moveAlbum(),
+          ),
+        // The delete the listing above offers on this album's own tile,
+        // asked from inside the album (#109).
+        if (mayDeleteAlbum)
+          keyedMenuItem(
+            const Key("delete-album"),
+            Icons.delete_outline,
+            _l10n.deleteAlbumAction,
+            (_) => deleteAlbum(),
+          ),
+        // What a saved search looks for (issue #227).
+        if (mayEditSearch)
+          keyedMenuItem(
+            const Key("edit-search"),
+            Icons.manage_search,
+            _l10n.editSearch,
+            (_) => editSearch(),
+          ),
+      ],
+      // The edit mode's own: edits like every other one, reviewed and saved
+      // (or discarded) the way a move or a heading is (issue #76).
+      [
+        // Sections laid out before the images arrive, see issue #158 — in
+        // the view mode too where the album holds no image, since the edit
+        // mode is otherwise entered by a long press on a tile. A search shows
+        // its photographs in date order and stores no heading (issue #227).
+        if ((editMode || (mayEnterEditMode && !holdsImages)) && !search)
+          keyedMenuItem(
+            const Key("add-heading"),
+            Icons.title,
+            _l10n.addHeading,
+            (_) => addHeading(),
+          ),
+        if (editMode && !search)
+          menuItem(Icons.sort, _l10n.sortByDate, (_) => sortByDate()),
+        // The headings made from the photos (issue #238).
+        if (editMode && holdsImages && !search)
+          keyedMenuItem(
+            const Key("group-by"),
+            Icons.segment,
+            _l10n.groupByAction,
+            (_) => groupBy(),
+          ),
+        // What the album is looked at as, in the edit session (#46, #100).
+        if (session.editMode) viewAsRow(),
+      ],
+      // Last.
+      [
+        menuItem(Icons.update, _l10n.reload, (_) => reloadShown()),
+        // Whoever may change this album may have the camera and the position
+        // read out of the files again, which an album described before they
+        // existed lacks, see issue #161.
+        if (mayEditAlbum && !showsOtherAlbums)
+          keyedMenuItem(
+            const Key("reanalyze"),
+            Icons.manage_search,
+            _l10n.reanalyze,
+            (_) => reanalyze(),
+          ),
+        // Only the administrator, who owns the server's own files: the
+        // entry a non-admin may not use is not offered at all, see #98.
+        if (mayRefreshCache(context) && !isSearchView)
+          keyedMenuItem(
+            const Key("refresh-previews"),
+            Icons.cleaning_services,
+            _l10n.refreshPreviews,
+            (_) => refreshPreviews(),
+          ),
+        // Who a personal link's visitor is, and the way to be somebody else
+        // (issue #202).
+        ...switchPersonEntries(context),
+        // What this app is: in the settings for a member (issue #322), here
+        // for a visitor of a link, who has none (#187).
+        if (share != null) aboutMenuItem(_l10n),
+      ],
+    ];
+    return [
+      menu(context, [
+        // Whose album this is and what may be done with it, where that is
+        // not simply "mine", see issue #49.
+        if (sharedLine != null) ...[
+          PopupMenuItem<void Function(BuildContext)>(
+            enabled: false,
+            child: Text(sharedLine!, key: const Key("shared-line")),
+          ),
           const PopupMenuDivider(),
-          menuItem(Icons.update, _l10n.reload, (_) => reloadShown()),
-          // Who is in this album, see issue #126. Offered to everybody who
-          // sees the menu — only the editing controls need `edit`, and the
-          // screen says so itself — but never in a share link, which the
-          // server answers no face at all (issue #124), and never where the
-          // space does not look for faces or this album has none.
-          if (mayOpenPersons(context) && !showsOtherAlbums)
-            keyedMenuItem(
-              const Key("persons"),
-              Icons.people_outline,
-              _l10n.personsMenuEntry,
-              (_) => showPersons(),
-            ),
-          // The photographs rated as trash, restored or purged on a page of
-          // their own, see issue #152.
-          if (mayShowTrash)
-            keyedMenuItem(
-              const Key("show-trash"),
-              Icons.delete_sweep_outlined,
-              _l10n.showTrash,
-              (_) => showTrash(),
-            ),
-          // Whoever may change this album may have the camera and the position
-          // read out of the files again, which an album described before they existed
-          // lacks, see issue #161.
-          if (mayEditAlbum && !showsOtherAlbums)
-            keyedMenuItem(
-              const Key("reanalyze"),
-              Icons.manage_search,
-              _l10n.reanalyze,
-              (_) => reanalyze(),
-            ),
-          // Only the administrator, who owns the server's own files: the
-          // entry a non-admin may not use is not offered at all, see #98.
-          if (mayRefreshCache(context) && !isSearchView)
-            keyedMenuItem(
-              const Key("refresh-previews"),
-              Icons.cleaning_services,
-              _l10n.refreshPreviews,
-              (_) => refreshPreviews(),
-            ),
-          // A visitor of a link has no server of their own to configure.
-          if (share == null)
-            menuItem(Icons.settings, _l10n.serverMenuEntry, openServerSettings),
-          // The way out of this device's sign-in, the very one of the
-          // settings screen; only where there is a sign-in to end.
-          if (share == null && mayOfferSignOut(context))
-            keyedMenuItem(
-              const Key("sign-out"),
-              Icons.logout,
-              _l10n.signOut,
-              (context) => signOutFromMenu(
-                context,
-                showRoot: widget.albumState.showRoot,
-              ),
-            ),
-          // What this app is, the last entry of every main menu — and the one
-          // a visitor of a share link most wants to find (#187).
-          // Who a personal link's visitor is, and the way to be somebody else
-          // (issue #202).
-          ...switchPersonEntries(context),
-          aboutMenuItem(_l10n),
-        ]),
-      ];
+        ],
+        for (var (index, group) in [
+          for (var group in groups)
+            if (group.isNotEmpty) group,
+        ].indexed) ...[
+          if (index > 0) const PopupMenuDivider(),
+          ...group,
+        ],
+      ]),
+    ];
+  }
 
   /// The menu of the view of an entry of the bell (issue #295): of the
   /// album's menu what applies to the photographs it shows — the download of
@@ -3076,51 +3037,54 @@ class AlbumContentState extends State<AlbumContent>
               _l10n.selectPhotos,
               (_) => enterSelectMode(),
             ),
-          menuLabel(
-            _l10n.minRatingLabel,
-            "≥ $minRating",
-            valueKey: const Key("minRating"),
-          ),
-          menuItem(
-            Icons.add_circle_outline,
-            _l10n.showMoreImages,
-            (_) => showMore(),
-            enabled: minRating > minMinRating,
-          ),
-          menuItem(
-            Icons.remove_circle_outline,
-            _l10n.showFewerImages,
-            (_) => showLess(),
-            enabled: minRating < maxMinRating,
-          ),
+          minRatingRow(),
           const PopupMenuDivider(),
           menuItem(Icons.update, _l10n.reload, (_) => reloadShown()),
         ]),
       ];
 
-  /// The "view as" switch of the edit session, see [setViewAs] (issue #46).
-  ///
-  /// Entries of the album's own menu since issue #100, where it was a button
-  /// of its own before: the app bar of the edit mode carries the way out, the
-  /// move, the properties, the save and the cancel, and a phone has no room
-  /// for a seventh control — while the menu is where the album's other
-  /// standing choice, the rating filter, already lives. The idiom is that
-  /// one: a label naming the view on the screen, the three choices under it.
-  List<PopupMenuEntry<void Function(BuildContext)>> viewAsEntries() => [
-        menuLabel(
-          _l10n.viewAsLabel,
-          viewAs.state(_l10n),
-          valueKey: const Key("view-as-state"),
-        ),
-        for (var value in ViewAs.values)
-          keyedMenuItem(
-            Key("view-as-${value.name}"),
-            value.icon,
-            value.label(_l10n),
-            (_) => setViewAs(value),
-          ),
-        const PopupMenuDivider(),
-      ];
+  /// The lowest rating the view shows, chosen in one tap (issue #322): poor,
+  /// unrated, good, very good, the floor standing highlighted.
+  PopupMenuEntry<void Function(BuildContext)> minRatingRow() => MenuButtonRow(
+        key: const Key("minRating"),
+        caption: _l10n.minRatingLabel,
+        buttons: [
+          for (var (value, icon, tooltip) in [
+            (-1, Icons.remove, _l10n.ratingPoor),
+            (0, Icons.radio_button_unchecked, _l10n.ratingUnrated),
+            (1, Icons.add, _l10n.ratingGood),
+            (2, Icons.star, _l10n.ratingVeryGood),
+          ])
+            MenuRowButton(
+              key: Key("min-rating-$value"),
+              icon: icon,
+              tooltip: tooltip,
+              active: minRating == value,
+              action: (_) => setMinRating(value),
+            ),
+        ],
+      );
+
+  /// Shows the photos rated [value] and better.
+  void setMinRating(int value) =>
+      setState(() => shownAlbum.minRating = value);
+
+  /// The "view as" switch of the edit session, see [setViewAs] (issues #46,
+  /// #100, #322): a row of the album's menu, the view on the screen
+  /// highlighted.
+  PopupMenuEntry<void Function(BuildContext)> viewAsRow() => MenuButtonRow(
+        caption: _l10n.viewAsLabel,
+        buttons: [
+          for (var value in ViewAs.values)
+            MenuRowButton(
+              key: Key("view-as-${value.name}"),
+              icon: value.icon,
+              tooltip: value.label(_l10n),
+              active: viewAs == value,
+              action: (_) => setViewAs(value),
+            ),
+        ],
+      );
 
   /// Says which view is on the screen while a preview is shown.
   Widget previewBanner() => Material(
@@ -4826,15 +4790,15 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
                     ),
                   ),
                 ),
-              if (active)
+              if (active && image.hasPicture)
                 Positioned(top: 0, left: 0, right: 0, child: topBar()),
               if (active) Positioned.fill(child: Center(child: centerBar())),
-              if (active && !image.missing)
+              if (active)
                 Positioned(
                   bottom: 0,
                   left: 0,
                   right: badgeRoom,
-                  child: bottomBar()!,
+                  child: bottomBar(),
                 ),
               if (badge != null) badge,
             ],
@@ -4844,29 +4808,28 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
     );
   }
 
-  /// The rotation tools, next to the selection mark.
-  ///
-  /// A reference whose photograph is gone (issues #221, #307) has nothing to
-  /// turn: it is only selected, to be removed.
+  /// The rotation tools (issue #322: the same three as the turn row of the
+  /// photo's menu), on a photo that has a picture to turn — not on a
+  /// reference whose photograph is gone (#221, #307), nor on a file that
+  /// cannot be read (#253).
   Widget topBar() => toolbar([
-        toolButton(
-          selected ? Icons.check_box : Icons.check_box_outline_blank,
-          _l10n.select,
-          () => album.toggleTile(part),
-          active: selected,
-        ),
-        // Nor has a file that cannot be read (issue #253).
-        if (image.hasPicture) ...[
-          toolButton(Icons.rotate_right, _l10n.turnRight, rotateRight),
-          toolButton(Icons.swap_vert, _l10n.flipVertically, flipVertically),
-          toolButton(Icons.rotate_left, _l10n.turnLeft, rotateLeft),
-        ],
+        toolButton(Icons.rotate_right, _l10n.turnRight, rotateRight),
+        toolButton(Icons.swap_vert, _l10n.flipVertically, flipVertically),
+        toolButton(Icons.rotate_left, _l10n.turnLeft, rotateLeft),
       ]);
 
-  /// The tools acting on the selection.
-  Widget? centerBar() {
+  /// The selection mark and, on a selected photo, the tools of the
+  /// selection's arrangement and the properties (issue #322); what concerns
+  /// the photo beyond that is in its menu, the ⋮ of [bottomBar].
+  Widget centerBar() {
+    var mark = toolButton(
+      selected ? Icons.check_box : Icons.check_box_outline_blank,
+      _l10n.select,
+      () => album.toggleTile(part),
+      active: selected,
+    );
     if (!selected || image.missing) {
-      return null;
+      return toolbar([mark]);
     }
     var self = part;
     // A reference is never a member of a group (issue #307): it stands for a
@@ -4876,6 +4839,7 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
     // in date order (issue #227).
     var search = isSearch(album.widget.album);
     return toolbar([
+      mark,
       // A file that cannot be read represents no group (issue #253).
       if (!search && multiSelected && !references && image.hasPicture)
         toolButton(Icons.join_left, _l10n.group, createGroup)
@@ -4907,76 +4871,47 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
             () => album.widget.albumState.showGroupView(stack),
           ),
       ],
-      // Everything one device contributed, in one gesture — the selection the
-      // recording time correction below then works on, see issue #78; on an
-      // image without camera data, everything else without any (#274). A
-      // file that cannot be read is not offered it (#253).
-      if (image.hasPicture)
-        toolButton(
-          selectSameCameraIcon(image),
-          selectSameCameraLabel(_l10n, image),
-          () => album.selectSameCamera(image),
-        ),
-      // A camera whose clock is off files its photos in the wrong place; the
-      // correction acts on the whole selection, see issue #77. A file that
-      // cannot be read has no recording time, only the time of the file
-      // (issue #253), and no picture to stand for the album.
-      if (image.hasPicture)
-        toolButton(
-          Icons.more_time,
-          _l10n.adjustRecordingTimeAction,
-          () => album.adjustRecordingTimeOf(part),
-        ),
       toolButton(Icons.notes, _l10n.imageProperties, editImageProperties),
-      // The image standing for the album in the listing above, chosen where
-      // the images are compared: the representative of a group stands for it.
-      if (image.hasPicture)
-        toolButton(
-          Icons.photo_album,
-          _l10n.useAsAlbumPicture,
-          setIndexPicture,
-          active: isIndexPicture(album.widget.album, image),
-        ),
     ]);
   }
 
-  /// The rating chooser and, beside it, the privacy level.
-  Widget? bottomBar() => image.missing
-      ? null
-      : toolbar([
-          ...ratingButtons(
-            _l10n,
-            rating: image.rating,
-            onRate: setRating,
-            button: toolButton,
+  /// The rating buttons and the ⋮ of the photo's menu (issue #322), which
+  /// keeps its size where the tile is too narrow for the bar: the buttons
+  /// shrink, the way to everything else stays a finger's target. A reference
+  /// whose photograph is gone has no rating, only its menu.
+  Widget bottomBar() => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (!image.missing)
+            Flexible(
+              child: toolbar(
+                ratingButtons(
+                  _l10n,
+                  rating: image.rating,
+                  onRate: setRating,
+                  button: toolButton,
+                ),
+              ),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black54,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Builder(
+              builder: (context) => toolButton(
+                Icons.more_vert,
+                MaterialLocalizations.of(context).showMenuTooltip,
+                () => showTileMenu(
+                  globalRectOf(context).center,
+                  anchor: globalRectOf(context),
+                ),
+                key: const Key("tile-menu"),
+              ),
+            ),
           ),
-          privacyButton(),
-        ]);
-
-  /// The privacy level of this tile, one tap per step (issue #46).
-  ///
-  /// One cycling button, not one button per level: the rating already spends
-  /// four buttons of this bar, and three more would shrink the whole toolbar
-  /// (it scales down to fit the tile) to the point of being unreadable. It
-  /// keeps the idiom of the rating buttons where it matters — one tap, no
-  /// dialog, and the current value is visible on the tile: the icon *is* the
-  /// level, and a restricted level is highlighted the way an active rating is.
-  Widget privacyButton() {
-    var level = privacyOf(part);
-    var next = nextPrivacy(level);
-    return toolButton(
-      privacyControlIcon(level),
-      // The generated signature names the next level first, see
-      // `app_localizations.dart`.
-      _l10n.privacyControlTooltip(
-        privacyName(_l10n, next),
-        privacyName(_l10n, level),
-      ),
-      () => setPrivacy(next),
-      active: level != privacyPublic,
-      key: const Key("privacy-control"),
-    );
-  }
+        ],
+      );
 
   Widget toolbar(List<Widget> buttons) => FittedBox(
         fit: BoxFit.scaleDown,
@@ -5032,18 +4967,6 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
   /// [AlbumContentState.rate] (issue #224).
   Future<void> setRating(int value) => album.rate(part, value);
 
-  /// Sets the privacy level of this tile's album part.
-  ///
-  /// A group is set as a whole — it is one thing to a viewer, see
-  /// [setPrivacyOf].
-  void setPrivacy(int level) =>
-      album.editImage(() => setPrivacyOf(part, level));
-
-  /// Makes this tile's image the album's index picture, see [indexPictureOf].
-  void setIndexPicture() => album.editImage(
-        () => album.widget.album.indexPicture = indexPictureOf(image),
-      );
-
   /// Groups the selected images, this tile's image representing the group.
   void createGroup() {
     var self = part;
@@ -5083,13 +5006,14 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
         ));
   }
 
-  /// The context menu of this tile, opened by a secondary click at
-  /// [position] (issue #156): the catalogue's tile menu, see
-  /// [AlbumContentState.showTileMenu] — on the whole selection when this tile
-  /// is part of it, otherwise this tile first becomes the selection alone.
-  Future<void> showTileMenu(Offset position) {
+  /// The photo's menu of this tile, opened by a secondary click at
+  /// [position] (issue #156) or by the ⋮ at [anchor] (#322): the
+  /// catalogue's menu, see [AlbumContentState.showTileMenu] — on the whole
+  /// selection when this tile is part of it, otherwise this tile first
+  /// becomes the selection alone.
+  Future<void> showTileMenu(Offset position, {Rect? anchor}) {
     var self = part as AbstractImage;
-    return album.showTileMenu(PhotoTile(self, image), position);
+    return album.showTileMenu(PhotoTile(self, image), position, anchor: anchor);
   }
 
   /// Edits the description of the image shown by this tile, see

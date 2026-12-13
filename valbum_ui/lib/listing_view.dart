@@ -352,11 +352,12 @@ class ListingView extends StatelessWidget {
                 (context) =>
                     signOutFromMenu(context, showRoot: albumState.showRoot),
               ),
-            // What this app is, the last entry of every main menu (#187).
             // Who a personal link's visitor is, and the way to be somebody else
             // (issue #202).
             ...switchPersonEntries(context),
-            aboutMenuItem(l10n),
+            // What this app is: in the settings for a member (issue #322),
+            // here for a visitor of a link, who has none (#187).
+            if (link != null) aboutMenuItem(l10n),
           ]),
         ],
       ),

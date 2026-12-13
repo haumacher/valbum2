@@ -187,10 +187,11 @@ Future<void> pumpAlbum(WidgetTester tester, VAlbumClient client) async {
   });
 }
 
-/// Opens the album menu of the view shown.
+/// Opens the album menu of the view shown: the last ⋮, a selected tile of
+/// the edit mode carries its own (#322).
 Future<void> openMenu(WidgetTester tester) async {
   await withFakeImageHttp(() async {
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_vert).last);
     await tester.pumpAndSettle();
   });
 }

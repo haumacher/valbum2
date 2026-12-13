@@ -1,5 +1,5 @@
 /// Tests of the context menu of an inbox tile (issue #222): a secondary click
-/// opens, at the pointer, the move first and then the inbox's other actions,
+/// opens, at the pointer, the photo's menu (#322) with the inbox's actions,
 /// each only where the caller may, acting on the selection the way the album
 /// edit mode's menu does (#156), and the browser's own menu is away while the
 /// inbox stands.
@@ -41,12 +41,14 @@ Future<Offset> secondaryClick(WidgetTester tester, String name) async {
 
 Finder entry(String name) => find.byKey(Key("inbox-context-$name"));
 
+/// In the order of the photo's menu (issue #322): what is done to the
+/// photo, then where it goes.
 const List<String> allEntries = [
-  "move",
-  "delete",
+  "crop",
   "properties",
   "time",
-  "crop",
+  "move",
+  "delete",
 ];
 
 /// The entries of the open menu, in their order.
@@ -91,7 +93,7 @@ void main() {
   tearDown(() => browserMenu = before);
 
   group('the entries per role', () {
-    testWidgets('an editor: the move first, then everything else',
+    testWidgets('an editor: what is done to the photo, then where it goes',
         (tester) async {
       await pumpInbox(tester, accepting());
       var at = await secondaryClick(tester, "d.jpg");
@@ -129,7 +131,7 @@ void main() {
       await pumpInbox(
           tester, accepting(rights: const ["view", "download", "contribute"]));
       await secondaryClick(tester, "d.jpg");
-      expect(shownEntries(tester), ["move", "delete", "properties"]);
+      expect(shownEntries(tester), ["properties", "move", "delete"]);
     });
 
     testWidgets('a viewer: the properties alone', (tester) async {
@@ -145,7 +147,7 @@ void main() {
           '"width": 1920, "height": 1080, "orientation": "IDENTITY"}]]}]';
       await pumpInbox(tester, (request) => inboxTree(request, album: video));
       await secondaryClick(tester, "v.mp4");
-      expect(shownEntries(tester), ["move", "delete", "properties", "time"]);
+      expect(shownEntries(tester), ["properties", "time", "move", "delete"]);
     });
   });
 

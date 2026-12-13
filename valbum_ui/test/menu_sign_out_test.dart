@@ -189,26 +189,25 @@ void main() {
 
       await openAlbumMenu(tester);
 
-      expect(find.byKey(const Key("about")), findsOneWidget);
+      // The menu is open — its Reload entry — and holds no sign-out.
+      expect(find.byIcon(Icons.update), findsOneWidget);
       expect(find.byKey(const Key("sign-out")), findsNothing);
     });
   });
 
-  testWidgets('the album menu signs out the same way and shows the root',
+  // Issue #322: the album's menu holds what concerns the album; the sign-out
+  // and the server are on the start page and the folders.
+  testWidgets('the album menu offers no sign-out and no server',
       (tester) async {
     await withFakeImageHttp(() async {
       var h = Harness();
       await h.pump(tester, devices: oneDevice, route: const ["Inbox"]);
       expect(find.byType(AlbumContent), findsOneWidget);
-      var before = h.rootGets.length;
 
-      await tapMenuSignOut(tester);
-      expect(find.byKey(const Key("sign-out-confirm")), findsOneWidget);
-      await tester.tap(find.byKey(const Key("sign-out-confirmed")));
-      await tester.pumpAndSettle();
-
-      expectSignedOut(h, before);
-      expect(find.byType(AlbumContent), findsNothing);
+      await openAlbumMenu(tester);
+      expect(find.byIcon(Icons.update), findsOneWidget);
+      expect(find.byKey(const Key("sign-out")), findsNothing);
+      expect(find.text(testL10n.serverMenuEntry), findsNothing);
     });
   });
 

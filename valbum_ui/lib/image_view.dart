@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Orientation;
 import 'package:flutter/services.dart';
 
 import 'about.dart';
@@ -23,7 +23,23 @@ import 'crop_editor.dart';
 import 'diagnostics.dart';
 import 'downloads.dart';
 import 'image_properties.dart';
-import 'album_edit.dart' show PlaneTransform;
+import 'album_edit.dart'
+    show
+        PlaneTransform,
+        adjustRecordingTime,
+        indexPictureOf,
+        offsetFor,
+        setPrivacyOf,
+        syncIndexPictureOrientation,
+        toggleRating;
+import 'album_labels.dart' show addLabel, albumLabels, imagesOfPart, removeLabel;
+import 'collections.dart' show isReference, removeReferencesFromAlbum;
+import 'album_model.dart' show AlbumInitializer;
+import 'album_view.dart'
+    show AdjustRecordingTimeDialog, ShiftToTime, TimeCorrection, UseNameDates, differingNameDate;
+import 'kept_photos.dart';
+import 'label_dialog.dart';
+import 'trash_view.dart' show trashRating;
 import 'form_dialog.dart';
 import 'image_transform.dart';
 import 'key_guard.dart';
@@ -305,6 +321,42 @@ void _leaveImmersive() {
   });
 }
 
+/// How a write of the viewer ended, see [ImageViewState._writeShown].
+enum _Write {
+  /// Written, or put into the edit session's buffer.
+  done,
+
+  /// Refused by the server, which said why.
+  refused,
+
+  /// Not sent: offline, or nowhere to write to.
+  notSent,
+}
+
+/// The order of an album's parts and of its groups, to be put back after a
+/// refused write that refiled a photo (see `adjustRecordingTime`).
+class _AlbumOrder {
+  final AlbumInfo album;
+  final List<AlbumPart> parts;
+  final List<(ImageGroup, List<ImagePart>, int)> groups;
+
+  _AlbumOrder.of(this.album)
+      : parts = [...album.parts],
+        groups = [
+          for (var part in album.parts)
+            if (part is ImageGroup)
+              (part, [...part.images], part.representative),
+        ];
+
+  void restore() {
+    album.parts = parts;
+    for (var (group, images, representative) in groups) {
+      group.images = images;
+      group.representative = representative;
+    }
+  }
+}
+
 /// Displays a single [AbstractImage] full-screen.
 ///
 /// The image is fitted into the viewport honouring its
@@ -399,6 +451,11 @@ class ImageView extends StatefulWidget {
   /// Called when a description was changed into the album's editing buffer.
   final VoidCallback? onEdited;
 
+  /// Whether the album's edit session holds edits not saved yet, asked
+  /// before a move or a removed reference (issue #322), which fetch the
+  /// album anew; `null` where there is no session.
+  final bool Function()? hasUnsavedEdits;
+
   /// The router, so that a photo taken back out of this album is fetched anew
   /// where it landed, see issue #134.
   ///
@@ -423,6 +480,7 @@ class ImageView extends StatefulWidget {
     this.folderPath,
     this.editing = false,
     this.onEdited,
+    this.hasUnsavedEdits,
     this.delegate,
   });
 
@@ -702,79 +760,528 @@ class ImageViewState extends State<ImageView>
       return;
     }
     var before = ImagePropertiesResult(image.comment, image.placeCaption);
-    setState(() => answer.applyTo(image));
-    if (inEditSession) {
-      // The album is being edited: this belongs in the same buffer as every
-      // other edit, and is written when the album is saved.
-      widget.onEdited?.call();
-      return;
-    }
-    var path = widget.editPath;
-    var target = source;
-    if (path == null && target == null) {
-      // Guarded by [mayEditDescription]; here for the reader.
-      return;
-    }
-    // Nothing was stored where the write was refused, offline or by the
-    // server, so nothing has changed: the caption says what the server
-    // holds, not what was attempted.
-    var refused = false;
-    var written = await writeAction(
-      context,
-      () async {
-        if (path != null) {
-          // The viewer's album is a sidecar of its own: written whole, by
-          // the server into the album a photograph of a collection or a
-          // saved search lies in (#221, #227).
-          await widget.client.saveAlbum(path, owner);
-        } else {
-          // A search, the copy of an album an entry of the bell shows: no
-          // sidecar to write whole, so the change goes into the album the
-          // photograph lies in (#294).
-          await widget.client.saveAlbum(
-            target!.folder,
-            await _describedSource(target, answer),
-          );
-        }
-        _forgetSource();
-      },
+    var written = await _writeShown(
+      change: () => answer.applyTo(image),
+      undo: () => before.applyTo(image),
+      intoSource: (_, stored) => answer.applyTo(stored),
       refusalKey: const Key("image-description-failed"),
-      onRefused: (_) => refused = true,
     );
-    if (written != null || !mounted) {
-      return;
-    }
-    setState(() => before.applyTo(image));
-    if (refused) {
+    if (written == _Write.refused && mounted) {
       // The text is not thrown away with the request: the dialog comes back
       // holding it, so that a retry costs no typing.
       await _askForDescription(owner, image, answer);
     }
   }
 
-  /// The album [target] the photograph lies in with the description
-  /// [answer], to be written where the viewer pages through no sidecar of its
-  /// own (#294): that album as the caller is answered it, the one photograph
-  /// changed — the server keeps whatever it did not answer this caller (#296).
-  Future<AlbumInfo> _describedSource(
-    PhotoSource target,
-    ImagePropertiesResult answer,
-  ) async {
-    var l10n = AppLocalizations.of(context)!;
-    var loaded = await widget.client.loadResource(target.folder);
-    ImagePart? stored;
-    if (loaded is AlbumInfo) {
-      for (var image in imagesOfAlbum(loaded)) {
-        if (image.name == target.name) {
-          stored = image;
-        }
-      }
+  /// Applies a change to the photograph shown and writes it where it belongs
+  /// — the one write of the viewer (issues #80, #294, #322), its description,
+  /// rating, visibility, turn, labels, recording time and album picture:
+  ///
+  ///  * inside the album's edit session ([inEditSession]) into its buffer,
+  ///    [ImageView.onEdited], written by the album's Save;
+  ///  * otherwise at once: the viewer's album where it is a sidecar of its
+  ///    own ([ImageView.editPath]), written whole — by the server into the
+  ///    album a photograph of a collection or a saved search lies in (#221,
+  ///    #227);
+  ///  * or, where the viewer pages through no sidecar of its own (a search,
+  ///    the copy of an album an entry of the bell shows), the album the
+  ///    photograph lies in ([source]) as the caller is answered it — [loaded]
+  ///    where it was loaded already — with [intoSource] applied to the
+  ///    photograph there (#294, #296).
+  ///
+  /// [change] is applied to the photograph shown first; a write that is
+  /// refused — offline, or by the server — puts the old value back
+  /// ([undo]) and says why, in the server's own words, so the screen never
+  /// shows what the server does not hold. [onStored] is told the server's
+  /// answer.
+  Future<_Write> _writeShown({
+    required VoidCallback change,
+    required VoidCallback undo,
+    required void Function(AlbumInfo album, ImagePart image) intoSource,
+    AlbumInfo? loaded,
+    Key? refusalKey,
+    void Function(CreateResult stored)? onStored,
+  }) async {
+    var owner = album;
+    var path = widget.editPath;
+    var target = source;
+    if (owner == null || (path == null && target == null)) {
+      // Guarded by the catalogue ([PhotoFacts.writesSource]); for the reader.
+      return _Write.notSent;
     }
-    if (loaded is! AlbumInfo || stored == null) {
+    setState(change);
+    if (inEditSession) {
+      // The album is being edited: this belongs in the same buffer as every
+      // other edit, and is written when the album is saved.
+      widget.onEdited?.call();
+      return _Write.done;
+    }
+    var refused = false;
+    var written = await writeAction(
+      context,
+      () async {
+        var stored = path != null
+            ? await widget.client.saveAlbum(path, owner)
+            : await widget.client.saveAlbum(
+                target!.folder,
+                await _sourceWith(target, intoSource, loaded: loaded),
+              );
+        _forgetSource();
+        return stored;
+      },
+      refusalKey: refusalKey,
+      onRefused: (_) => refused = true,
+    );
+    if (written != null) {
+      onStored?.call(written.value);
+      return _Write.done;
+    }
+    // Nothing was stored, so nothing has changed: the screen says what the
+    // server holds, not what was attempted.
+    if (mounted) {
+      setState(undo);
+    } else {
+      undo();
+    }
+    return refused ? _Write.refused : _Write.notSent;
+  }
+
+  /// The album [target] the photograph lies in — [loaded] where it was
+  /// loaded already, as the caller is answered it otherwise — with [apply]
+  /// done to its photograph, to be written where the viewer pages through no
+  /// sidecar of its own (#294): the server keeps whatever it did not answer
+  /// this caller (#296).
+  Future<AlbumInfo> _sourceWith(
+    PhotoSource target,
+    void Function(AlbumInfo album, ImagePart image) apply, {
+    AlbumInfo? loaded,
+  }) async {
+    var l10n = AppLocalizations.of(context)!;
+    var album = loaded ?? await _loadSource(target);
+    ImagePart? stored = album == null ? null : _storedIn(album, target);
+    if (album == null || stored == null) {
       throw VAlbumException(l10n.noSuchImage(target.name));
     }
-    answer.applyTo(stored);
+    apply(album, stored);
+    return album;
+  }
+
+  /// The album [target] names, as the caller is answered it; `null` where
+  /// the answer is no album.
+  Future<AlbumInfo?> _loadSource(PhotoSource target) async {
+    var loaded = await widget.client.loadResource(target.folder);
+    if (loaded is! AlbumInfo) {
+      return null;
+    }
+    AlbumInitializer().init(loaded);
     return loaded;
+  }
+
+  /// The photograph [target] names in [album], `null` where it is not there.
+  static ImagePart? _storedIn(AlbumInfo album, PhotoSource target) {
+    ImagePart? stored;
+    for (var image in imagesOfAlbum(album)) {
+      if (image.name == target.name) {
+        stored = image;
+      }
+    }
+    return stored;
+  }
+
+  // --- The rows and entries of the photo's menu (issue #322). ---
+
+  /// Rates the photograph shown by the button for [value] ([toggleRating]),
+  /// see [_writeShown]. One photo is asked nothing before it goes into the
+  /// trash, except where other albums still show it, which the question says
+  /// (#307). A photo the rating hides — below the filter, or in the trash —
+  /// leaves the screen: the viewer goes on to the next photo shown, to the
+  /// previous one at the end, back to the album where none is left.
+  @override
+  Future<void> ratePhotos(PhotoTile tile, int value) async {
+    var image = part;
+    var rating = toggleRating(image.rating, value);
+    if (rating == trashRating && !await _confirmTrashing()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    var before = image.rating;
+    var messenger = ScaffoldMessenger.of(context);
+    var l10n = AppLocalizations.of(context)!;
+    var written = await _writeShown(
+      change: () => image.rating = rating,
+      undo: () => image.rating = before,
+      intoSource: (_, stored) => stored.rating = rating,
+      onStored: (stored) =>
+          showKeptReport(messenger, keptReport(l10n, stored.kept)),
+    );
+    if (written == _Write.done && mounted) {
+      _leaveHidden();
+    }
+  }
+
+  /// Asks before the photograph shown goes into the trash where other
+  /// albums still show it (#307), the album's question; nothing otherwise.
+  Future<bool> _confirmTrashing() async {
+    var path = widget.editPath;
+    var target = source;
+    var image = part;
+    if (isReference(image) || image.missing) {
+      return true;
+    }
+    var kept = path != null
+        ? await keptOnDelete(context, widget.client, path, [image.name])
+        : target != null
+            ? await keptOnDelete(
+                context, widget.client, target.folder, [target.name])
+            : const <KeptPhoto>[];
+    if (!mounted) {
+      return false;
+    }
+    var l10n = AppLocalizations.of(context)!;
+    var question = keptQuestion(l10n, kept, 1);
+    return question == null ||
+        await confirmKeeping(context,
+            question: question, confirm: l10n.moveToTrash);
+  }
+
+  /// Leaves the photograph shown where its rating hides it, see
+  /// [ratePhotos].
+  void _leaveHidden() {
+    if (part.rating >= minRating && part.rating != trashRating) {
+      return;
+    }
+    var after = next ?? previous;
+    if (after != null) {
+      widget.onShowImage(after);
+    } else {
+      showParent();
+    }
+  }
+
+  /// Whether the edit session holds unsaved edits, which a move or a
+  /// removed reference would throw away: said, and nothing done — the rule
+  /// of the album's move of a selection.
+  bool _refusedForUnsavedEdits() {
+    if (!inEditSession || !(widget.hasUnsavedEdits?.call() ?? false)) {
+      return false;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.saveOrDiscardFirst),
+        duration: const Duration(seconds: 6),
+      ),
+    );
+    return true;
+  }
+
+  /// Moves the photograph shown out of the album it lies in, at once (issue
+  /// #322): the folder picker of the album's move ([moveWithPicker]); a
+  /// reference moves as a reference (#307), a group with its alternatives.
+  /// The viewer goes on as after a rating that hides the photo, see
+  /// [_leaveGone].
+  @override
+  Future<void> movePhotos(PhotoTile tile) async {
+    if (_refusedForUnsavedEdits()) {
+      return;
+    }
+    var path = widget.editPath;
+    var target = source;
+    var image = part;
+    List<String> from;
+    String name;
+    if (path != null) {
+      from = path;
+      name = image.name;
+    } else if (target != null) {
+      from = target.folder;
+      name = target.name;
+    } else {
+      return;
+    }
+    await moveWithPicker(
+      context: context,
+      client: widget.client,
+      source: from,
+      names: [name],
+      subject: const ImageSubject(1),
+      delegate: widget.delegate,
+      // An album created in the picker is dated by the photo that goes into
+      // it (issue #114); the photo covers an album made for it (#273).
+      takenOn: earliestTaken([image]),
+      cover: name,
+      onMoved: _leaveGone,
+    );
+  }
+
+  /// Takes the reference shown out of the album, after asking as the tile
+  /// asks (issues #307, #322); the photograph stays in its own album. The
+  /// viewer goes on as after a move, see [_leaveGone].
+  @override
+  Future<void> removeReferences(PhotoTile tile) async {
+    var path = widget.editPath;
+    if (path == null || _refusedForUnsavedEdits()) {
+      return;
+    }
+    var removed = await removeReferencesFromAlbum(
+      context: context,
+      client: widget.client,
+      path: path,
+      names: [part.name],
+    );
+    if (removed && mounted) {
+      _leaveGone();
+    }
+  }
+
+  /// Leaves the photograph shown after it left the album (a move, a removed
+  /// reference): it is taken out of the album the viewer pages through — the
+  /// album the router holds, which so shows what the server holds — and the
+  /// viewer goes on to the next photo shown, to the previous one at the end,
+  /// back to the album where none is left, as after a hiding rating
+  /// ([_leaveHidden]). The listing above the album, which may show it as the
+  /// album's picture, and the album it lay in are fetched anew.
+  void _leaveGone() {
+    var after = next ?? previous;
+    var gone = widget.image;
+    var image = part;
+    var owner = album;
+    if (owner != null) {
+      var group = image.group;
+      if (gone is ImageGroup && owner.parts.contains(gone)) {
+        // A group moves with its alternatives.
+        owner.parts = [
+          for (var kept in owner.parts)
+            if (!identical(kept, gone)) kept,
+        ];
+      } else if (group != null && owner.parts.contains(group)) {
+        // A member alone, from the alternatives of a group.
+        group.images = [
+          for (var member in group.images)
+            if (!identical(member, image)) member,
+        ];
+        if (group.representative >= group.images.length) {
+          group.representative = 0;
+        }
+      } else {
+        // A photograph alone, a shot of a burst among them.
+        owner.parts = [
+          for (var kept in owner.parts)
+            if (!identical(kept, image)) kept,
+        ];
+      }
+      AlbumInitializer().init(owner);
+    }
+    _forgetSource();
+    var path = widget.editPath;
+    var delegate = widget.delegate;
+    if (delegate != null && path != null && path.isNotEmpty) {
+      delegate.forget(path.sublist(0, path.length - 1));
+    }
+    if (!mounted) {
+      return;
+    }
+    if (after != null) {
+      widget.onShowImage(after);
+    } else {
+      showParent();
+    }
+  }
+
+  /// Puts the photograph shown into the trash: rated as trash, see
+  /// [ratePhotos].
+  @override
+  Future<void> deletePhotos(PhotoTile tile) => part.rating == trashRating
+      ? Future.value()
+      : ratePhotos(tile, trashRating);
+
+  /// Sets who sees the photograph shown, a group as a whole ([setPrivacyOf]),
+  /// see [_writeShown].
+  @override
+  Future<void> setPhotoPrivacy(PhotoTile tile, int level) async {
+    var shown = widget.image;
+    var before = {
+      for (var image in imagesOfPart(shown)) image: image.privacy,
+    };
+    await _writeShown(
+      change: () => setPrivacyOf(shown, level),
+      undo: () => before.forEach((image, was) => image.privacy = was),
+      intoSource: (_, stored) =>
+          setPrivacyOf(stored.group ?? stored, level),
+    );
+  }
+
+  /// Turns the photograph shown by [operation], the crop and the album
+  /// picture's frame carried along (#115, #212), see [_writeShown].
+  @override
+  Future<void> turnPhotos(
+    PhotoTile tile,
+    Orientation Function(Orientation) operation,
+  ) async {
+    var image = part;
+    var owner = album;
+    var orientation = image.orientation;
+    var crop = image.crop;
+    var cover = owner?.indexPicture?.orientation;
+    var turned = await _writeShown(
+      change: () {
+        turnImage(image, operation(image.orientation));
+        if (owner != null && _sourceIsShown) {
+          syncIndexPictureOrientation(owner, image);
+        }
+      },
+      undo: () {
+        image.orientation = orientation;
+        image.crop = crop;
+        var picture = owner?.indexPicture;
+        if (picture != null && cover != null && _sourceIsShown) {
+          picture.orientation = cover;
+        }
+      },
+      intoSource: (album, stored) {
+        turnImage(stored, operation(stored.orientation));
+        syncIndexPictureOrientation(album, stored);
+      },
+    );
+    if (turned == _Write.done && mounted) {
+      // Another frame: fitted anew.
+      setState(() => _transform = null);
+    }
+  }
+
+  /// Makes the photograph shown the picture of the album it lies in, see
+  /// [_writeShown]: of the viewer's album where that is where it lies, of
+  /// the album it lies in otherwise.
+  @override
+  Future<void> usePhotoAsAlbumPicture(PhotoTile tile) async {
+    var owner = album;
+    if (owner == null) {
+      return;
+    }
+    var image = part;
+    var shown = widget.editPath != null;
+    var before = owner.indexPicture;
+    await _writeShown(
+      change: () {
+        if (shown) {
+          owner.indexPicture = indexPictureOf(image);
+        }
+      },
+      undo: () {
+        if (shown) {
+          owner.indexPicture = before;
+        }
+      },
+      intoSource: (album, stored) =>
+          album.indexPicture = indexPictureOf(stored),
+    );
+  }
+
+  /// Gives the photograph shown labels or takes them off it (#213), offered
+  /// the labels of the album it lies in, see [_writeShown].
+  @override
+  Future<void> labelPhotos(PhotoTile tile) async {
+    var owner = album;
+    var target = source;
+    if (owner == null) {
+      return;
+    }
+    var image = part;
+    AlbumInfo? loaded;
+    List<String> labels;
+    if (widget.editPath != null || target == null) {
+      labels = [for (var entry in albumLabels(owner.parts)) entry.label];
+    } else {
+      // The labels of the album the photograph lies in, which the viewer
+      // pages through no sidecar of.
+      var answer = await writeAction(context, () => _loadSource(target));
+      if (answer == null || !mounted) {
+        return;
+      }
+      loaded = answer.value;
+      labels = [
+        for (var entry in albumLabels(loaded?.parts ?? const []))
+          entry.label,
+      ];
+    }
+    var changes = await askLabels(context, labels: labels, parts: [image]);
+    if (changes == null || changes.isEmpty || !mounted) {
+      return;
+    }
+    var before = [...image.labels];
+    void apply(ImagePart into) => changes.forEach((label, carry) =>
+        carry ? addLabel([into], label) : removeLabel([into], label));
+    await _writeShown(
+      change: () => apply(image),
+      undo: () => image.labels = before,
+      intoSource: (_, stored) => apply(stored),
+      loaded: loaded,
+    );
+  }
+
+  /// Corrects the recording time of the photograph shown (#77, #102): the
+  /// album's dialog for the one photo, see [_writeShown]. The photo is filed
+  /// where its new date belongs in the album it lies in; a photo taken out
+  /// of its group on the way is shown on its own.
+  @override
+  Future<void> adjustPhotoTime(PhotoTile tile) async {
+    var owner = album;
+    if (owner == null) {
+      return;
+    }
+    var image = part;
+    var l10n = AppLocalizations.of(context)!;
+    var answer = await showFormDialog<TimeCorrection>(
+      context: context,
+      builder: (context) =>
+          AdjustRecordingTimeDialog(reference: image, images: [image]),
+    );
+    if (answer == null || !mounted) {
+      return;
+    }
+    var offset = switch (answer) {
+      UseNameDates() => switch (differingNameDate(image)) {
+          var named? => offsetFor(image, named),
+          null => null,
+        },
+      ShiftToTime(corrected: var corrected) => offsetFor(image, corrected),
+    };
+    if (offset == null || offset == Duration.zero || image.date == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.nothingToAdjust)),
+      );
+      return;
+    }
+    var shown = widget.editPath != null;
+    var snapshot = _AlbumOrder.of(owner);
+    var date = image.date;
+    var written = await _writeShown(
+      change: () {
+        if (shown) {
+          adjustRecordingTime(owner, Set.identity()..add(image), offset);
+          AlbumInitializer().init(owner);
+        } else {
+          image.date += offset.inMilliseconds;
+        }
+      },
+      undo: () {
+        image.date = date;
+        if (shown) {
+          snapshot.restore();
+          AlbumInitializer().init(owner);
+        }
+      },
+      intoSource: (album, stored) =>
+          adjustRecordingTime(album, Set.identity()..add(stored), offset),
+    );
+    var self = widget.image;
+    if (written == _Write.done &&
+        mounted &&
+        self is ImageGroup &&
+        !self.images.any((member) => identical(member, image))) {
+      widget.onShowImage(image);
+    }
   }
 
   // --- Taking a copy of the original, see issue #164. ---
@@ -2820,7 +3327,7 @@ class ImageViewState extends State<ImageView>
   }
 
   /// The key of an action of the catalogue in the viewer's menu, the keys the
-  /// viewer's entries have always had.
+  /// viewer's entries have always had; a new one is `viewer-<id>` (#322).
   static const Map<String, String> _entryKeys = {
     "download": "viewer-download",
     "crop": "viewer-crop",
@@ -2843,53 +3350,55 @@ class ImageViewState extends State<ImageView>
     if (identical(action, PhotoAction.properties)) {
       return action.offeredOn(part, photoFacts);
     }
+    // A reference lies in the album the viewer pages through, the sidecar
+    // it is taken out of.
+    if (identical(action, PhotoAction.removeReference) &&
+        widget.editPath == null) {
+      return false;
+    }
     return album != null && action.offeredOn(part, photoFacts);
   }
 
-  /// The entries of the viewer's menu (issues #100, #294), its ⋮ button's
-  /// and the secondary click's alike: the actions of the catalogue the
-  /// picture is offered ([viewerActions]) — decided from the album it lies
+  /// The entries of the viewer's menu (issues #100, #294, #322), its ⋮
+  /// button's and the secondary click's alike: the photo's menu of the
+  /// catalogue ([photoMenuEntries]) — decided from the album the photo lies
   /// in, so the same wherever the viewer was opened from — the raw file
-  /// beside the download, and "About" last.
+  /// beside the download, and "About" last for a visitor of a link, who has
+  /// no settings to find it in.
   List<PopupMenuEntry<void Function(BuildContext)>> menuEntries(
       AppLocalizations l10n) {
-    PopupMenuItem<void Function(BuildContext)> entry(
-      String key,
-      IconData icon,
-      String text,
-      void Function(BuildContext) action,
-    ) =>
-        PopupMenuItem<void Function(BuildContext)>(
-          key: Key(key),
-          value: action,
-          child: Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Icon(icon, color: Colors.blueAccent),
-              ),
-              Flexible(child: Text(text)),
-            ],
+    var entries = photoMenuEntries(
+      host: this,
+      tile: _shownTile,
+      keyPrefix: "viewer",
+      entryKey: (action) =>
+          Key(_entryKeys[action.id] ?? "viewer-${action.id}"),
+      offers: _offers,
+      // The raw shot beside the photograph is the same photograph, and its
+      // second original (#191).
+      after: (action) => [
+        if (identical(action, PhotoAction.download) && mayDownloadRaw)
+          PopupMenuItem<void Function(BuildContext)>(
+            key: const Key("viewer-download-raw"),
+            value: (_) => downloadRaw(),
+            child: Row(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(right: 16),
+                  child: Icon(Icons.raw_on, color: Colors.blueAccent),
+                ),
+                Flexible(child: Text(l10n.viewerDownloadRaw)),
+              ],
+            ),
           ),
-        );
-    var facts = photoFacts;
+      ],
+    );
     return [
-      for (var action in viewerActions)
-        if (_offers(action)) ...[
-          entry(
-            _entryKeys[action.id]!,
-            action.icon,
-            action.label(l10n, facts, 1),
-            (_) => action.run(this, _shownTile),
-          ),
-          // The raw shot beside the photograph is the same photograph, and
-          // its second original (#191).
-          if (identical(action, PhotoAction.download) && mayDownloadRaw)
-            entry("viewer-download-raw", Icons.raw_on, l10n.viewerDownloadRaw,
-                (_) => downloadRaw()),
-        ],
-      // What this app is, the last entry of every main menu (#187).
-      aboutMenuItem(l10n),
+      ...entries,
+      if (ShareSession.of(context) != null) ...[
+        if (entries.isNotEmpty) const PopupMenuDivider(),
+        aboutMenuItem(l10n),
+      ],
     ];
   }
 

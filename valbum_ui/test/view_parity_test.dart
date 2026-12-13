@@ -110,7 +110,7 @@ void main() {
           reason: "the two photos the entry shows");
       expect(entryKeys(), containsAll(["download-selection", "select-mode"]));
       expect(find.byKey(const Key("minRating")), findsOneWidget);
-      expect(find.text(testL10n.showMoreImages), findsOneWidget);
+      expect(find.byKey(const Key("min-rating-0")), findsOneWidget);
       // Nothing of the album itself.
       for (var key in [
         "album-properties",

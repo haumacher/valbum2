@@ -47,6 +47,25 @@ Finder tile(String name) => find.byKey(ValueKey(name));
 Finder tool(String name, IconData icon) =>
     find.descendant(of: tile(name), matching: find.byIcon(icon));
 
+/// Opens the photo's menu of the tile of [name] by its ⋮ (issue #322), as
+/// a finger does.
+Future<void> openTileMenu(WidgetTester tester, String name) async {
+  await tester.tap(find.descendant(
+      of: tile(name), matching: find.byKey(const Key("tile-menu"))));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the photo's menu of the tile of [name] by its ⋮ and taps its entry
+/// `tile-context-<id>`.
+Future<void> tapTileMenu(WidgetTester tester, String name, String id) async {
+  await openTileMenu(tester, name);
+  // A long menu scrolls on the test's small screen.
+  await tester.ensureVisible(find.byKey(Key("tile-context-$id")));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key("tile-context-$id")));
+  await tester.pumpAndSettle();
+}
+
 /// Taps a tile beside its toolbars, so that the tap reaches the tile itself.
 Future<void> tapTile(WidgetTester tester, String name) async {
   var box = tester.getRect(tile(name));
@@ -148,21 +167,26 @@ void main() {
     });
   });
 
-  group('the "Select all from this camera" tile tool', () {
+  group('the "Select all from this camera" entry of the photo\'s menu', () {
     testWidgets('adds the images of that camera to the selection',
         (tester) async {
       await withFakeImageHttp(() async {
         await pumpEditMode(tester, twoCameras(), select: "cam1.jpg");
         expect(albumState(tester).selection, hasLength(1));
+        // An entry of the photo's menu (issue #322), its ⋮ on the tile.
+        await openTileMenu(tester, "cam1.jpg");
+        var entry = find.byKey(const Key("tile-context-same-camera"));
+        await tester.ensureVisible(entry);
+        await tester.pumpAndSettle();
         expect(
-            tester
-                .widget<IconButton>(find.ancestor(
-                    of: tool("cam1.jpg", Icons.photo_camera),
-                    matching: find.byType(IconButton)))
-                .tooltip,
-            "Select all from this camera");
-
-        await tester.tap(tool("cam1.jpg", Icons.photo_camera));
+            find.descendant(
+                of: entry, matching: find.byIcon(Icons.photo_camera)),
+            findsOneWidget);
+        expect(
+            find.descendant(
+                of: entry, matching: find.text("Select all from this camera")),
+            findsOneWidget);
+        await tester.tap(entry);
         await tester.pumpAndSettle();
 
         // The grouped image of the same camera joined as the image.
@@ -171,8 +195,7 @@ void main() {
         // A second camera is gathered on top: the action adds, it does not
         // replace what is selected.
         await ctrlTapTile(tester, "phone1.jpg");
-        await tester.tap(tool("phone1.jpg", Icons.photo_camera));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "phone1.jpg", "same-camera");
         expect(namesOf(albumState(tester).selection),
             ["cam1.jpg", "cam2.jpg", "phone1.jpg", "phone2.jpg"]);
       });
@@ -186,15 +209,23 @@ void main() {
         // The video says nothing about where it came from: the tool gathers
         // the others that say nothing either (issue #274), under its own
         // label and icon.
-        expect(tool("clip.mp4", Icons.photo_camera), findsNothing);
-        var without = tool("clip.mp4", Icons.no_photography);
-        expect(without, findsOneWidget);
+        await openTileMenu(tester, "clip.mp4");
+        var without = find.byKey(const Key("tile-context-same-camera"));
+        await tester.ensureVisible(without);
+        await tester.pumpAndSettle();
         expect(
-            tester
-                .widget<IconButton>(find.ancestor(
-                    of: without, matching: find.byType(IconButton)))
-                .tooltip,
-            "Select all without camera data");
+            find.descendant(
+                of: without, matching: find.byIcon(Icons.photo_camera)),
+            findsNothing);
+        expect(
+            find.descendant(
+                of: without, matching: find.byIcon(Icons.no_photography)),
+            findsOneWidget);
+        expect(
+            find.descendant(
+                of: without,
+                matching: find.text("Select all without camera data")),
+            findsOneWidget);
 
         // The only camera-less part of this album is the video itself.
         await tester.tap(without);
@@ -231,16 +262,14 @@ void main() {
         await ctrlTapTile(tester, "wa1.jpg");
         expect(namesOf(albumState(tester).selection), ["cam1.jpg", "wa1.jpg"]);
 
-        await tester.tap(tool("wa1.jpg", Icons.no_photography));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "wa1.jpg", "same-camera");
 
         // Added to what was selected; the grouped one joins as the image.
         expect(namesOf(albumState(tester).selection),
             ["cam1.jpg", "raw.mp4", "wa1.jpg", "wa2.jpg"]);
 
-        // The camera's tool still gathers the camera alone, on top.
-        await tester.tap(tool("cam1.jpg", Icons.photo_camera));
-        await tester.pumpAndSettle();
+        // The camera's entry still gathers the camera alone, on top.
+        await tapTileMenu(tester, "cam1.jpg", "same-camera");
         expect(namesOf(albumState(tester).selection),
             ["cam1.jpg", "cam2.jpg", "raw.mp4", "wa1.jpg", "wa2.jpg"]);
       });
@@ -258,8 +287,8 @@ void main() {
 
       await withFakeImageHttp(() async {
         await pumpEditMode(tester, broken, select: "bad.jpg");
-        expect(tool("bad.jpg", Icons.no_photography), findsNothing);
-        expect(tool("bad.jpg", Icons.photo_camera), findsNothing);
+        await openTileMenu(tester, "bad.jpg");
+        expect(find.byKey(const Key("tile-context-same-camera")), findsNothing);
       });
     });
 
@@ -276,8 +305,7 @@ void main() {
       await withFakeImageHttp(() async {
         await pumpEditMode(tester, lonely, select: "only.jpg");
 
-        await tester.tap(tool("only.jpg", Icons.photo_camera));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "only.jpg", "same-camera");
 
         expect(find.text("No other image from this camera"), findsOneWidget);
         expect(namesOf(albumState(tester).selection), ["only.jpg"]);
@@ -318,12 +346,10 @@ void main() {
 
         // The path of issues #78 and #77 together: one image of the camera
         // whose clock was off, its images gathered, all of them corrected.
-        await tester.tap(tool("cam1.jpg", Icons.photo_camera));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "cam1.jpg", "same-camera");
         expect(namesOf(albumState(tester).selection), ["cam1.jpg", "cam2.jpg"]);
 
-        await tester.tap(tool("cam1.jpg", Icons.more_time));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "cam1.jpg", "time");
 
         // Two images — the one in the album and the one inside the group.
         expect(

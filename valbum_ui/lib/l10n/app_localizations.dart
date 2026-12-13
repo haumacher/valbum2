@@ -2174,24 +2174,6 @@ abstract class AppLocalizations {
   /// **'Public'**
   String get viewAsPublic;
 
-  /// Names the view on the screen in the line 'View as - yourself'
-  ///
-  /// In en, this message translates to:
-  /// **'yourself'**
-  String get viewAsStateYourself;
-
-  /// Names the view on the screen in the line 'View as - members'
-  ///
-  /// In en, this message translates to:
-  /// **'members'**
-  String get viewAsStateMembers;
-
-  /// Names the view on the screen in the line 'View as - public'
-  ///
-  /// In en, this message translates to:
-  /// **'public'**
-  String get viewAsStatePublic;
-
   /// Menu label above the three choices of whose view of the album is shown
   ///
   /// In en, this message translates to:
@@ -2372,18 +2354,6 @@ abstract class AppLocalizations {
   /// **'Minimum rating'**
   String get minRatingLabel;
 
-  /// Menu entry lowering the rating an image needs to be shown
-  ///
-  /// In en, this message translates to:
-  /// **'Show more images'**
-  String get showMoreImages;
-
-  /// Menu entry raising the rating an image needs to be shown
-  ///
-  /// In en, this message translates to:
-  /// **'Show fewer images'**
-  String get showFewerImages;
-
   /// Menu entry and dialog title of reading the camera and the position of an album's photos from the files again
   ///
   /// In en, this message translates to:
@@ -2515,12 +2485,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Album picture'**
   String get albumPictureTooltip;
-
-  /// Tooltip of the control cycling through the privacy levels of an image
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy: {level} (tap for {next})'**
-  String privacyControlTooltip(String next, String level);
 
   /// Refuses a grouping of fewer than two images
   ///

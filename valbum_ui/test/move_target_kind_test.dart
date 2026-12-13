@@ -123,8 +123,26 @@ Future<void> pumpSelection(WidgetTester tester, VAlbumClient client) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the folder picker for what is to move: the selection of the
+/// album's edit mode from the photo's menu of a selected tile, by its ⋮
+/// (issue #322); otherwise — the album itself, an inbox — from the menu of
+/// the page.
 Future<void> openPicker(WidgetTester tester) async {
-  // The move lives in the album's menu since issue #121.
+  var selected = find.descendant(
+      of: find.byType(ThumbnailEditor),
+      matching: find.byKey(const Key("tile-menu")));
+  if (selected.evaluate().isNotEmpty) {
+    await tester.ensureVisible(selected.first);
+    await tester.pumpAndSettle();
+    await tester.tap(selected.first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key("tile-context-move")));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key("tile-context-move")));
+    await tester.pumpAndSettle();
+    return;
+  }
+  // The move of the album lives in the album's menu since issue #121.
   await tester.tap(find.byIcon(Icons.more_vert).last);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key("move-to")));
@@ -329,8 +347,9 @@ void main() {
         post.body,
         '{"target":"2002/2002-03-03 Ausflug",'
         '"names":[{"name":"a.jpg"},{"name":"b.jpg"}],'
-        // The album was created for the move, see issue #277.
-        '"created":{"cover":""}}',
+        // The album was created for the move, see issue #277; the photo
+        // whose menu moved the selection covers it (#273, #322).
+        '"created":{"cover":"a.jpg"}}',
         reason: "the images follow the album to where the server filed it",
       );
       // Where the album landed is said, not passed over in silence.

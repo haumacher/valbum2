@@ -248,6 +248,8 @@ void main() {
           of: find.byKey(const Key("viewer-menu")),
           matching: find.byType(PopupMenuButton<void Function(BuildContext)>)));
       await settle(tester);
+      await tester.ensureVisible(find.byKey(const Key("viewer-show-in-album")));
+      await settle(tester);
       await tester.tap(find.byKey(const Key("viewer-show-in-album")));
       await settle(tester);
       expectShownAndMarked(tester, "img59.jpg");

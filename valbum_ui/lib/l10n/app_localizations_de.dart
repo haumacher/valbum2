@@ -1265,15 +1265,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get viewAsPublic => 'Öffentlichkeit';
 
   @override
-  String get viewAsStateYourself => 'Sie selbst';
-
-  @override
-  String get viewAsStateMembers => 'Mitglieder';
-
-  @override
-  String get viewAsStatePublic => 'Öffentlichkeit';
-
-  @override
   String get viewAsLabel => 'Anzeigen als';
 
   @override
@@ -1376,12 +1367,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get minRatingLabel => 'Mindestbewertung';
 
   @override
-  String get showMoreImages => 'Weitere Bilder anzeigen';
-
-  @override
-  String get showFewerImages => 'Weniger Bilder anzeigen';
-
-  @override
   String get reanalyze => 'Fotodetails erneut einlesen';
 
   @override
@@ -1462,11 +1447,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get albumPictureTooltip => 'Albumbild';
-
-  @override
-  String privacyControlTooltip(String next, String level) {
-    return 'Sichtbarkeit: $level (tippen für $next)';
-  }
 
   @override
   String get groupNeedsTwo =>

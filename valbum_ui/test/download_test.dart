@@ -25,6 +25,7 @@ import 'share_album_chrome_test.dart' as chrome;
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
 import 'util/viewer_harness.dart';
+import 'util/photo_menu.dart';
 
 /// What a [RecordingSaver] was handed and fetched.
 class SavedFile {
@@ -359,12 +360,12 @@ void main() {
     testWidgets('offers nothing to a caller who may only look', (tester) async {
       await pumpViewer(tester, viewerClient([]), rights: const ["view"]);
 
-      // The menu holds nothing but the properties (#294) and the About entry
-      // (#187) for a looker.
+      // The menu holds nothing but the properties (#294) for a looker; About
+      // is in the settings (#322).
       await tester.tap(find.byKey(const Key("viewer-menu")));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("viewer-download")), findsNothing);
-      expect(menuKeys(tester), ["viewer-properties", "about"]);
+      expect(menuKeys(tester), ["viewer-properties"]);
     });
 
     testWidgets('offers the original inside a share link made with download',
@@ -453,14 +454,19 @@ void main() {
   });
 
   group('a selection', () {
-    testWidgets('is offered directly after the move', (tester) async {
+    // The selection is downloaded from the photo's menu (issue #322), in
+    // the group of where the photos go.
+    testWidgets('is offered in the photo\'s menu beside the move',
+        (tester) async {
       await withFakeImageHttp(() async {
         await pumpSelection(tester, []);
-        await openAlbumMenu(tester);
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
 
         var keys = menuKeys(tester);
-        expect(keys.indexOf("download-selection"), keys.indexOf("move-to") + 1);
-        expect(entryText(tester, "download-selection"), "Download 2 originals");
+        expect(keys.indexOf("tile-context-download"),
+            greaterThan(keys.indexOf("tile-context-move")));
+        expect(entryText(tester, "tile-context-download"),
+            "Download 2 originals");
       });
     });
 
@@ -471,9 +477,8 @@ void main() {
       var requests = <http.Request>[];
       await withFakeImageHttp(() async {
         await pumpSelection(tester, requests);
-        await openAlbumMenu(tester);
-        await tester.tap(find.byKey(const Key("download-selection")));
-        await tester.pumpAndSettle();
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
+        await tapPhotoMenuEntry(tester, "tile-context-download");
       });
 
       var post =
@@ -498,9 +503,8 @@ void main() {
       var requests = <http.Request>[];
       await withFakeImageHttp(() async {
         await pumpSelection(tester, requests);
-        await openAlbumMenu(tester);
-        await tester.tap(find.byKey(const Key("download-selection")));
-        await tester.pumpAndSettle();
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
+        await tapPhotoMenuEntry(tester, "tile-context-download");
       });
 
       expect(requests.where((r) => r.url.queryParameters["action"] == "zip"),
@@ -517,9 +521,8 @@ void main() {
           [],
           zip: (_) => refusal("This image is not available to you.", 403),
         );
-        await openAlbumMenu(tester);
-        await tester.tap(find.byKey(const Key("download-selection")));
-        await tester.pumpAndSettle();
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
+        await tapPhotoMenuEntry(tester, "tile-context-download");
       });
 
       expect(saver.saved, isEmpty);
@@ -542,9 +545,8 @@ void main() {
         await pumpSelection(tester, requests, offlineState: state);
         state.goneOffline(null);
         await tester.pumpAndSettle();
-        await openAlbumMenu(tester);
-        await tester.tap(find.byKey(const Key("download-selection")));
-        await tester.pumpAndSettle();
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
+        await tapPhotoMenuEntry(tester, "tile-context-download");
       });
 
       expect(find.text(testL10n.offlineRefusal), findsOneWidget);
@@ -632,14 +634,12 @@ void main() {
       await withFakeImageHttp(() async {
         await pumpSelection(tester, [],
             rights: const ["view", "download"], album: ratedAlbum);
+        // The lowest rating shown, one tap in the menu's row (issue #322).
         await openAlbumMenu(tester);
-        await tester.tap(find.text(testL10n.showFewerImages));
+        await tester.tap(find.byKey(const Key("min-rating-1")));
         await tester.pumpAndSettle();
         expect(await openEntry(tester), "Download 1 original");
-        await tester.tap(find.text(testL10n.showMoreImages));
-        await tester.pumpAndSettle();
-        await openAlbumMenu(tester);
-        await tester.tap(find.text(testL10n.showMoreImages));
+        await tester.tap(find.byKey(const Key("min-rating--1")));
         await tester.pumpAndSettle();
         expect(await openEntry(tester), "Download 4 originals");
       });
@@ -652,14 +652,20 @@ void main() {
       });
     });
 
-    testWidgets('gives way to the selection of the edit mode', (tester) async {
+    testWidgets(
+        'stays the whole view in the edit mode, the selection being the '
+        'photo\'s menu\'s (#322)', (tester) async {
       var requests = <http.Request>[];
       installSaver();
       await withFakeImageHttp(() async {
         await pumpSelection(tester, requests, album: ratedAlbum);
-        expect(await openEntry(tester), "Download 2 originals");
-        await tester.tap(find.byKey(const Key("download-selection")));
+        expect(await openEntry(tester), "Download 3 originals");
+        await tester.tapAt(const Offset(1, 1));
         await tester.pumpAndSettle();
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
+        expect(entryText(tester, "tile-context-download"),
+            "Download 2 originals");
+        await tapPhotoMenuEntry(tester, "tile-context-download");
       });
       var post =
           requests.singleWhere((r) => r.url.queryParameters["action"] == "zip");

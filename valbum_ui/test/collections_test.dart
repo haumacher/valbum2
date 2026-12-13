@@ -26,6 +26,7 @@ import 'move_test.dart' show openAlbumMenu, tile;
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 import 'util/viewer_harness.dart'
     show pumpViewerHarness, viewerAlbum, viewerImagePart, withEmptyImageCache;
 
@@ -260,11 +261,17 @@ void main() {
       await pumpRoute(tester, space.client, const ["Best"]);
       await enterEditMode(tester);
       await openMenu(tester);
-
       expect(find.byKey(const Key("show-trash")), findsNothing);
-      expect(find.byKey(const Key("remove-from-collection")), findsOneWidget);
-      expect(find.byKey(const Key("add-to-collection")), findsOneWidget);
       expect(find.byKey(const Key("move-to")), findsOneWidget);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+
+      // What concerns the photos is in the photo's menu (issue #322).
+      await openPhotoMenu(tester, find.byKey(const ValueKey("a.jpg")));
+      expect(find.byKey(const Key("tile-context-remove-from-collection")),
+          findsOneWidget);
+      expect(find.byKey(const Key("tile-context-collect")), findsOneWidget);
+      expect(find.byKey(const Key("tile-context-move")), findsOneWidget);
     });
 
     testWidgets("removes the selected references without touching the photos",
@@ -272,8 +279,8 @@ void main() {
       var space = Space();
       await pumpRoute(tester, space.client, const ["Best"]);
       await enterEditMode(tester);
-      await openMenu(tester);
-      await tapKey(tester, "remove-from-collection");
+      await openPhotoMenu(tester, find.byKey(const ValueKey("a.jpg")));
+      await tapKey(tester, "tile-context-remove-from-collection");
 
       expect(find.text(testL10n.removeReferencesExplanation), findsOneWidget);
       await tapKey(tester, "remove-from-collection-confirm");
@@ -302,10 +309,10 @@ void main() {
         await tester.tapAt(Offset(box.left + 8, box.center.dy));
         await tester.pumpAndSettle();
       });
-      await openMenu(tester);
+      await openPhotoMenu(tester, find.byKey(const ValueKey("gone.jpg")));
       // A gone photo is offered to no other album.
-      expect(find.byKey(const Key("add-to-collection")), findsNothing);
-      await tapKey(tester, "remove-from-collection");
+      expect(find.byKey(const Key("tile-context-collect")), findsNothing);
+      await tapKey(tester, "tile-context-remove-from-collection");
       await tapKey(tester, "remove-from-collection-confirm");
 
       expect(space.posts("delete").single.body,
@@ -471,9 +478,10 @@ void main() {
       var space = Space();
       await pumpRoute(tester, space.client, const ["Inbox"]);
       await enterEditMode(tester);
-      await openMenu(tester);
-      expect(find.text(testL10n.addToAlbumAsReference), findsOneWidget);
-      await tapKey(tester, "add-to-collection");
+      // The photo's menu of the selected tile (issue #322).
+      await openPhotoMenu(tester, find.byKey(const ValueKey("a.jpg")));
+      expect(find.text(testL10n.addCountToAlbumAsReference(1)), findsOneWidget);
+      await tapKey(tester, "tile-context-collect");
 
       // The picker opens above the album; a folder cannot be confirmed.
       expect(find.byKey(const Key("collection-picker")), findsOneWidget);
@@ -516,8 +524,8 @@ void main() {
       var space = Space()..createdPath = "New";
       await pumpRoute(tester, space.client, const ["Inbox"]);
       await enterEditMode(tester);
-      await openMenu(tester);
-      await tapKey(tester, "add-to-collection");
+      await openPhotoMenu(tester, find.byKey(const ValueKey("a.jpg")));
+      await tapKey(tester, "tile-context-collect");
       await tapKey(tester, "picker-create-album");
       await tester.enterText(
           find.widgetWithText(TextFormField, testL10n.titleLabel), "New");
@@ -542,8 +550,8 @@ void main() {
       var space = Space();
       await pumpRoute(tester, space.client, const ["Inbox"]);
       await enterEditMode(tester);
-      await openMenu(tester);
-      await tapKey(tester, "move-to");
+      await openPhotoMenu(tester, find.byKey(const ValueKey("a.jpg")));
+      await tapKey(tester, "tile-context-move");
       await tapKey(tester, "picker-folder-Best");
       expect(find.byKey(const Key("picker-refused-Best")), findsNothing);
       expect(find.byKey(const Key("picker-selected")), findsOneWidget);

@@ -206,10 +206,8 @@ void sliceThree() {
       expect(find.text(de.moveAlbumTo), findsOneWidget);
       expect(find.text(de.deleteAlbumAction), findsOneWidget);
       expect(find.text(de.minRatingLabel), findsOneWidget);
-      expect(find.text(de.showMoreImages), findsOneWidget);
-      expect(find.text(de.showFewerImages), findsOneWidget);
+      expect(find.byTooltip(de.ratingUnrated), findsOneWidget);
       expect(find.text(de.reload), findsOneWidget);
-      expect(find.text(de.serverMenuEntry), findsOneWidget);
       // Re-reading the photo details, issue #161.
       expect(find.text(de.reanalyze), findsOneWidget);
       // And the recording times it corrected, issue #183.

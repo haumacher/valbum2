@@ -16,18 +16,33 @@
 /// ([PhotoAction.onSelection], in a mode that has one) or on the one photo
 /// whose tile was asked.
 ///
-/// The tile's menu ([showPhotoTileMenu]) is the one menu of every tile: the
-/// actions that apply and are allowed, in the order of [photoActions], under
-/// the key `<prefix>-<id>` the surface has always given its entries.
+/// The photo's menu ([photoMenuEntries], issue #322) is the one menu of a
+/// photo — the ⋮ of the edit tile, the secondary click on any tile, the ⋮ of
+/// the viewer: the actions that apply and are allowed, in the order and the
+/// groups of [photoActionGroups], an entry under the key `<prefix>-<id>` the
+/// surface has always given its entries, a row ([PhotoAction.isRow]) its
+/// buttons under `<prefix>-<id>-<choice>`. What concerns photos is in the
+/// photo's menu, what concerns the album in the album's.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Orientation;
 
+import 'album_edit.dart'
+    show
+        OrientationOps,
+        isActiveRating,
+        privacyMembers,
+        privacyOf,
+        privacyPrivate,
+        privacyPublic,
+        selectSameCameraLabel;
+import 'album_view.dart' show privacyControlIcon, selectSameCameraIcon;
 import 'app.dart';
 import 'broken.dart';
 import 'collections.dart';
 import 'crop.dart' show posterMillisOf;
 import 'l10n/app_localizations.dart';
+import 'menu_rows.dart';
 import 'move_view.dart' show ImageSubject;
 import 'resource.dart';
 import 'rights.dart';
@@ -324,6 +339,61 @@ abstract mixin class PhotoActionHost {
   Future<void> resetPhotoPoster(PhotoTile tile) => _unsupported();
 
   Future<void> namePersonsOf(PhotoTile tile) => _unsupported();
+
+  /// Rates by the button for [value] ([toggleRating]): the selection where
+  /// the mode has one and [tile] is part of it, the photo alone otherwise
+  /// ([ratingTargets]); several asked first before they go into the trash.
+  Future<void> ratePhotos(PhotoTile tile, int value) => _unsupported();
+
+  /// Sets the visibility [level], on the photos [ratePhotos] would rate.
+  Future<void> setPhotoPrivacy(PhotoTile tile, int level) => _unsupported();
+
+  /// Turns by [operation], the photos [ratePhotos] would rate.
+  Future<void> turnPhotos(
+    PhotoTile tile,
+    Orientation Function(Orientation) operation,
+  ) =>
+      _unsupported();
+
+  /// Makes the photo of [tile] the picture of the album it lies in.
+  Future<void> usePhotoAsAlbumPicture(PhotoTile tile) => _unsupported();
+
+  /// Adds every photo of the camera of [tile] to the selection (#78, #274).
+  Future<void> selectSameCameraAs(PhotoTile tile) => _unsupported();
+}
+
+/// One button of a row of the photo's menu ([PhotoAction.isRow]).
+@immutable
+class PhotoChoice {
+  /// The last part of its key, `<prefix>-<action>-<name>`.
+  final String name;
+
+  final IconData icon;
+
+  final String Function(AppLocalizations l10n) _tooltip;
+
+  final bool Function(PhotoTile tile) _active;
+
+  final Future<void> Function(PhotoActionHost host, PhotoTile tile) _run;
+
+  const PhotoChoice._(
+    this.name,
+    this.icon, {
+    required String Function(AppLocalizations l10n) tooltip,
+    required bool Function(PhotoTile tile) active,
+    required Future<void> Function(PhotoActionHost host, PhotoTile tile) run,
+  })  : _tooltip = tooltip,
+        _active = active,
+        _run = run;
+
+  /// What the button is called, its tooltip.
+  String tooltip(AppLocalizations l10n) => _tooltip(l10n);
+
+  /// Whether it is the choice the photo of [tile] stands at.
+  bool activeOn(PhotoTile tile) => _active(tile);
+
+  /// Does it, for [tile].
+  Future<void> run(PhotoActionHost host, PhotoTile tile) => _run(host, tile);
 }
 
 /// One action of the catalogue, see the library comment.
@@ -349,7 +419,20 @@ class PhotoAction {
 
   final bool Function(ImagePart image, PhotoFacts facts) _fits;
 
+  /// The buttons of a row, `null` for an entry.
+  final List<PhotoChoice>? choices;
+
+  /// The icon and the words where they follow the photo, see [iconOf].
+  final IconData Function(ImagePart image)? _iconOf;
+
+  final String Function(AppLocalizations l10n, ImagePart image)? _labelOf;
+
   static bool _always(ImagePart image, PhotoFacts facts) => true;
+
+  static Future<void> _none(PhotoActionHost host, PhotoTile tile) async {}
+
+  static String _unlabeled(AppLocalizations l10n, PhotoFacts facts, int n) =>
+      "";
 
   const PhotoAction._({
     required this.id,
@@ -360,11 +443,31 @@ class PhotoAction {
     required bool Function(PhotoFacts) allowed,
     required Future<void> Function(PhotoActionHost, PhotoTile) run,
     bool Function(ImagePart, PhotoFacts) fits = _always,
+    this.choices,
+    IconData Function(ImagePart image)? iconOf,
+    String Function(AppLocalizations l10n, ImagePart image)? labelOf,
   })  : _label = label,
         _applies = applies,
         _allowed = allowed,
         _run = run,
-        _fits = fits;
+        _fits = fits,
+        _iconOf = iconOf,
+        _labelOf = labelOf;
+
+  /// Whether the action is a row of buttons ([choices]) rather than an entry.
+  bool get isRow => choices != null;
+
+  /// Its icon on the tile of [image].
+  IconData iconOf(ImagePart image) => _iconOf?.call(image) ?? icon;
+
+  /// Its words on the tile of [image], for [count] photos acted on.
+  String labelOn(
+    AppLocalizations l10n,
+    PhotoFacts facts,
+    int count,
+    ImagePart image,
+  ) =>
+      _labelOf?.call(l10n, image) ?? _label(l10n, facts, count);
 
   /// Whether the action means something for [image].
   bool appliesTo(ImagePart image) => _applies(image);
@@ -398,7 +501,9 @@ class PhotoAction {
     onSelection: false,
     label: (l10n, _, __) => l10n.open,
     applies: (image) => !image.missing,
-    allowed: (facts) => facts.mode != PhotoMode.edit,
+    // The viewer shows the photo already.
+    allowed: (facts) =>
+        facts.mode != PhotoMode.edit && facts.view != PhotoView.viewer,
     run: (host, tile) async => host.openPhoto(tile),
   );
 
@@ -426,7 +531,8 @@ class PhotoAction {
 
   /// Moves the selection into another album (#47, #121) — a reference moves
   /// as a reference (#307); never out of a search, whose photos lie
-  /// elsewhere.
+  /// elsewhere. The viewer moves the photo shown out of the album it lies in,
+  /// at once (#322).
   static final PhotoAction move = PhotoAction._(
     id: "move",
     icon: Icons.drive_file_move,
@@ -436,7 +542,8 @@ class PhotoAction {
     applies: (_) => true,
     allowed: (facts) => facts.view == PhotoView.inbox
         ? facts.mayTakeOut
-        : facts.view == PhotoView.album && facts.mode == PhotoMode.edit,
+        : (facts.view == PhotoView.album && facts.mode == PhotoMode.edit) ||
+            facts.writesSource,
     run: (host, tile) => host.movePhotos(tile),
   );
 
@@ -444,7 +551,8 @@ class PhotoAction {
   /// editor, into the trash folder by a contributor of an inbox. Never in a
   /// search, which has no trash of its own, and never a reference, whose
   /// photo is put into the trash of its own album: a reference is removed
-  /// from the album ([removeReference], #307).
+  /// from the album ([removeReference], #307). The viewer rates the photo
+  /// shown as trash in the album it lies in (#322).
   static final PhotoAction delete = PhotoAction._(
     id: "delete",
     icon: Icons.delete_outline,
@@ -454,11 +562,13 @@ class PhotoAction {
     applies: (image) => !image.missing && !isReference(image),
     allowed: (facts) => facts.view == PhotoView.inbox
         ? facts.mayTakeOut
-        : facts.view == PhotoView.album && facts.mode == PhotoMode.edit,
+        : (facts.view == PhotoView.album && facts.mode == PhotoMode.edit) ||
+            facts.writesSource,
     run: (host, tile) => host.deletePhotos(tile),
   );
 
-  /// Labels the selection (#213), into the edit buffer.
+  /// Labels the selection (#213), into the edit buffer; in the viewer the
+  /// photo shown, in the album it lies in (#322). An inbox keeps no label.
   static final PhotoAction labels = PhotoAction._(
     id: "label",
     icon: Icons.label_outline,
@@ -466,7 +576,8 @@ class PhotoAction {
     label: (l10n, _, __) => l10n.labelSelectionAction,
     applies: (_) => true,
     allowed: (facts) =>
-        facts.mode == PhotoMode.edit && facts.view != PhotoView.inbox,
+        (facts.mode == PhotoMode.edit && facts.view != PhotoView.inbox) ||
+        (facts.writesSource && !facts.inInbox),
     run: (host, tile) => host.labelPhotos(tile),
   );
 
@@ -489,7 +600,7 @@ class PhotoAction {
 
   /// Takes the references of the selection out of the album (#221, #307):
   /// the photos stay in their own albums. Offered on a reference, where
-  /// [delete] is not.
+  /// [delete] is not; in the viewer on the reference shown (#322).
   static final PhotoAction removeReference = PhotoAction._(
     id: "remove-from-collection",
     icon: Icons.link_off,
@@ -497,7 +608,8 @@ class PhotoAction {
     label: (l10n, _, __) => l10n.removeReference,
     applies: (image) => isReference(image),
     allowed: (facts) =>
-        facts.view == PhotoView.album && facts.mode == PhotoMode.edit,
+        (facts.view == PhotoView.album && facts.mode == PhotoMode.edit) ||
+        facts.writesSource,
     run: (host, tile) => host.removeReferences(tile),
   );
 
@@ -578,15 +690,15 @@ class PhotoAction {
     },
   );
 
-  /// Corrects the recording time of the selection (#77); a file that cannot
-  /// be read has none (#253).
+  /// Corrects the recording time of the selection (#77), in the viewer of
+  /// the photo shown (#322); a file that cannot be read has none (#253).
   static final PhotoAction time = PhotoAction._(
     id: "time",
     icon: Icons.more_time,
     onSelection: true,
     label: (l10n, _, __) => l10n.adjustRecordingTimeAction,
     applies: (image) => image.hasPicture,
-    allowed: (facts) => facts.edits,
+    allowed: (facts) => facts.edits || facts.writesSource,
     run: (host, tile) => host.adjustPhotoTime(tile),
   );
 
@@ -602,7 +714,135 @@ class PhotoAction {
     run: (host, tile) => host.cropPhotoOf(tile),
   );
 
-  // --- The viewer's alone: never on a tile, see [viewerActions]. ---
+  // --- The rows (issue #322). ---
+
+  /// Rates the photos: very good, good, poor, trash, the rating standing
+  /// highlighted, a tap on it resetting to unrated ([toggleRating]).
+  static final PhotoAction rate = PhotoAction._(
+    id: "rate",
+    icon: Icons.star,
+    onSelection: true,
+    label: _unlabeled,
+    applies: (image) => !image.missing,
+    allowed: (facts) => facts.edits || facts.writesSource,
+    run: _none,
+    choices: [
+      for (var (name, icon, value) in [
+        ("very-good", Icons.star, 2),
+        ("good", Icons.add, 1),
+        ("poor", Icons.remove, -1),
+        ("trash", Icons.delete, -2),
+      ])
+        PhotoChoice._(
+          name,
+          icon,
+          tooltip: (l10n) => switch (value) {
+            2 => l10n.ratingVeryGood,
+            1 => l10n.ratingGood,
+            -1 => l10n.ratingPoor,
+            _ => l10n.ratingTrash,
+          },
+          active: (tile) => isActiveRating(tile.image.rating, value),
+          run: (host, tile) => host.ratePhotos(tile, value),
+        ),
+    ],
+  );
+
+  /// Sets who sees the photos (#46): everybody, the members, the owner.
+  static final PhotoAction privacy = PhotoAction._(
+    id: "privacy",
+    icon: Icons.public,
+    onSelection: true,
+    label: _unlabeled,
+    applies: (image) => !image.missing,
+    allowed: (facts) => facts.edits || facts.writesSource,
+    run: _none,
+    choices: [
+      for (var (name, level) in [
+        ("public", privacyPublic),
+        ("members", privacyMembers),
+        ("private", privacyPrivate),
+      ])
+        PhotoChoice._(
+          name,
+          privacyControlIcon(level),
+          tooltip: (l10n) => switch (level) {
+            privacyPublic => l10n.privacyPublicName,
+            privacyMembers => l10n.privacyMembersName,
+            _ => l10n.privacyPrivateName,
+          },
+          active: (tile) => privacyOf(tile.part) == level,
+          run: (host, tile) => host.setPhotoPrivacy(tile, level),
+        ),
+    ],
+  );
+
+  /// Turns the photos: left, flipped, right; a file that cannot be read has
+  /// no picture to turn (#253).
+  static final PhotoAction turn = PhotoAction._(
+    id: "turn",
+    icon: Icons.rotate_right,
+    onSelection: true,
+    label: _unlabeled,
+    applies: (image) => image.hasPicture,
+    allowed: (facts) => facts.edits || facts.writesSource,
+    run: _none,
+    choices: [
+      PhotoChoice._(
+        "left",
+        Icons.rotate_left,
+        tooltip: (l10n) => l10n.turnLeft,
+        active: (_) => false,
+        run: (host, tile) => host.turnPhotos(tile, OrientationOps.rotL),
+      ),
+      PhotoChoice._(
+        "flip",
+        Icons.swap_vert,
+        tooltip: (l10n) => l10n.flipVertically,
+        active: (_) => false,
+        run: (host, tile) => host.turnPhotos(tile, OrientationOps.flipV),
+      ),
+      PhotoChoice._(
+        "right",
+        Icons.rotate_right,
+        tooltip: (l10n) => l10n.turnRight,
+        active: (_) => false,
+        run: (host, tile) => host.turnPhotos(tile, OrientationOps.rotR),
+      ),
+    ],
+  );
+
+  /// Makes the photo the picture of the album it lies in, the one standing
+  /// for it in the listing above: on a tile of the edit mode, in the viewer
+  /// wherever it [PhotoFacts.writesSource]. An inbox has none.
+  static final PhotoAction albumPicture = PhotoAction._(
+    id: "album-picture",
+    icon: Icons.photo_album,
+    onSelection: false,
+    label: (l10n, _, __) => l10n.useAsAlbumPicture,
+    applies: (image) => image.hasPicture,
+    allowed: (facts) =>
+        (facts.mode == PhotoMode.edit && facts.view != PhotoView.inbox) ||
+        (facts.writesSource && !facts.inInbox),
+    run: (host, tile) => host.usePhotoAsAlbumPicture(tile),
+  );
+
+  /// Adds every photo of the photo's camera to the selection (#78, #274) —
+  /// where there is a selection to add to.
+  static final PhotoAction sameCamera = PhotoAction._(
+    id: "same-camera",
+    icon: Icons.photo_camera,
+    onSelection: false,
+    label: (l10n, _, __) => l10n.selectAllFromCamera,
+    applies: (image) => image.hasPicture,
+    allowed: (facts) =>
+        facts.mode != PhotoMode.view && facts.view != PhotoView.viewer,
+    run: (host, tile) => host.selectSameCameraAs(tile),
+    iconOf: selectSameCameraIcon,
+    labelOf: selectSameCameraLabel,
+  );
+
+  // --- The viewer's alone: never on a tile. ---
 
   /// Makes the moment the player shows the poster of the video (#285).
   static final PhotoAction usePoster = PhotoAction._(
@@ -641,86 +881,160 @@ class PhotoAction {
   );
 }
 
-/// Every action of the catalogue, in the order a tile's menu lists them.
+/// The actions of the photo's menu in their groups, in their order (issue
+/// #322): the rows; the ways into the viewer and the modes; what is done to
+/// the photo; where it goes; what it leads to. A divider stands between two
+/// groups.
+final List<List<PhotoAction>> photoActionGroups = [
+  [PhotoAction.rate, PhotoAction.privacy, PhotoAction.turn],
+  [PhotoAction.open, PhotoAction.select, PhotoAction.edit],
+  [
+    PhotoAction.crop,
+    PhotoAction.properties,
+    PhotoAction.time,
+    PhotoAction.labels,
+    PhotoAction.albumPicture,
+    PhotoAction.namePersons,
+    PhotoAction.usePoster,
+    PhotoAction.resetPoster,
+  ],
+  [
+    PhotoAction.move,
+    PhotoAction.collect,
+    PhotoAction.removeReference,
+    PhotoAction.download,
+    PhotoAction.delete,
+  ],
+  [PhotoAction.sameCamera, PhotoAction.showInAlbum, PhotoAction.moreLikeThis],
+];
+
+/// Every action of the catalogue, in the order the photo's menu lists them.
 final List<PhotoAction> photoActions = [
-  PhotoAction.open,
-  PhotoAction.select,
-  PhotoAction.edit,
-  PhotoAction.move,
-  PhotoAction.delete,
-  PhotoAction.labels,
-  PhotoAction.collect,
-  PhotoAction.removeReference,
-  PhotoAction.download,
-  PhotoAction.showInAlbum,
-  PhotoAction.moreLikeThis,
-  PhotoAction.properties,
-  PhotoAction.time,
-  PhotoAction.crop,
+  for (var group in photoActionGroups) ...group,
 ];
 
-/// The actions of the viewer's menu, in its order (issue #294): it shows
-/// those [PhotoAction.offeredOn] its photo, the same wherever it was opened
-/// from.
-final List<PhotoAction> viewerActions = [
-  PhotoAction.download,
-  PhotoAction.crop,
-  PhotoAction.showInAlbum,
-  PhotoAction.moreLikeThis,
-  PhotoAction.collect,
-  PhotoAction.usePoster,
-  PhotoAction.resetPoster,
-  PhotoAction.namePersons,
-  PhotoAction.properties,
-];
-
-/// The actions a tile showing [image] offers in the view of [facts].
-List<PhotoAction> tileActions(ImagePart image, PhotoFacts facts) => [
-      for (var action in photoActions)
-        if (action.offeredOn(image, facts)) action,
-    ];
-
-/// The menu of the tile [tile] of [host], at [position] (issues #156, #222,
-/// #243, #290): the actions it offers, each acting on the selection where the
-/// mode has one (the caller has made the tile part of it beforehand), on the
-/// tile alone otherwise. Its entries are keyed `<keyPrefix>-<id>`.
-Future<void> showPhotoTileMenu({
+/// The entries of the menu of the photo of [tile] of [host] (issue #322):
+/// the actions it offers — [PhotoAction.offeredOn] its photo, or [offers]
+/// where the surface asks more — in the order and the groups of
+/// [photoActionGroups], each acting on the selection where the mode has one
+/// (the caller has made the tile part of it beforehand), on the photo alone
+/// otherwise. An entry is keyed [entryKey] (`<keyPrefix>-<id>` by default),
+/// a button of a row `<keyPrefix>-<id>-<choice>`; [after] adds the
+/// surface's own entries behind an action (the viewer's raw file behind the
+/// download).
+List<PopupMenuEntry<void Function(BuildContext)>> photoMenuEntries({
   required PhotoActionHost host,
   required PhotoTile tile,
-  required Offset position,
   required String keyPrefix,
-}) async {
+  Key Function(PhotoAction action)? entryKey,
+  bool Function(PhotoAction action)? offers,
+  List<PopupMenuEntry<void Function(BuildContext)>> Function(
+    PhotoAction action,
+  )? after,
+}) {
   var context = host.photoContext;
   var facts = host.photoFacts;
-  var actions = tileActions(tile.image, facts);
-  if (actions.isEmpty) {
-    return;
-  }
   var l10n = AppLocalizations.of(context)!;
   var count = host.actedOnCount;
+  var image = tile.image;
+  var result = <PopupMenuEntry<void Function(BuildContext)>>[];
+  for (var group in photoActionGroups) {
+    var entries = <PopupMenuEntry<void Function(BuildContext)>>[
+      for (var action in group)
+        if (offers?.call(action) ?? action.offeredOn(image, facts)) ...[
+          if (action.choices case var choices?)
+            MenuButtonRow(
+              key: Key("$keyPrefix-${action.id}"),
+              buttons: [
+                for (var choice in choices)
+                  MenuRowButton(
+                    key: Key("$keyPrefix-${action.id}-${choice.name}"),
+                    icon: choice.icon,
+                    tooltip: choice.tooltip(l10n),
+                    active: choice.activeOn(tile),
+                    action: (_) => choice.run(host, tile),
+                  ),
+              ],
+            )
+          else
+            PopupMenuItem<void Function(BuildContext)>(
+              key: entryKey?.call(action) ?? action.keyIn(keyPrefix),
+              value: (_) => action.run(host, tile),
+              child: Row(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Icon(action.iconOf(image), color: Colors.blueAccent),
+                  ),
+                  Flexible(
+                    child: Text(
+                      action.labelOn(
+                        l10n,
+                        facts,
+                        action.onSelection && facts.onSelection ? count : 1,
+                        image,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ...?after?.call(action),
+        ],
+    ];
+    if (entries.isEmpty) {
+      continue;
+    }
+    if (result.isNotEmpty) {
+      result.add(const PopupMenuDivider());
+    }
+    result.addAll(entries);
+  }
+  return result;
+}
+
+/// Shows [entries] — a photo's menu, see [photoMenuEntries] — in the context
+/// of [host], at [anchor] (the pointer, `position & Size.zero`, or the ⋮
+/// button that opened it), and runs what is chosen.
+Future<void> showPhotoMenuAt({
+  required BuildContext context,
+  required List<PopupMenuEntry<void Function(BuildContext)>> entries,
+  required Rect anchor,
+}) async {
+  if (entries.isEmpty) {
+    return;
+  }
   var overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-  var chosen = await showMenu<PhotoAction>(
+  var chosen = await showMenu<void Function(BuildContext)>(
     context: context,
-    position: RelativeRect.fromRect(
-      position & Size.zero,
-      Offset.zero & overlay.size,
-    ),
-    items: [
-      for (var action in actions)
-        PopupMenuItem<PhotoAction>(
-          key: action.keyIn(keyPrefix),
-          value: action,
-          child: Text(
-            action.label(l10n, facts,
-                action.onSelection && facts.onSelection ? count : 1),
-          ),
-        ),
-    ],
+    position: RelativeRect.fromRect(anchor, Offset.zero & overlay.size),
+    items: entries,
   );
   if (chosen == null || !context.mounted) {
     return;
   }
-  await chosen.run(host, tile);
+  chosen(context);
+}
+
+/// The menu of the photo of the tile [tile] of [host], at [anchor] (issues
+/// #156, #222, #243, #290, #322), see [photoMenuEntries].
+Future<void> showPhotoMenu({
+  required PhotoActionHost host,
+  required PhotoTile tile,
+  required Rect anchor,
+  required String keyPrefix,
+}) =>
+    showPhotoMenuAt(
+      context: host.photoContext,
+      entries: photoMenuEntries(host: host, tile: tile, keyPrefix: keyPrefix),
+      anchor: anchor,
+    );
+
+/// The rectangle [context]'s widget covers on the screen: where the menu its
+/// button opens is anchored.
+Rect globalRectOf(BuildContext context) {
+  var box = context.findRenderObject() as RenderBox;
+  return box.localToGlobal(Offset.zero) & box.size;
 }
 
 /// Opens the album [source] names — where a photo lies, [photoSourceOf] —

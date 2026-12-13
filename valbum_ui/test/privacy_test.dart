@@ -1,5 +1,5 @@
 /// Tests of the privacy levels (issue #46): the marker on a restricted tile,
-/// the privacy control beside the rating, and the "view as" preview of the
+/// the visibility row of the photo's menu (issue #322), and the "view as" preview of the
 /// edit mode.
 library;
 
@@ -14,6 +14,7 @@ import 'package:valbum_ui/resource.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 /// The server the tests talk to.
 const String dataUrl = "http://server/valbum/data";
@@ -27,11 +28,25 @@ Finder marker(String name) => find.descendant(
       matching: find.byKey(const Key("privacy-marker")),
     );
 
-/// The privacy control on the tile of [name].
-Finder control(String name) => find.descendant(
-      of: tile(name),
-      matching: find.byKey(const Key("privacy-control")),
-    );
+/// The level the visibility row of the photo's menu of [name] highlights
+/// (issue #322): `public`, `members` or `private`.
+Future<String> shownLevel(WidgetTester tester, String name) async {
+  await openPhotoMenu(tester, tile(name));
+  var level = [
+    for (var level in const ["public", "members", "private"])
+      if (tester
+          .widget<IconButton>(find.byKey(Key("tile-context-privacy-$level")))
+          .isSelected!)
+        level,
+  ].single;
+  await tester.tapAt(const Offset(1, 1));
+  await tester.pumpAndSettle();
+  return level;
+}
+
+/// Sets the level of [name] by the visibility row of its photo's menu.
+Future<void> setLevel(WidgetTester tester, String name, String level) =>
+    tapTileMenu(tester, tile(name), "privacy-$level");
 
 /// The icon shown by the widget the given finder names.
 IconData? iconOf(WidgetTester tester, Finder finder) => tester
@@ -185,8 +200,8 @@ void main() {
         await pumpEditMode(tester, client);
 
         expect(find.byKey(const Key("privacy-marker")), findsNothing);
-        // The control of an old part says what its absent level means.
-        expect(iconOf(tester, control("landscape.jpg")), Icons.public);
+        // The row of an old part says what its absent level means.
+        expect(await shownLevel(tester, "landscape.jpg"), "public");
         expect((album(tester).parts[1] as ImagePart).privacy, privacyPublic);
       });
     });
@@ -206,13 +221,12 @@ void main() {
       await withFakeImageHttp(() async {
         await pumpEditMode(tester, client, select: "secret.jpg");
 
-        // A private tile shows the lock in its control.
-        expect(iconOf(tester, control("secret.jpg")), Icons.lock);
+        // A private tile's row highlights the private level.
+        expect(await shownLevel(tester, "secret.jpg"), "private");
         expect(albumState(tester).dirty, isFalse);
 
-        // One tap cycles private -> public.
-        await tester.tap(control("secret.jpg"));
-        await tester.pumpAndSettle();
+        // One tap sets it public.
+        await setLevel(tester, "secret.jpg", "public");
 
         var secret = album(tester).parts[3] as ImagePart;
         expect(secret.name, "secret.jpg");
@@ -243,18 +257,17 @@ void main() {
       await withFakeImageHttp(() async {
         await pumpEditMode(tester, client, select: "group-a.jpg");
 
-        expect(iconOf(tester, control("group-a.jpg")), Icons.public);
+        expect(await shownLevel(tester, "group-a.jpg"), "public");
 
         // Public -> members, on the group as a whole.
-        await tester.tap(control("group-a.jpg"));
-        await tester.pumpAndSettle();
+        await setLevel(tester, "group-a.jpg", "members");
 
         var group = album(tester).parts[4] as ImageGroup;
         expect(group.images.map((image) => image.privacy), [
           privacyMembers,
           privacyMembers,
         ]);
-        expect(iconOf(tester, control("group-a.jpg")), Icons.group);
+        expect(await shownLevel(tester, "group-a.jpg"), "members");
         expect(iconOf(tester, marker("group-a.jpg")), Icons.group);
       });
     });
@@ -347,8 +360,7 @@ void main() {
       await withFakeImageHttp(() async {
         await pumpEditMode(tester, client, select: "secret.jpg");
 
-        await tester.tap(control("secret.jpg"));
-        await tester.pumpAndSettle();
+        await setLevel(tester, "secret.jpg", "public");
         expect(albumState(tester).dirty, isTrue);
 
         await chooseViewAs(tester, ViewAs.members);

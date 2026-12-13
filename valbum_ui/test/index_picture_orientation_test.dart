@@ -18,6 +18,7 @@ import 'package:valbum_ui/resource.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 const String albumFolder = "A";
 
@@ -107,13 +108,7 @@ Future<void> chooseIndexPicture(WidgetTester tester, String image) async {
     await settle(
         tester, () => tester.tapAt(Offset(box.left + 8, box.center.dy)));
   }
-  await tap(
-    tester,
-    find.descendant(
-      of: find.byKey(ValueKey(image)),
-      matching: find.byTooltip(testL10n.useAsAlbumPicture),
-    ),
-  );
+  await tapTileMenu(tester, find.byKey(ValueKey(image)), "album-picture");
 }
 
 AlbumInfo albumOf(WidgetTester tester) =>

@@ -22,6 +22,7 @@ import 'share_link_test.dart'
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 ImagePart _photo(String name, [List<String> labels = const []]) => ImagePart(
       kind: ImageKind.image,
@@ -246,9 +247,9 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
     await tester.pumpAndSettle();
 
-    await openMenu(tester);
-    await tester.tap(find.byKey(const Key("label-selection")));
-    await tester.pumpAndSettle();
+    // The photo's menu, by the ⋮ of a selected tile (issue #322).
+    await openPhotoMenu(tester, tile("a.jpg"));
+    await tapPhotoMenuEntry(tester, "tile-context-label");
     expect(find.byKey(const Key("label-dialog")), findsOneWidget);
 
     // a.jpg carries Day, b.jpg not: half.
@@ -291,9 +292,8 @@ void main() {
     // Taking one off again.
     await tester.longPress(tile("a.jpg"));
     await tester.pumpAndSettle();
-    await openMenu(tester);
-    await tester.tap(find.byKey(const Key("label-selection")));
-    await tester.pumpAndSettle();
+    await openPhotoMenu(tester, tile("a.jpg"));
+    await tapPhotoMenuEntry(tester, "tile-context-label");
     await tester.tap(find.byKey(const Key("label-option-Anna")));
     await tester.tap(find.byKey(const Key("label-apply")));
     await tester.pumpAndSettle();

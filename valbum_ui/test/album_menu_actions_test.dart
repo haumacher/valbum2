@@ -20,6 +20,7 @@ import 'share_link_test.dart' as share;
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 /// The album `Inbox` with the given rights, the empty list saying nothing at
 /// all (which reads as every right, see `rights.dart`).
@@ -179,7 +180,10 @@ void main() {
   });
 
   group('the move entry', () {
-    testWidgets('names the selection in the edit mode', (tester) async {
+    // The selection moves from the photo's menu (issue #322), the album's
+    // menu moves the album, whatever is selected.
+    testWidgets('of the photo\'s menu names the selection in the edit mode',
+        (tester) async {
       await withFakeImageHttp(() async {
         await pumpAlbum(tester, treeAnswer, route: const ["Inbox"]);
         // The long press enters the edit mode with that tile selected, the
@@ -188,23 +192,23 @@ void main() {
         await tester.pumpAndSettle();
         await longPressTile(tester, "b.jpg");
 
-        await openAlbumMenu(tester);
-        expect(entryText(tester, "move-to"), "Move 2 images to…");
+        await openPhotoMenu(tester, find.byKey(const ValueKey("b.jpg")));
+        expect(entryText(tester, "tile-context-move"), "Move 2 images to…");
 
-        await tester.tap(find.byKey(const Key("move-to")));
-        await tester.pumpAndSettle();
+        await tapPhotoMenuEntry(tester, "tile-context-move");
         expect(find.byKey(const Key("folder-picker")), findsOneWidget);
       });
     });
 
-    testWidgets('names one image where one is selected', (tester) async {
+    testWidgets('of the album\'s menu moves the album with one selected',
+        (tester) async {
       await withFakeImageHttp(() async {
         await pumpAlbum(tester, treeAnswer);
         await tester.longPress(find.byType(Image).first);
         await tester.pumpAndSettle();
 
         await openAlbumMenu(tester);
-        expect(entryText(tester, "move-to"), "Move 1 image to…");
+        expect(entryText(tester, "move-to"), "Move album to…");
       });
     });
 

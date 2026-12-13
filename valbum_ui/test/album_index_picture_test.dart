@@ -8,7 +8,7 @@ import 'package:valbum_ui/routes.dart';
 
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
-import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 const String albumFolder = "2002-03-03 Schlosspark Karlsruhe";
 
@@ -114,15 +114,15 @@ void main() {
 
     // The portrait image becomes the album's picture, the tile says so, and
     // the choice moves when another image is chosen.
-    await tap(tester, tool("portrait.jpg", testL10n.useAsAlbumPicture));
+    await tapTileMenu(tester, tile("portrait.jpg"), "album-picture");
     expect(badge("portrait.jpg"), findsOneWidget);
     await select(tester, "group-a.jpg");
-    await tap(tester, tool("group-a.jpg", testL10n.useAsAlbumPicture));
+    await tapTileMenu(tester, tile("group-a.jpg"), "album-picture");
     expect(badge("portrait.jpg"), findsNothing);
     expect(badge("group-a.jpg"), findsOneWidget,
         reason: "a group is represented by its representative");
     await select(tester, "portrait.jpg");
-    await tap(tester, tool("portrait.jpg", testL10n.useAsAlbumPicture));
+    await tapTileMenu(tester, tile("portrait.jpg"), "album-picture");
 
     // Saved with the album.
     await tap(tester, find.byIcon(Icons.save));
@@ -161,7 +161,7 @@ void main() {
     );
     await settle(tester, () => tester.longPress(find.byType(Image).first));
     await select(tester, "landscape.jpg");
-    await tap(tester, tool("landscape.jpg", testL10n.useAsAlbumPicture));
+    await tapTileMenu(tester, tile("landscape.jpg"), "album-picture");
     await tap(tester, find.byIcon(Icons.save));
 
     expect(find.byIcon(Icons.save), findsOneWidget, reason: "still editing");

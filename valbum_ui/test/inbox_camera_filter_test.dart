@@ -12,7 +12,8 @@ import 'package:valbum_ui/album_layout.dart' show ToImage;
 import 'package:valbum_ui/image_transform.dart' show nextVisible;
 import 'package:valbum_ui/resource.dart';
 
-import 'inbox_select_camera_test.dart' show canon, phone, serve, cameraTool;
+import 'inbox_select_camera_test.dart'
+    show canon, phone, serve, tapCameraTool;
 import 'inbox_view_test.dart'
     show
         inboxState,
@@ -164,9 +165,7 @@ void main() {
     await tapChip(tester, phone);
 
     await tapTileOf(tester, "wa1.jpg");
-    await reveal(tester, cameraTool("wa1.jpg"));
-    await tester.tap(cameraTool("wa1.jpg"));
-    await tester.pumpAndSettle();
+    await tapCameraTool(tester, "wa1.jpg");
     expect(sorted(selectedNames(tester)),
         ["bad.jpg", "raw.mp4", "wa1.jpg", "wa2.jpg", "wa3.jpg"]);
   });

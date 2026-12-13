@@ -19,6 +19,7 @@ import 'inbox_view_test.dart'
         tapTileWith;
 import 'move_test.dart' show tile;
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 const String canon = "Canon EOS 5D";
 const String phone = "SAMSUNG SM-G991B";
@@ -58,17 +59,35 @@ String camerasInbox() =>
 http.Response serve(http.Request request) =>
     inboxTree(request, album: camerasInbox());
 
-/// The camera tool on the tile of [name].
-Finder cameraTool(String name) => find.descendant(
-    of: tile(name), matching: find.byKey(const Key("inbox-select-camera")));
+/// The entry gathering the camera in the open photo's menu (issue #322).
+Finder get cameraEntry => find.byKey(const Key("inbox-context-same-camera"));
 
-String? tooltipOf(WidgetTester tester, String name) =>
-    tester.widget<IconButton>(cameraTool(name)).tooltip;
-
-Future<void> tapCameraTool(WidgetTester tester, String name) async {
+/// Opens the photo's menu of the tile of [name] by its ⋮.
+Future<void> openTileMenu(WidgetTester tester, String name) async {
   await reveal(tester, tile(name));
-  await tester.tap(cameraTool(name));
+  await openPhotoMenu(tester, tile(name));
+}
+
+/// The words of the camera entry of the tile of [name], `null` where its
+/// menu has none; the menu is closed again.
+Future<String?> cameraLabelOf(WidgetTester tester, String name) async {
+  await openTileMenu(tester, name);
+  String? label;
+  if (cameraEntry.evaluate().isNotEmpty) {
+    label = tester
+        .widget<Text>(
+            find.descendant(of: cameraEntry, matching: find.byType(Text)))
+        .data;
+  }
+  await tester.tapAt(const Offset(1, 1));
   await tester.pumpAndSettle();
+  return label;
+}
+
+/// Gathers the camera of the tile of [name] from its photo's menu.
+Future<void> tapCameraTool(WidgetTester tester, String name) async {
+  await openTileMenu(tester, name);
+  await tapPhotoMenuEntry(tester, "inbox-context-same-camera");
 }
 
 List<String> sorted(List<String> names) => [...names]..sort();
@@ -79,8 +98,8 @@ void main() {
     await pumpInbox(tester, serve);
     await tapTileOf(tester, "cam1.jpg");
 
-    expect(cameraTool("cam1.jpg"), findsOneWidget);
-    expect(tooltipOf(tester, "cam1.jpg"), testL10n.selectAllFromCamera);
+    expect(
+        await cameraLabelOf(tester, "cam1.jpg"), testL10n.selectAllFromCamera);
 
     await tapCameraTool(tester, "cam1.jpg");
     // Every day of the inbox, not only the one the tile stands in.
@@ -92,13 +111,16 @@ void main() {
     await pumpInbox(tester, serve);
     await tapTileOf(tester, "wa1.jpg");
 
-    expect(tooltipOf(tester, "wa1.jpg"), testL10n.selectAllWithoutCamera);
+    expect(await cameraLabelOf(tester, "wa1.jpg"),
+        testL10n.selectAllWithoutCamera);
+    await openTileMenu(tester, "wa1.jpg");
     expect(
       find.descendant(
-          of: cameraTool("wa1.jpg"),
-          matching: find.byIcon(Icons.no_photography)),
+          of: cameraEntry, matching: find.byIcon(Icons.no_photography)),
       findsOneWidget,
     );
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pumpAndSettle();
 
     await tapCameraTool(tester, "wa1.jpg");
     // The camera-less video is among them, the phone's video is not; the
@@ -140,7 +162,8 @@ void main() {
     await tapTileOf(tester, "phone.mp4");
 
     // A video carries a camera of its own: the phone took nothing else.
-    expect(tooltipOf(tester, "phone.mp4"), testL10n.selectAllFromCamera);
+    expect(
+        await cameraLabelOf(tester, "phone.mp4"), testL10n.selectAllFromCamera);
     await tapCameraTool(tester, "phone.mp4");
     expect(find.text(testL10n.noOtherImageFromCamera), findsOneWidget);
     expect(selectedNames(tester), ["phone.mp4"]);
@@ -162,6 +185,6 @@ void main() {
     await tapTileOf(tester, "bad.jpg");
 
     expect(selectedNames(tester), ["bad.jpg"]);
-    expect(cameraTool("bad.jpg"), findsNothing);
+    expect(await cameraLabelOf(tester, "bad.jpg"), isNull);
   });
 }

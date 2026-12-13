@@ -31,7 +31,7 @@ void main() {
       var before = find.byType(Image).evaluate().length;
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.remove_circle_outline));
+      await tester.tap(find.byKey(const Key("min-rating-1")));
       await tester.pumpAndSettle();
       expect(find.byType(Image).evaluate().length, lessThan(before));
       await tester.longPress(find.byType(Image).first);

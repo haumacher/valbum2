@@ -223,6 +223,10 @@ class GroupDetailView extends StatelessWidget {
   /// [ImageView.onEdited].
   final VoidCallback? onEdited;
 
+  /// Whether the album's edit session holds unsaved edits, see
+  /// [ImageView.hasUnsavedEdits].
+  final bool Function()? hasUnsavedEdits;
+
   /// See [ImageView.upTooltip].
   final String? upTooltip;
 
@@ -238,6 +242,7 @@ class GroupDetailView extends StatelessWidget {
     this.editPath,
     this.editing = false,
     this.onEdited,
+    this.hasUnsavedEdits,
     this.upTooltip,
   });
 
@@ -258,6 +263,7 @@ class GroupDetailView extends StatelessWidget {
       editPath: editPath,
       editing: editing,
       onEdited: onEdited,
+      hasUnsavedEdits: hasUnsavedEdits,
       actions: [
         if (onSetRepresentative != null)
           imageOverlayButton(

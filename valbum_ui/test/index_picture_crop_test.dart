@@ -6,6 +6,7 @@ import 'package:valbum_ui/resource.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 Finder tile(String name) => find.byKey(ValueKey(name));
 
@@ -49,7 +50,7 @@ Future<void> openProperties(WidgetTester tester, {bool choose = true}) async {
         () => tester.tapAt(Offset(box.left + 8, box.center.dy)),
       );
     }
-    await tap(tester, tool("landscape.jpg", testL10n.useAsAlbumPicture));
+    await tapTileMenu(tester, tile("landscape.jpg"), "album-picture");
   }
   await openPropertiesMenu(tester);
 }

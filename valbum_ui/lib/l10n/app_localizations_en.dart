@@ -1251,15 +1251,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewAsPublic => 'Public';
 
   @override
-  String get viewAsStateYourself => 'yourself';
-
-  @override
-  String get viewAsStateMembers => 'members';
-
-  @override
-  String get viewAsStatePublic => 'public';
-
-  @override
   String get viewAsLabel => 'View as';
 
   @override
@@ -1356,12 +1347,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get minRatingLabel => 'Minimum rating';
 
   @override
-  String get showMoreImages => 'Show more images';
-
-  @override
-  String get showFewerImages => 'Show fewer images';
-
-  @override
   String get reanalyze => 'Re-read photo details';
 
   @override
@@ -1442,11 +1427,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get albumPictureTooltip => 'Album picture';
-
-  @override
-  String privacyControlTooltip(String next, String level) {
-    return 'Privacy: $level (tap for $next)';
-  }
 
   @override
   String get groupNeedsTwo => 'Select at least two images to group them';

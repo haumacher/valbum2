@@ -3366,6 +3366,7 @@ class VAlbumState extends State<VAlbumView>
       editPath: path,
       editing: editing,
       onEdited: () => navigator.delegate.editSession(statePath).dirty = true,
+      hasUnsavedEdits: () => navigator.delegate.editSession(statePath).dirty,
       onShowImage: (next) =>
           navigator.go(memberRoute.withMember(next.thumbnailName)),
       upTooltip: duplicatesUpTooltip,
@@ -3524,6 +3525,7 @@ class VAlbumState extends State<VAlbumView>
             route.newsKey == null &&
             navigator.delegate.editSession(statePath).editMode,
         onEdited: () => navigator.delegate.editSession(statePath).dirty = true,
+        hasUnsavedEdits: () => navigator.delegate.editSession(statePath).dirty,
         // Where a photo taken back out of this album lands is forgotten, so
         // that the target is fetched anew when it is next shown, see #134.
         delegate: navigator.delegate,

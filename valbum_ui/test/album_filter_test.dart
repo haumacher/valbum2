@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart' hide Action;
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:valbum_ui/app.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/resource.dart';
 
@@ -23,36 +22,42 @@ Future<void> closeMenu(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The lowest rating the open album menu's row highlights (issue #322).
+int highlighted(WidgetTester tester) => [
+      for (var value in const [-1, 0, 1, 2])
+        if (tester
+            .widget<IconButton>(find.byKey(Key("min-rating-$value")))
+            .isSelected!)
+          value,
+    ].single;
+
 /// The threshold the album menu tells.
 Future<String> threshold(WidgetTester tester) async {
   await openMenu(tester);
-  var text = tester.widget<Text>(find.byKey(const Key("minRating"))).data!;
+  var value = highlighted(tester);
   await closeMenu(tester);
-  return text;
+  return "≥ $value";
 }
 
-/// Whether the menu entry carrying the given icon can be chosen.
-Future<bool> enabled(WidgetTester tester, IconData icon) async {
+/// Whether the menu's row offers the lowest rating [value].
+Future<bool> offers(WidgetTester tester, int value) async {
   await openMenu(tester);
-  var item = tester.widget<PopupMenuItem>(
-    find.ancestor(
-      of: find.byIcon(icon),
-      matching: find.byType(PopupMenuItem<Action>),
-    ),
-  );
+  var found = find.byKey(Key("min-rating-$value")).evaluate().isNotEmpty;
   await closeMenu(tester);
-  return item.enabled;
+  return found;
 }
 
+/// Shows one rating level more, by the button below the one highlighted.
 Future<void> showMore(WidgetTester tester) async {
   await openMenu(tester);
-  await tester.tap(find.byIcon(Icons.add_circle_outline));
+  await tester.tap(find.byKey(Key("min-rating-${highlighted(tester) - 1}")));
   await tester.pumpAndSettle();
 }
 
+/// Shows one rating level less, by the button above the one highlighted.
 Future<void> showLess(WidgetTester tester) async {
   await openMenu(tester);
-  await tester.tap(find.byIcon(Icons.remove_circle_outline));
+  await tester.tap(find.byKey(Key("min-rating-${highlighted(tester) + 1}")));
   await tester.pumpAndSettle();
 }
 
@@ -113,9 +118,9 @@ void main() {
         expect(await threshold(tester), "≥ -1");
         expect(tileCount(), 3);
 
-        // -1 is the floor of the GWT client: the trash stays hidden and the
-        // button that would show it is disabled.
-        expect(await enabled(tester, Icons.add_circle_outline), isFalse);
+        // -1 is the floor of the GWT client: the trash stays hidden, and no
+        // button would show it.
+        expect(await offers(tester, -2), isFalse);
         expect(tileCount(), 3);
 
         // `-` narrows the filter down to the starred image.
@@ -130,7 +135,7 @@ void main() {
         expect(tileCount(), 1);
 
         // 2 is the ceiling.
-        expect(await enabled(tester, Icons.remove_circle_outline), isFalse);
+        expect(await offers(tester, 3), isFalse);
 
         // The heading stayed visible all the way.
         expect(find.text("Alle Bewertungen"), findsOneWidget);

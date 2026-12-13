@@ -2085,21 +2085,6 @@
     "description": "Menu entry showing the album as the public sees it",
     "x-translated": "3c182b2b"
   },
-  "viewAsStateYourself": "yourself",
-  "@viewAsStateYourself": {
-    "description": "Names the view on the screen in the line 'View as - yourself'",
-    "x-translated": "2931a07c"
-  },
-  "viewAsStateMembers": "members",
-  "@viewAsStateMembers": {
-    "description": "Names the view on the screen in the line 'View as - members'",
-    "x-translated": "45a0d2ff"
-  },
-  "viewAsStatePublic": "public",
-  "@viewAsStatePublic": {
-    "description": "Names the view on the screen in the line 'View as - public'",
-    "x-translated": "3bb42e1d"
-  },
   "viewAsLabel": "View as",
   "@viewAsLabel": {
     "description": "Menu label above the three choices of whose view of the album is shown",
@@ -2265,16 +2250,6 @@
     "description": "Menu label above the rating filter of an album",
     "x-translated": "37513b5d"
   },
-  "showMoreImages": "Show more images",
-  "@showMoreImages": {
-    "description": "Menu entry lowering the rating an image needs to be shown",
-    "x-translated": "e6f0c347"
-  },
-  "showFewerImages": "Show fewer images",
-  "@showFewerImages": {
-    "description": "Menu entry raising the rating an image needs to be shown",
-    "x-translated": "24c28956"
-  },
   "reanalyze": "Re-read photo details",
   "@reanalyze": {
     "description": "Menu entry and dialog title of reading the camera and the position of an album's photos from the files again",
@@ -2410,19 +2385,6 @@
   "@albumPictureTooltip": {
     "description": "Tooltip of the mark on the tile that is the album's picture",
     "x-translated": "8502da52"
-  },
-  "privacyControlTooltip": "Privacy: {level} (tap for {next})",
-  "@privacyControlTooltip": {
-    "description": "Tooltip of the control cycling through the privacy levels of an image",
-    "placeholders": {
-      "next": {
-        "type": "String"
-      },
-      "level": {
-        "type": "String"
-      }
-    },
-    "x-translated": "e06632ef"
   },
   "groupNeedsTwo": "Select at least two images to group them",
   "@groupNeedsTwo": {

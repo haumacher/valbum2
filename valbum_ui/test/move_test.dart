@@ -108,8 +108,25 @@ Future<void> openAlbumMenu(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens the folder picker from the album's menu.
+/// Opens the folder picker for what is to move: the selection of the
+/// album's edit mode from the photo's menu of a selected tile, by its ⋮
+/// (issue #322); otherwise — the album itself, an inbox — from the menu of
+/// the page.
 Future<void> openPicker(WidgetTester tester) async {
+  var selected = find.descendant(
+      of: find.byType(ThumbnailEditor),
+      matching: find.byKey(const Key("tile-menu")));
+  if (selected.evaluate().isNotEmpty) {
+    await tester.ensureVisible(selected.first);
+    await tester.pumpAndSettle();
+    await tester.tap(selected.first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key("tile-context-move")));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key("tile-context-move")));
+    await tester.pumpAndSettle();
+    return;
+  }
   await openAlbumMenu(tester);
   await tester.tap(find.byKey(const Key("move-to")));
   await tester.pumpAndSettle();

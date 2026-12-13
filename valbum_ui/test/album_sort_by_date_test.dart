@@ -47,7 +47,10 @@ Future<void> pumpEditMode(WidgetTester tester, VAlbumClient client) async {
 
 /// Opens the album menu and chooses "Sort by date".
 Future<void> sortByDate(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.more_vert));
+  // The album's menu: the last ⋮, a selected tile carries its own (#322).
+  await tester.tap(find.byIcon(Icons.more_vert).last);
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text("Sort by date"));
   await tester.pumpAndSettle();
   await tester.tap(find.text("Sort by date"));
   await tester.pumpAndSettle();
@@ -317,7 +320,7 @@ void main() {
 
         await tester.longPress(find.byType(Image).first);
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.more_vert));
+        await tester.tap(find.byIcon(Icons.more_vert).last);
         await tester.pumpAndSettle();
         expect(find.text("Sort by date"), findsOneWidget);
       });

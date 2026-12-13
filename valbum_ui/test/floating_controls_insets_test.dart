@@ -88,7 +88,8 @@ Future<void> expectMenuOpensAtItsCentre(WidgetTester tester) async {
   var button = find.byIcon(Icons.more_vert).last;
   await tester.tapAt(tester.getCenter(button));
   await tester.pumpAndSettle();
-  expect(find.byKey(const Key("about")), findsOneWidget,
+  // Its Reload entry, which every album menu has.
+  expect(find.byIcon(Icons.update), findsOneWidget,
       reason: "a tap at the menu button's centre opens the menu");
 }
 

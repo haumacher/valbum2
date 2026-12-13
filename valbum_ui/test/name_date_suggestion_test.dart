@@ -17,6 +17,7 @@ import 'package:valbum_ui/resource.dart';
 
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
+import 'util/photo_menu.dart';
 
 /// An image of the given name taken at the given date.
 ImagePart image(String name, DateTime date) => ImagePart(
@@ -83,11 +84,10 @@ DateTime dateOf(WidgetTester tester, String name) {
   throw StateError("No image '$name' in the album.");
 }
 
-/// Opens the Correct-time dialog on the tile of [name].
-Future<void> openDialog(WidgetTester tester, String name) async {
-  await tester.tap(tool(name, Icons.more_time));
-  await tester.pumpAndSettle();
-}
+/// Opens the Correct-time dialog on the tile of [name], from its photo's
+/// menu (issue #322).
+Future<void> openDialog(WidgetTester tester, String name) =>
+    tapTileMenu(tester, find.byKey(ValueKey(name)), "time");
 
 /// The write time an uploaded copy was given: long after the recording.
 final DateTime copied = DateTime(2025, 9, 1, 8, 30);

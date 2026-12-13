@@ -59,6 +59,19 @@ Finder tile(String name) => find.byKey(ValueKey(name));
 Finder tool(String name, IconData icon) =>
     find.descendant(of: tile(name), matching: find.byIcon(icon));
 
+/// Opens the photo's menu of the tile of [name] by its ⋮ (issue #322) and
+/// taps its entry `tile-context-<id>`.
+Future<void> tapTileMenu(WidgetTester tester, String name, String id) async {
+  await tester.tap(find.descendant(
+      of: tile(name), matching: find.byKey(const Key("tile-menu"))));
+  await tester.pumpAndSettle();
+  // A long menu scrolls on the test's small screen.
+  await tester.ensureVisible(find.byKey(Key("tile-context-$id")));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key("tile-context-$id")));
+  await tester.pumpAndSettle();
+}
+
 /// Taps a tile beside its toolbars, so that the tap reaches the tile itself.
 Future<void> tapTile(WidgetTester tester, String name) async {
   var box = tester.getRect(tile(name));
@@ -99,7 +112,8 @@ void main() {
 
     test('is put into words with its sign and the units that matter', () {
       expect(
-        offsetInWords(testL10n, const Duration(hours: 2, minutes: 13, seconds: 5)),
+        offsetInWords(
+            testL10n, const Duration(hours: 2, minutes: 13, seconds: 5)),
         "+2 h 13 min 5 s",
       );
       // A zero in the middle is kept, so the reading stays unambiguous.
@@ -422,8 +436,7 @@ void main() {
         await tapTile(tester, "late.jpg");
         expect(albumState(tester).selection, hasLength(1));
 
-        await tester.tap(tool("late.jpg", Icons.more_time));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "late.jpg", "time");
 
         // The dialog names the reference and what it is about to do.
         expect(find.text("Adjust recording time"), findsOneWidget);
@@ -484,8 +497,7 @@ void main() {
         await pumpEditMode(tester, client);
         await tapTile(tester, "late.jpg");
 
-        await tester.tap(tool("late.jpg", Icons.more_time));
-        await tester.pumpAndSettle();
+        await tapTileMenu(tester, "late.jpg", "time");
         // Confirming the time that is already there.
         await tester.tap(find.text(testL10n.apply));
         await tester.pumpAndSettle();

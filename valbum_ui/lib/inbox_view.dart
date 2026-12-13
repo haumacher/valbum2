@@ -833,6 +833,30 @@ class InboxContentState extends State<InboxContent>
     }
   }
 
+  @override
+  Future<void> ratePhotos(PhotoTile tile, int value) => rate(tile.image, value);
+
+  @override
+  Future<void> setPhotoPrivacy(PhotoTile tile, int level) =>
+      setPrivacyAll(ratingTargets(tile.image, selected), level);
+
+  @override
+  Future<void> turnPhotos(
+    PhotoTile tile,
+    Orientation Function(Orientation) operation,
+  ) =>
+      turnAll(
+        [
+          for (var image in ratingTargets(tile.image, selected))
+            if (image.hasPicture) image,
+        ],
+        operation,
+      );
+
+  @override
+  Future<void> selectSameCameraAs(PhotoTile tile) async =>
+      selectSameCamera(tile.image);
+
   /// `Escape` clears the selection (issue #290), as it leaves the album's
   /// select mode.
   KeyEventResult onKey(FocusNode node, KeyEvent event) {
@@ -897,16 +921,29 @@ class InboxContentState extends State<InboxContent>
   Future<void> turn(
     ImagePart image,
     Orientation Function(Orientation) operation,
+  ) =>
+      turnAll([image], operation);
+
+  /// Turns every one of [chosen] by [operation] in one write, see
+  /// [writeNow] — the turn row of the photo's menu (issue #322).
+  Future<void> turnAll(
+    List<ImagePart> chosen,
+    Orientation Function(Orientation) operation,
   ) {
-    var before = image.orientation;
-    var crop = image.crop;
+    var before = {
+      for (var image in chosen) image: (image.orientation, image.crop),
+    };
     return writeNow(
       // The crop rides along into the new frame (issue #212).
-      () => turnImage(image, operation(image.orientation)),
       () {
-        image.orientation = before;
-        image.crop = crop;
+        for (var image in chosen) {
+          turnImage(image, operation(image.orientation));
+        }
       },
+      () => before.forEach((image, was) {
+        image.orientation = was.$1;
+        image.crop = was.$2;
+      }),
     );
   }
 
@@ -1001,11 +1038,20 @@ class InboxContentState extends State<InboxContent>
   /// one (the author's decision on issue #131): this is where a photograph's
   /// level is set *before* it is sorted, and it keeps that level when it
   /// leaves.
-  Future<void> setPrivacy(ImagePart image, int level) {
-    var before = image.privacy;
+  Future<void> setPrivacy(ImagePart image, int level) =>
+      setPrivacyAll([image], level);
+
+  /// Sets the privacy level of every one of [chosen] in one write — the
+  /// visibility row of the photo's menu (issue #322).
+  Future<void> setPrivacyAll(List<ImagePart> chosen, int level) {
+    var before = {for (var image in chosen) image: image.privacy};
     return writeNow(
-      () => image.privacy = level,
-      () => image.privacy = before,
+      () {
+        for (var image in chosen) {
+          image.privacy = level;
+        }
+      },
+      () => before.forEach((image, was) => image.privacy = was),
     );
   }
 
@@ -1494,8 +1540,9 @@ class InboxContentState extends State<InboxContent>
       menuItem(Icons.update, _l10n.reload, (_) => widget.albumState.reload()),
       if (share == null)
         menuItem(Icons.settings, _l10n.serverMenuEntry, openServerSettings),
-      // What this app is, the last entry of every main menu (#187).
-      aboutMenuItem(_l10n),
+      // What this app is: in the settings for a member (issue #322), here
+      // for a visitor of a link, who has none (#187).
+      if (share != null) aboutMenuItem(_l10n),
     ];
   }
 
@@ -1825,8 +1872,8 @@ class InboxTileState extends State<InboxTile> {
         ),
       );
 
-  /// The selection box, the camera group (issue #274) and the rotations,
-  /// which write at once.
+  /// The selection box and the rotations, which write at once; the camera
+  /// group (issue #274) is in the photo's menu (#322).
   Widget topBar() => toolbar([
         toolButton(
           selected ? Icons.check_box : Icons.check_box_outline_blank,
@@ -1835,15 +1882,6 @@ class InboxTileState extends State<InboxTile> {
           active: selected,
           key: const Key("inbox-select"),
         ),
-        // Everything of this camera, or everything without camera data, as on
-        // the album's tile (issue #274); not on a file that cannot be read.
-        if (image.hasPicture)
-          toolButton(
-            selectSameCameraIcon(image),
-            selectSameCameraLabel(_l10n, image),
-            () => inbox.selectSameCamera(image),
-            key: const Key("inbox-select-camera"),
-          ),
         // A file that cannot be read has no picture to turn (issue #253).
         if (inbox.mayWrite && image.hasPicture) ...[
           toolButton(
@@ -1866,73 +1904,83 @@ class InboxTileState extends State<InboxTile> {
         ],
       ]);
 
-  /// The viewer, the recording time, what the photograph is, its rating and
-  /// its privacy level.
-  Widget bottomBar() {
-    var level = image.privacy;
-    var next = nextPrivacy(level);
-    return toolbar([
-      toolButton(
-        Icons.open_in_full,
-        inboxOpenTooltip(_l10n),
-        () => inbox.widget.pushPart(image, image.name),
-        key: const Key("inbox-open"),
-      ),
-      if (PhotoAction.time.offeredOn(image, inbox.photoFacts))
-        toolButton(
-          Icons.more_time,
-          _l10n.adjustRecordingTimeAction,
-          () => inbox.adjustRecordingTimeOf(image),
-          key: const Key("inbox-adjust-time"),
-        ),
-      toolButton(
-        Icons.notes,
-        _l10n.imageProperties,
-        () => inbox.showProperties(image),
-        key: const Key("inbox-properties"),
-      ),
-      // The album tile's rating buttons, written at once (issue #160). Only
-      // an editor: a `contribute` member sorting their own photographs cannot
-      // write the sidecar a rating lives in (#135) — whether they should be
-      // able to is issue #159.
-      if (inbox.mayWrite)
-        ...ratingButtons(
-          _l10n,
-          rating: image.rating,
-          onRate: (value) => inbox.rate(image, value),
-          button: toolButton,
-        ),
-      if (inbox.mayWrite)
-        toolButton(
-          privacyControlIcon(level),
-          // The generated signature names the next level first, see
-          // `app_localizations.dart`.
-          _l10n.privacyControlTooltip(
-            privacyName(_l10n, next),
-            privacyName(_l10n, level),
+  /// The viewer, the recording time, what the photograph is, its rating,
+  /// and the ⋮ of the photo's menu (issue #322) — which keeps its size where
+  /// the tile is too narrow for the bar, as on the album's edit tile. The
+  /// privacy level is the menu's visibility row.
+  Widget bottomBar() => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: toolbar([
+              toolButton(
+                Icons.open_in_full,
+                inboxOpenTooltip(_l10n),
+                () => inbox.widget.pushPart(image, image.name),
+                key: const Key("inbox-open"),
+              ),
+              if (PhotoAction.time.offeredOn(image, inbox.photoFacts))
+                toolButton(
+                  Icons.more_time,
+                  _l10n.adjustRecordingTimeAction,
+                  () => inbox.adjustRecordingTimeOf(image),
+                  key: const Key("inbox-adjust-time"),
+                ),
+              toolButton(
+                Icons.notes,
+                _l10n.imageProperties,
+                () => inbox.showProperties(image),
+                key: const Key("inbox-properties"),
+              ),
+              // The album tile's rating buttons, written at once (issue
+              // #160). Only an editor: a `contribute` member sorting their
+              // own photographs cannot write the sidecar a rating lives in
+              // (#135) — whether they should be able to is issue #159.
+              if (inbox.mayWrite)
+                ...ratingButtons(
+                  _l10n,
+                  rating: image.rating,
+                  onRate: (value) => inbox.rate(image, value),
+                  button: toolButton,
+                ),
+            ]),
           ),
-          () => inbox.setPrivacy(image, next),
-          active: level != privacyPublic,
-          key: const Key("privacy-control"),
-        ),
-    ]);
-  }
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black54,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Builder(
+              builder: (context) => toolButton(
+                Icons.more_vert,
+                MaterialLocalizations.of(context).showMenuTooltip,
+                () => showTileMenu(
+                  globalRectOf(context).center,
+                  anchor: globalRectOf(context),
+                ),
+                key: const Key("tile-menu"),
+              ),
+            ),
+          ),
+        ],
+      );
 
-  /// The context menu of this tile, opened by a secondary click at
-  /// [position] (issue #222), the album edit mode's (#156) for an inbox: the
-  /// catalogue's tile menu (#290), see `photo_actions.dart`.
+  /// The photo's menu of this tile, opened by a secondary click at
+  /// [position] (issue #222) or by the ⋮ at [anchor] (#322), the album edit
+  /// mode's (#156) for an inbox: the catalogue's menu (#290), see
+  /// `photo_actions.dart`.
   ///
   /// It acts on the whole selection when this photograph is part of it;
   /// otherwise this photograph first becomes the selection alone, so that
   /// what the menu says is what it acts on.
-  Future<void> showTileMenu(Offset position) async {
+  Future<void> showTileMenu(Offset position, {Rect? anchor}) async {
     if (!selected) {
       inbox.selectOnly(image);
     }
-    await showPhotoTileMenu(
+    await showPhotoMenu(
       host: inbox,
       tile: PhotoTile(image, image),
-      position: position,
+      anchor: anchor ?? position & Size.zero,
       keyPrefix: "inbox-context",
     );
   }

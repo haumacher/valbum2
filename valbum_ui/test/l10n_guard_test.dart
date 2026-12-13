@@ -99,6 +99,7 @@ const List<String> convertedFiles = [
   "lib/main.dart",
   "lib/manage_view.dart",
   "lib/media_picker.dart",
+  "lib/menu_rows.dart",
   "lib/move_view.dart",
   "lib/name_date.dart",
   "lib/news.dart",

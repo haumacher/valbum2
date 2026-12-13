@@ -25,6 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'about.dart';
 import 'caller.dart';
 import 'camera_roll_view.dart';
 import 'client.dart';
@@ -1575,6 +1576,16 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
                 ),
               ..._cacheSection(l10n),
               ..._diagnosticsSection(l10n, settings),
+              // What this app is, the last entry of the settings (issue
+              // #322): out of the menus of the albums.
+              const Divider(),
+              ListTile(
+                key: const Key("about"),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.aboutMenuEntry),
+                onTap: () => showAbout(context),
+              ),
             ],
           ),
         ),

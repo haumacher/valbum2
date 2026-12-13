@@ -14,6 +14,7 @@ import 'privacy_test.dart' hide main;
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 
 Never unreachable(http.Request request) =>
     throw http.ClientException("Connection refused", request.url);
@@ -96,28 +97,35 @@ void main() {
 
     // landscape.jpg is public in the fixture.
     expect(marker("landscape.jpg"), findsNothing);
-    expect(iconOf(tester, control("landscape.jpg")), Icons.public);
+    expect(await shownLevel(tester, "landscape.jpg"), "public");
     expect(albumState(tester).dirty, isFalse);
 
-    await tester.tap(control("landscape.jpg"));
-    await tester.pumpAndSettle();
-    expect(iconOf(tester, control("landscape.jpg")), Icons.group);
+    // The visibility row of the photo's menu (issue #322).
+    await setLevel(tester, "landscape.jpg", "members");
+    expect(await shownLevel(tester, "landscape.jpg"), "members");
     expect(iconOf(tester, marker("landscape.jpg")), Icons.group);
     expect(albumState(tester).dirty, isTrue);
 
-    await tester.tap(control("landscape.jpg"));
-    await tester.pumpAndSettle();
-    expect(iconOf(tester, control("landscape.jpg")), Icons.lock);
+    await setLevel(tester, "landscape.jpg", "private");
+    expect(await shownLevel(tester, "landscape.jpg"), "private");
     expect(iconOf(tester, marker("landscape.jpg")), Icons.lock);
 
-    await tester.tap(control("landscape.jpg"));
-    await tester.pumpAndSettle();
-    expect(iconOf(tester, control("landscape.jpg")), Icons.public);
+    await setLevel(tester, "landscape.jpg", "public");
+    expect(await shownLevel(tester, "landscape.jpg"), "public");
     expect(marker("landscape.jpg"), findsNothing);
     // Back at the stored level, yet the album was edited: nothing hides that.
     expect(albumState(tester).dirty, isTrue);
 
-    // The tooltip speaks the same vocabulary as the marker.
-    expect(find.byTooltip("Privacy: Public (tap for Members)"), findsOneWidget);
+    // The row speaks the same vocabulary as the marker.
+    await openPhotoMenu(tester, tile("landscape.jpg"));
+    var row = find.byKey(const Key("tile-context-privacy"));
+    for (var name in [
+      testL10n.privacyPublicName,
+      testL10n.privacyMembersName,
+      testL10n.privacyPrivateName,
+    ]) {
+      expect(find.descendant(of: row, matching: find.byTooltip(name)),
+          findsOneWidget);
+    }
   });
 }
