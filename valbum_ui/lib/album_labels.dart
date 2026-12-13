@@ -105,6 +105,7 @@ bool removeLabel(Iterable<AlbumPart> parts, String label) {
             if (name.name != label) name,
         ];
         changed = true;
+        _labelLeft(image);
       }
     }
   }
@@ -131,6 +132,7 @@ void renameLabelIn(Iterable<AlbumPart> parts, String from, String to) {
         }
       }
       image.labels = labels;
+      _labelLeft(image);
     }
   }
 }
@@ -152,6 +154,7 @@ void applyLabelsFrom(AlbumInfo shown, AlbumInfo answer) {
       }
     }
   }
+  dropVanishedLabelFilter(shown);
 }
 
 /// How many of the photographs of [parts] carry [label], and how many there
@@ -232,6 +235,25 @@ String? labelFilterOf(AlbumInfo? album) =>
 /// Filters the given album to [label], `null` showing every photograph.
 void setLabelFilter(AlbumInfo album, String? label) =>
     _labelFilters[album] = label;
+
+/// Shows every photograph of [album] again where no photograph carries the
+/// label it is filtered by any more: a label nobody carries has no chip to
+/// take the filter off with, and the view would stay empty.
+///
+/// Called by everything here that takes a label off a photograph, so that
+/// whoever removes the last one — the label's menu, a photo's menu, the
+/// properties dialog, the server's answer — leaves no dead filter behind.
+void dropVanishedLabelFilter(AlbumInfo? album) {
+  var label = labelFilterOf(album);
+  if (label != null &&
+      !album!.parts.any((part) => partCarriesLabel(part, label))) {
+    setLabelFilter(album, null);
+  }
+}
+
+/// [dropVanishedLabelFilter] for the album [image] lies in, after a label
+/// was taken off it.
+void _labelLeft(ImagePart image) => dropVanishedLabelFilter(image.owner);
 
 /// Whether the viewer shows the given image under its album's label filter.
 bool shownByLabelFilter(AbstractImage image) {

@@ -1895,13 +1895,15 @@ class AlbumContentState extends State<AlbumContent>
     var answer = done.value;
     setState(() {
       var album = widget.album;
+      // First, so that the filter follows the name: a filter by a label
+      // nobody carries any more is dropped where the labels change.
+      if (labelFilterOf(album) == from) {
+        setLabelFilter(album, to.isEmpty ? null : to);
+      }
       if (answer != null) {
         applyLabelsFrom(album, answer);
       } else {
         renameLabelIn(album.parts, from, to);
-      }
-      if (labelFilterOf(album) == from) {
-        setLabelFilter(album, to.isEmpty ? null : to);
       }
     });
   }

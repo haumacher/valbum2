@@ -4,6 +4,7 @@
 /// of the share dialog that makes a link showing one label.
 library;
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart' hide Orientation;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -240,6 +241,38 @@ void main() {
     expect(find.byType(AlbumContent), findsOneWidget);
     expect(tile("a.jpg"), findsOneWidget);
     expect(find.byType(FilterChip), findsNothing);
+  });
+
+  // The author's report: "When selecting a label (only show photos with that
+  // label) and then remove the label from all photos, the view is empty and
+  // no way out."
+  testWidgets(
+      "taking the shown label off its last photo shows every photo again",
+      (tester) async {
+    var server = FakeLabelServer();
+    await pumpAlbum(tester, server);
+
+    await tester.tap(chip("Party"));
+    await tester.pumpAndSettle();
+    expect(tile("c.jpg"), findsOneWidget);
+    expect(tile("a.jpg"), findsNothing);
+
+    // The photo's menu in the view, by a secondary click (issue #327).
+    await tester.tap(tile("c.jpg"), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tapPhotoMenuEntry(tester, "tile-context-label");
+    expect(optionState(tester, "Party"), isTrue);
+    await tester.tap(find.byKey(const Key("label-option-Party")));
+    await tester.tap(find.byKey(const Key("label-apply")));
+    await tester.pumpAndSettle();
+
+    expect(chip("Party"), findsNothing, reason: "nobody carries it any more");
+    for (var name in ["a.jpg", "b.jpg", "c.jpg", "d.jpg"]) {
+      expect(tile(name), findsOneWidget, reason: "$name is shown again");
+    }
+    expect(chip("Day"), findsOneWidget);
+    expect(server.requests.where((r) => r.method != "GET"), isNotEmpty,
+        reason: "the label is taken off on the server");
   });
 
   testWidgets("Label… gives the selection labels and takes them off",
