@@ -14,7 +14,7 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 /// A [VideoPlayerPlatform] that answers without any platform channel.
 ///
 /// Only the calls [VideoPlayerController] makes are implemented; the video
-/// itself is a 100x100 clip of one second. Modelled after the fake the
+/// itself is a 100x100 clip of one second unless a test says otherwise. Modelled after the fake the
 /// `video_player` package uses in its own tests.
 class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   /// The data sources the controllers were created for, in order.
@@ -41,6 +41,9 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   /// How long the video of a created player is (one second unless a test
   /// says otherwise).
   Duration videoDuration = const Duration(seconds: 1);
+
+  /// The size of the frames of a created player.
+  Size videoSize = const Size(100, 100);
 
   /// Where every player stands when it is asked (issue #285): the moment a
   /// paused player shows.
@@ -75,7 +78,7 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
       stream.add(
         VideoEvent(
           eventType: VideoEventType.initialized,
-          size: const Size(100, 100),
+          size: videoSize,
           duration: videoDuration,
         ),
       );

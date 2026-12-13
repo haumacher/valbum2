@@ -670,6 +670,20 @@ public class ImageServlet extends HttpServlet {
 	/** The value of {@link #DOWNLOAD_PARAMETER} that asks for the attachment. */
 	public static final String DOWNLOAD_PARAMETER_VALUE = "1";
 
+	/**
+	 * The parameter of the <code>PUT</code> creating an album that says how the album is filed, see
+	 * issue #330: {@link #FILE_BY_DATE}, or nothing.
+	 */
+	public static final String FILE_PARAMETER = "file";
+
+	/**
+	 * The value of {@link #FILE_PARAMETER} that files a new album by its own date: in the nearest
+	 * folder from the one asked for upwards that carries a placement rule, see
+	 * {@link #filingFolder(Caller, PathInfo)}. The folder picker asks for it, which opens wherever
+	 * the album nearest in time lies, not where the new album belongs.
+	 */
+	public static final String FILE_BY_DATE = "date";
+
 	/** The parameter of a {@link #ZIP_ACTION} <code>GET</code> naming its ticket, see issue #209. */
 	public static final String TICKET_PARAMETER = "ticket";
 
@@ -1915,7 +1929,8 @@ public class ImageServlet extends HttpServlet {
 					errorInfo(context, HttpServletResponse.SC_BAD_REQUEST, PhotoSearch.FOLDER_REFUSED);
 					return;
 				}
-				createAlbum(context, location, resourcePath);
+				createAlbum(context, caller, location, resourcePath,
+					FILE_BY_DATE.equals(context.getParameter(FILE_PARAMETER)));
 				return;
 			}
 
@@ -2088,17 +2103,25 @@ public class ImageServlet extends HttpServlet {
 	 * of the request that asked, the canonical form of another user's library included, see
 	 * {@link Location#spell(String)}.
 	 * </p>
+	 *
+	 * <p>
+	 * With <code>file=date</code> (the folder picker's creation, see issue #330) the album is filed
+	 * by its own date from the nearest folder upwards that carries a rule, see
+	 * {@link #filingFolder(Caller, PathInfo)}, instead of by the rule of the folder asked for alone.
+	 * </p>
+	 *
+	 * @param fileByDate
+	 *        Whether the request asked for {@link #FILE_BY_DATE}.
 	 */
-	private void createAlbum(Context context, Location location, PathInfo resourcePath) throws IOException {
+	private void createAlbum(Context context, Caller caller, Location location, PathInfo resourcePath,
+			boolean fileByDate) throws IOException {
 		byte[] contents = readBody(context.request());
 		FolderResource resource = checkFolderResource(context, contents);
 		if (resource == null) {
 			return;
 		}
 
-		File asked = resourcePath.toFile();
-		File parent = asked.getParentFile();
-		String name = asked.getName();
+		String name = resourcePath.toFile().getName();
 		if (PhotoCollections.isCollection(resource) || PhotoCollections.holdsReferences(resource)) {
 			// An album starts without references: what it references is added by ?action=collect,
 			// which asks what the caller may see, never by the sidecar a client writes, see issues
@@ -2129,11 +2152,22 @@ public class ImageServlet extends HttpServlet {
 
 		// The album is filed by what is written on it: the date the request carries, else the date
 		// in the folder name it asks for.
+		AlbumDate date = PlacementRule.isPlacementFolder(name) ? null : AlbumDate.ofFolder(resource, name);
+		// The folder whose rule files the album: the one asked for, or -- filed by date -- the
+		// nearest one above that carries a rule, see issue #330. An album nothing dates stays where
+		// it was asked for either way.
+		PathInfo filing = resourcePath.parent();
+		if (fileByDate && date != null && date.isSet()) {
+			PathInfo found = filingFolder(caller, filing);
+			if (found != null) {
+				filing = found;
+			}
+		}
+		File parent = filing.toFile();
 		PlacementRule rule = PlacementRule.of(parent);
 		File placement;
 		try {
-			placement = PlacementRule.isPlacementFolder(name) ? null
-				: rule.create(parent, AlbumDate.ofFolder(resource, name));
+			placement = date == null ? null : rule.create(parent, date);
 		} catch (IOException ex) {
 			LOG.log(Level.WARNING, "Cannot file the new album '" + name + "': " + ex.getMessage(), ex);
 			errorInfo(context, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, ex.getMessage());
@@ -2143,7 +2177,7 @@ public class ImageServlet extends HttpServlet {
 		PathInfo createdPath = resourcePath;
 		String message = "";
 		if (placement != null) {
-			PathInfo folderPath = resourcePath.parent();
+			PathInfo folderPath = filing;
 			for (Path segment : parent.toPath().relativize(placement.toPath())) {
 				folderPath = folderPath.child(segment.toString());
 			}
@@ -2191,11 +2225,46 @@ public class ImageServlet extends HttpServlet {
 		}
 
 		// The listing above shows the new album, and it may show a new year folder, too.
-		_cache.invalidateTree(resourcePath.parent());
+		_cache.invalidateTree(filing);
 
 		LOG.info("Created album: " + folder.getAbsolutePath());
 		serveJsonObject(context.response(),
 			CreateResult.create().setPath(location.spell(createdPath.relativePath())).setMessage(message));
+	}
+
+	/**
+	 * The folder an album created in the given folder with {@link #FILE_BY_DATE} is filed by, see
+	 * issue #330.
+	 *
+	 * <p>
+	 * The walk goes from the given folder (included) upwards to the first folder that carries a
+	 * placement rule (issue #48) and where the caller may create an album -- the right the creation
+	 * asks of the folder it lands in ({@link AuthService#mayEdit(Caller, PathInfo)}, which implies
+	 * adding to it): the rights check for the folder actually written is the one that counts. A
+	 * folder the caller may not write is passed by, never refused.
+	 * </p>
+	 *
+	 * <p>
+	 * The walk never leaves the root the request was resolved against -- the space root, or the
+	 * folder a share link opens, which is the root of a link caller's paths (issue #51) -- and never
+	 * starts in or below the inbox (issue #226): what is created there stays there.
+	 * </p>
+	 *
+	 * @return The folder whose rule files the album, <code>null</code> where none does: the album is
+	 *         then created in the folder asked for, as without the parameter.
+	 */
+	private PathInfo filingFolder(Caller caller, PathInfo start) {
+		if (Inboxes.inOrBelowInbox(start.toFile())) {
+			return null;
+		}
+		for (PathInfo folder = start;; folder = folder.parent()) {
+			if (PlacementRule.of(folder.toFile()).isActive() && _auth.mayEdit(caller, folder)) {
+				return folder;
+			}
+			if (folder.isRoot()) {
+				return null;
+			}
+		}
 	}
 
 	/** The path of the given folder below the given one, with <code>/</code> as separator. */

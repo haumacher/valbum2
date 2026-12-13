@@ -336,8 +336,8 @@ void main() {
       });
 
       var put = requests.singleWhere((r) => r.method == "PUT");
-      expect(
-          Uri.decodeFull(put.url.toString()), "$dataUrl/2002-03-03 Ausflug/");
+      expect(Uri.decodeFull(put.url.toString()),
+          "$dataUrl/2002-03-03 Ausflug/?file=date");
 
       var post = requests
           .singleWhere((r) => r.url.queryParameters["action"] == "move");
@@ -439,7 +439,7 @@ void main() {
 
       var put = requests.singleWhere((r) => r.method == "PUT");
       expect(Uri.decodeFull(put.url.toString()),
-          "$dataUrl/2021/2002-03-03 Ausflug/",
+          "$dataUrl/2021/2002-03-03 Ausflug/?file=date",
           reason: "made in the folder shown");
     });
 
@@ -532,8 +532,8 @@ void main() {
       });
 
       var put = requests.singleWhere((r) => r.method == "PUT");
-      expect(
-          Uri.decodeFull(put.url.toString()), "$dataUrl/2002-03-03 Ausflug/");
+      expect(Uri.decodeFull(put.url.toString()),
+          "$dataUrl/2002-03-03 Ausflug/?file=date");
       expect(
           (Resource.read(JsonReader.fromString(put.body)) as AlbumInfo).title,
           "Ausflug");
@@ -560,7 +560,7 @@ void main() {
 
       var put = requests.singleWhere((r) => r.method == "PUT");
       expect(Uri.decodeFull(put.url.toString()),
-          "$dataUrl/2025-11-26 Trip to Bangalore/");
+          "$dataUrl/2025-11-26 Trip to Bangalore/?file=date");
     });
 
     testWidgets('an empty field proposes no title', (tester) async {
