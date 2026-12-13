@@ -1234,5 +1234,6 @@
   "keptPurgeReport": "{count, plural, =1{1 Foto wird noch in {albums} gezeigt und wurde dorthin verschoben, statt gelöscht zu werden.} other{{count} Fotos werden noch in {albums} gezeigt und wurden dorthin verschoben, statt gelöscht zu werden.}}",
   "imagePropertiesEdit": "Bearbeiten",
   "imagePropertiesLabels": "Labels",
-  "errorHere": "Hier ist etwas schiefgegangen."
+  "errorHere": "Hier ist etwas schiefgegangen.",
+  "searchAlbumsHeading": "Alben"
 }

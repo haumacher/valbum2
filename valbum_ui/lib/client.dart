@@ -2077,13 +2077,19 @@ class VAlbumClient {
   /// Only what the caller may see is answered, at most [limit] of it; the
   /// answer says whether there was more. A refusal is thrown with the
   /// server's own sentence.
+  ///
+  /// With [pictures] each match is the tile the listing it lies in shows
+  /// the caller, its picture included (`&pictures=true`, issue #332: the
+  /// albums a search finds); an older server answers them without.
   Future<FolderMatches> findFolders(
     List<String> path,
     String text, {
     int limit = 50,
+    bool pictures = false,
   }) async {
     var url = "${folderUrl(path)}?type=folders"
-        "&q=${Uri.encodeQueryComponent(text)}&limit=$limit";
+        "&q=${Uri.encodeQueryComponent(text)}&limit=$limit"
+        "${pictures ? "&pictures=true" : ""}";
     var response = await _http.get(Uri.parse(url), headers: authHeaders);
     if (response.statusCode >= 300) {
       throw failure(

@@ -172,8 +172,11 @@ public class TestSavedSearch extends ShareTestCase {
 	public void testATextInCommentOrAlbumTitle() throws Exception {
 		assertEquals("The comment, ignoring case.", Arrays.asList("Trips/2021 Lake/anne_philipp.jpg",
 			"Trips/2021 Lake/clip.mp4"), names(search("/", and(SearchText.create().setText("LAKE")))));
-		assertEquals("The album's title.", Arrays.asList("Family/2024 Garden/garden.jpg", "Family/2024 Garden/both.jpg"),
-			names(search("/", and(SearchText.create().setText("garden")))));
+		assertEquals("The album's title beside another criterion.",
+			Arrays.asList("Family/2024 Garden/garden.jpg", "Family/2024 Garden/both.jpg"),
+			names(search("/", and(SearchText.create().setText("garden"), person(_anne)))));
+		assertEquals("Alone, the album's title is not enough: a word of the photo's own (its label), see issue #332.",
+			Arrays.asList("Family/2024 Garden/both.jpg"), names(search("/", and(SearchText.create().setText("garden")))));
 	}
 
 	public void testACamera() throws Exception {

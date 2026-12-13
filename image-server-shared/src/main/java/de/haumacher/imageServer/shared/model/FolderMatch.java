@@ -56,8 +56,10 @@ public class FolderMatch extends de.haumacher.msgbuf.data.AbstractDataObject {
 	}
 
 	/**
-	 * The folder as the listing above it shows its tile: its name, title, subtitle, date and kind,
-	 * never a picture.
+	 * The folder as the listing above it shows its tile: its name, title, subtitle, date and kind;
+	 * no picture, unless the request asked for pictures (<code>&amp;pictures=true</code> with a text,
+	 * issue #332): then the tile exactly as the listing above it shows it the caller, its index
+	 * picture included.
 	 */
 	public final de.haumacher.imageServer.shared.model.FolderInfo getFolder() {
 		return _folder;

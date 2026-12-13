@@ -1795,18 +1795,18 @@ class VAlbumAppState extends State<VAlbumApp> {
                     child: NewsScope(
                       bell: newsBell,
                       child: StatusScope(
-                      monitor: statusMonitor,
-                      // A share link never sets a target (issue #240): inside
-                      // a session there is no server of the device's own.
-                      child: UploadTargetScope(
-                        targets: uploadTargets,
-                        client: session == null ? client : null,
-                        child: _overviewAt != null
-                            ? _overviewApp(_overviewAt!)
-                            : _readyForTheRouter && client != null
-                                ? _albumApp(client!)
-                                : _beforeTheRouter(),
-                      ),
+                        monitor: statusMonitor,
+                        // A share link never sets a target (issue #240): inside
+                        // a session there is no server of the device's own.
+                        child: UploadTargetScope(
+                          targets: uploadTargets,
+                          client: session == null ? client : null,
+                          child: _overviewAt != null
+                              ? _overviewApp(_overviewAt!)
+                              : _readyForTheRouter && client != null
+                                  ? _albumApp(client!)
+                                  : _beforeTheRouter(),
+                        ),
                       ),
                     ),
                   ),
@@ -2033,7 +2033,7 @@ class VAlbumAppState extends State<VAlbumApp> {
           supportedLocales: AppLocalizations.supportedLocales,
           localeListResolutionCallback: resolveAppLocale,
           theme: appTheme(),
-        darkTheme: appTheme(brightness: Brightness.dark),
+          darkTheme: appTheme(brightness: Brightness.dark),
           builder: _withSessionNotices,
           routerDelegate: router,
           routeInformationParser: const VAlbumRouteInformationParser(),
@@ -2233,6 +2233,7 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
   /// it at once, and the route is kept without them — the session holds
   /// them from then on, and [currentConfiguration] writes them back.
   VAlbumRoute _arrive(VAlbumRoute target) {
+    target = _keepSearchedFrom(target);
     _forgetSearchOrigins(target);
     var fresh = _fresh;
     if (fresh != null && fresh.$1 != _pathKey(target.albumPath)) {
@@ -2253,6 +2254,41 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
       var path = target.albumPath;
       searchSession(path).adopt(query, _client, path);
       return SearchRoute(path);
+    }
+    return target;
+  }
+
+  /// The listing or album last opened from the albums a search found (issue
+  /// #332), as long as the views shown stay inside it, see
+  /// [_keepSearchedFrom].
+  ListingOrAlbumRoute? _searchedAlbum;
+
+  /// [target], or — where it is the listing or album opened from the albums
+  /// a search found, come back to from inside it (a photo of it closed, a
+  /// folder below it left, its faces or trash left) — that route again, so
+  /// that its way up still leads to the search (issue #332). Leaving it any
+  /// other way forgets it.
+  VAlbumRoute _keepSearchedFrom(VAlbumRoute target) {
+    if (target is ListingOrAlbumRoute && target.searchedFrom != null) {
+      _searchedAlbum = target;
+      return target;
+    }
+    var opened = _searchedAlbum;
+    if (opened == null) {
+      return target;
+    }
+    var inside = target is! SearchRoute &&
+        target.searchedFrom == null &&
+        target.albumPath.length >= opened.albumPath.length &&
+        listEquals(target.albumPath.sublist(0, opened.albumPath.length),
+            opened.albumPath);
+    if (!inside) {
+      _searchedAlbum = null;
+      return target;
+    }
+    if (target is ListingOrAlbumRoute &&
+        listEquals(target.albumPath, opened.albumPath)) {
+      return opened;
     }
     return target;
   }
@@ -2673,6 +2709,13 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
     List<String>? searchOrigin,
   }) =>
       switch (route) {
+        // A listing or album opened from the albums a search found sits on
+        // the search, as a photo opened from it does (issue #332).
+        ListingOrAlbumRoute(searchedFrom: var folder?) => [
+            ListingOrAlbumRoute(searchOrigin ?? folder),
+            SearchRoute(folder),
+            route,
+          ],
         ListingOrAlbumRoute() => [route],
         // A viewer opened from the overview of the photographs in several
         // albums sits on the overview, which stays mounted beneath it and is
@@ -2787,20 +2830,23 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
   /// the search is left to, see [SearchSession.origin]; `null` for any other
   /// route, and for a search entered any other way.
   List<String>? searchOriginOf(VAlbumRoute route) {
-    if (route is SearchRoute || route.fromSearch) {
-      return _searchSessions[_pathKey(route.albumPath)]?.origin;
-    }
-    return null;
+    var search = _searchOf(route);
+    return search == null ? null : _searchSessions[_pathKey(search)]?.origin;
   }
+
+  /// The folder whose search [route] shows or sits on, `null` for none: the
+  /// search view itself, and every view that returns to it
+  /// ([VAlbumRoute.searchedFrom]).
+  static List<String>? _searchOf(VAlbumRoute route) =>
+      route is SearchRoute ? route.albumPath : route.searchedFrom;
 
   /// Forgets the origin of every widened search that [target] leaves, see
   /// [searchOriginOf]: the search of the library entered anew — from its own
   /// icon on the start page, by the browser's history, by a reload — sits on
   /// the start page again.
   void _forgetSearchOrigins(VAlbumRoute target) {
-    var kept = target is SearchRoute || target.fromSearch
-        ? _pathKey(target.albumPath)
-        : null;
+    var search = _searchOf(target);
+    var kept = search == null ? null : _pathKey(search);
     for (var entry in _searchSessions.entries) {
       if (entry.key != kept) {
         entry.value.origin = null;
@@ -3597,8 +3643,8 @@ class VAlbumState extends State<VAlbumView>
       : route.fromSimilar
           ? AppLocalizations.of(context)!.similarBack
           : route.fromSearch
-          ? AppLocalizations.of(context)!.searchBack
-          : null;
+              ? AppLocalizations.of(context)!.searchBack
+              : null;
 
   /// Opens the "alternatives" view listing all images of the given group.
   ///

@@ -230,8 +230,7 @@ void main() {
       expect(route.up?.up?.up, isNull);
     });
 
-    test('leads from the alternatives view to the album, not to the image',
-        () {
+    test('leads from the alternatives view to the album, not to the image', () {
       VAlbumRoute? route = const AlternativesRoute(["a"], "b.jpg");
       expect(route.up, const ListingOrAlbumRoute(["a"]));
       expect(route.up?.up, ListingOrAlbumRoute.root);
@@ -271,6 +270,32 @@ void main() {
         parseRoute(Uri.parse("/valbum/s/abc/"), basePath: "/valbum/s/abc/"),
         ListingOrAlbumRoute.root,
       );
+    });
+  });
+
+  group('a listing or album opened from the search (issue #332)', () {
+    test('lies below the search segment of the folder searched', () {
+      roundTrip(
+          const ListingOrAlbumRoute(["2005", "2005-08-24 Blumen"],
+              searchedFrom: ["2005"]),
+          "/2005/.search/2005-08-24%20Blumen/");
+      roundTrip(const ListingOrAlbumRoute(["a", "b"], searchedFrom: []),
+          "/.search/a/b/");
+    });
+
+    test('goes up to the search, the search view stays what it was', () {
+      expect(const ListingOrAlbumRoute(["a", "b"], searchedFrom: ["a"]).up,
+          const SearchRoute(["a"]));
+      expect(const ListingOrAlbumRoute(["a", "b"]).up,
+          const ListingOrAlbumRoute(["a"]));
+      expect(parse("/a/.search/"), const SearchRoute(["a"]));
+      expect(parse("/a/.search/b.jpg"),
+          const ImageRoute(["a"], "b.jpg", fromSearch: true));
+    });
+
+    test('is another route than the album reached by the listing', () {
+      expect(const ListingOrAlbumRoute(["a", "b"], searchedFrom: ["a"]),
+          isNot(const ListingOrAlbumRoute(["a", "b"])));
     });
   });
 }

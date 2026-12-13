@@ -395,32 +395,14 @@ class ListingView extends StatelessWidget {
                   child: LayoutBuilder(
                     builder:
                         (BuildContext context, BoxConstraints constraints) {
-                      double imageBorder = 8;
-                      var preferredImageWidth = 200;
                       // The tiles stay clear of a cutout or the navigation
                       // bar at a side in landscape, the app bar having taken
                       // the top inset already.
                       var insets = MediaQuery.paddingOf(context);
-                      var maxWidth =
-                          constraints.maxWidth - insets.left - insets.right;
-                      double preferredImageSpace =
-                          preferredImageWidth + 2 * imageBorder;
-                      double imagesPerRowFrag = maxWidth / preferredImageSpace;
-                      // At least one column, however narrow the window.
-                      var imagesPerRow = math.max(1, imagesPerRowFrag.round());
-                      // A starred tile takes two columns of the first row
-                      // (issue #239), so a few tiles fill a row sooner.
-                      var cellsUsed = self.folders.fold<int>(
-                        0,
-                        (sum, folder) =>
-                            sum + (folder.starred && imagesPerRow >= 2 ? 2 : 1),
+                      var layout = FolderTileLayout.of(
+                        constraints.maxWidth - insets.left - insets.right,
+                        self.folders,
                       );
-                      bool underflow = cellsUsed < imagesPerRow;
-                      double difference = underflow
-                          ? 0
-                          : maxWidth - imagesPerRow * preferredImageSpace;
-                      double imageSpace =
-                          preferredImageSpace + difference / imagesPerRow;
 
                       return SingleChildScrollView(
                         scrollDirection: Axis.vertical,
@@ -435,9 +417,9 @@ class ListingView extends StatelessWidget {
                         child: buildFolderList(
                           context,
                           self,
-                          imageSpace - 2 * imageBorder,
-                          imageBorder,
-                          imagesPerRow,
+                          layout.imageWidth,
+                          layout.imageBorder,
+                          layout.columns,
                           highlight: highlight,
                         ),
                       );
@@ -506,47 +488,15 @@ class ListingView extends StatelessWidget {
       albumState.path,
       linkRoot: ShareSession.of(context) != null,
     );
-    var cells =
-        tileCells([for (var folder in folders) folder.starred], columns);
-    // Where each tile lies, in cells, for the keyboard (issue #295).
-    highlight?.spots = [
-      for (var n = 0; n < folders.length; n++)
-        TileSpot(
-          folders[n],
-          Rect.fromLTWH(
-            cells[n].column.toDouble(),
-            cells[n].row.toDouble(),
-            cells[n].width.toDouble(),
-            cells[n].height.toDouble(),
-          ),
-        ),
-    ];
-    Widget walked(FolderInfo folder, Widget tile) => highlight == null
-        ? tile
-        : HighlightedTile<FolderInfo>(
-            key: ValueKey(("tile-highlight", folder.name)),
-            highlight: highlight,
-            entry: folder,
-            child: tile,
-          );
-    return TileGrid(
+    return folderTileGrid(
       key: const Key("listing-tiles"),
-      cellWidth: imageWidth + 2 * imageBorder,
-      cells: cells,
-      children: [
-        for (var n = 0; n < folders.length; n++)
-          walked(
-            folders[n],
-            buildTile(
-              context,
-              folders[n],
-              cells[n],
-              // A large tile spans the gutter between its columns too.
-              cells[n].width * (imageWidth + 2 * imageBorder) - 2 * imageBorder,
-              imageBorder,
-            ),
-          ),
-      ],
+      folders: folders,
+      imageWidth: imageWidth,
+      imageBorder: imageBorder,
+      columns: columns,
+      highlight: highlight,
+      tile: (folder, cell, width) =>
+          buildTile(context, folder, cell, width, imageBorder),
     );
   }
 
@@ -592,112 +542,28 @@ class ListingView extends StatelessWidget {
     double width,
     bool large,
     double imageBorder,
-  ) {
-    return Padding(
-      key: ValueKey<String>("tile-${folder.name}"),
-      padding: EdgeInsets.all(imageBorder),
-      child: GestureDetector(
+  ) =>
+      FolderTile(
+        key: ValueKey<String>("tile-${folder.name}"),
+        folder: folder,
+        width: width,
+        large: large,
+        imageBorder: imageBorder,
+        picture: buildFolderWidget(folder, width, large: large),
         onTap: () => albumState.showElement(folder.name),
         // A listing tile had no menu of its own; the long press is the
         // touch idiom the album already uses to reach a tile's tools, and
         // this menu holds only what a tile can do, see issue #47.
-        onLongPressStart: (details) =>
-            showTileMenu(context, folder, details.globalPosition),
-        // A mouse's way to the same menu, at the pointer (issue #290).
-        onSecondaryTapUp: (details) =>
-            showTileMenu(context, folder, details.globalPosition),
-        child: SizedBox(
-          width: width,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                // The star takes the top right corner; the count shown on
-                // hover takes the bottom right one, see issue #286.
-                child: TileCountHover(
-                  folder: folder,
-                  large: large,
-                  // What the listing did not count is asked of the folder.
-                  ask: asksImageCount(folder)
-                      ? () =>
-                          client.imageCount([...albumState.path, folder.name])
-                      : null,
-                  child: folder.starred
-                      ? Stack(
-                          children: [
-                            buildFolderWidget(folder, width, large: large),
-                            Positioned(
-                              top: 6,
-                              right: 6,
-                              child: starBadge(context, large),
-                            ),
-                          ],
-                        )
-                      : buildFolderWidget(folder, width, large: large),
-                ),
-              ),
-              Text(
-                folder.title,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontSize: large ? 18 : null,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              // When the album is, between its title and its subtitle --
-              // the date the server derived, never one read off the
-              // folder name here, and no line at all where nothing says
-              // when the album happened, see issue #107.
-              //
-              // Only an album has a date: a folder of folders carries an
-              // `effectiveDate` too, but that is the key its listing is
-              // sorted by -- a folder named `2026` sorts with the year it
-              // names -- and showing it read "2026 - Jan 1 2026", see
-              // issue #133.
-              if (folderHasDate(folder))
-                Text(
-                  albumDateLabel(folder.effectiveDate)!,
-                  key: const Key("folder-date"),
-                  style: TextStyle(
-                    fontSize: large ? 14 : 12,
-                    color: Colors.white60,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              if (folder.subTitle.isNotEmpty)
-                Text(
-                  folder.subTitle,
-                  style: TextStyle(
-                    fontSize: large ? 14 : 12,
-                    color: Colors.white70,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+        onMenu: (position) => showTileMenu(context, folder, position),
+        // What the listing did not count is asked of the folder.
+        askCount: asksImageCount(folder)
+            ? () => client.imageCount([...albumState.path, folder.name])
+            : null,
+      );
 
   /// The small star in the corner of a starred tile, see issue #239.
-  Widget starBadge(BuildContext context, bool large) => Tooltip(
-        message: AppLocalizations.of(context)!.starredBadge,
-        child: Container(
-          key: const Key("star-badge"),
-          padding: const EdgeInsets.all(3),
-          decoration: const BoxDecoration(
-            color: Colors.black54,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.star,
-            color: Colors.amber,
-            size: large ? 28 : 20,
-          ),
-        ),
-      );
+  Widget starBadge(BuildContext context, bool large) =>
+      folderStarBadge(context, large);
 
   /// The picture of one tile.
   ///
@@ -713,57 +579,9 @@ class ListingView extends StatelessWidget {
       buildFolderPicture(folder, width, large: large);
 
   Widget buildFolderPicture(FolderInfo folder, double width,
-      {bool large = false}) {
-    var indexPicture = folder.indexPicture;
-    if (indexPicture == null) {
-      return Container(
-        width: width,
-        height: width,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: Colors.blue, width: 3),
-        ),
-        child: Center(
-          child: Icon(
-            // A saved search that finds nothing for this caller says what it
-            // is, #227; an album holding references is an album (#307).
-            folder.kind == FolderKind.search
-                ? Icons.saved_search
-                : Icons.folder,
-            key: folder.kind == FolderKind.search
-                ? const Key("search-icon")
-                : null,
-            size: width / 2,
-            color: Colors.blue,
-          ),
-        ),
-      );
-    }
-
-    var picture = indexPictureTile(
-      client,
-      // A cropped photograph is asked for cut, by the region the server
-      // derived for this cover (issue #212), a video at the moment of its
-      // chosen poster (issue #285).
-      coverImageUrl(
-          "$baseUrl/${folder.name}/${indexPicture.image}", indexPicture),
-      indexPicture,
-      width,
-      large: large,
-    );
-    if (folder.kind != FolderKind.folder || indexPicture.album.isEmpty) {
-      return picture;
-    }
-    // A folder of folders names the album its picture comes from (issue
-    // #338), with the mouse only: the long press opens the tile's menu.
-    return Tooltip(
-      key: const Key("folder-picture-album"),
-      message: indexPicture.album,
-      triggerMode: TooltipTriggerMode.manual,
-      waitDuration: const Duration(milliseconds: 500),
-      child: picture,
-    );
-  }
+          {bool large = false}) =>
+      folderPicture(client, "$baseUrl/${folder.name}", folder, width,
+          large: large);
 
   /// Whether the tile of [folder] has a menu for this caller, see
   /// [showTileMenu]: the move of an editor, a share link of the entry, and
@@ -2017,4 +1835,301 @@ class _TileMenuHoldState extends State<TileMenuHold> {
           child: widget.child,
         ),
       );
+}
+
+/// How a grid of folder tiles fills a width, see [ListingView] and
+/// [folderTileGrid]: tiles of about 200 pixels with a border of 8 around
+/// each, as many columns as fit, at least one, and stretched to fill the row
+/// where they fill it at all.
+class FolderTileLayout {
+  /// How many columns of tiles.
+  final int columns;
+
+  /// The width of the picture of a tile of one cell.
+  final double imageWidth;
+
+  /// The border around every tile.
+  final double imageBorder;
+
+  const FolderTileLayout(this.columns, this.imageWidth, this.imageBorder);
+
+  /// The layout of the tiles of [folders] in [maxWidth].
+  factory FolderTileLayout.of(double maxWidth, List<FolderInfo> folders) {
+    double imageBorder = 8;
+    var preferredImageWidth = 200;
+    double preferredImageSpace = preferredImageWidth + 2 * imageBorder;
+    double imagesPerRowFrag = maxWidth / preferredImageSpace;
+    // At least one column, however narrow the window.
+    var imagesPerRow = math.max(1, imagesPerRowFrag.round());
+    // A starred tile takes two columns of the first row (issue #239), so a
+    // few tiles fill a row sooner.
+    var cellsUsed = folders.fold<int>(
+      0,
+      (sum, folder) => sum + (folder.starred && imagesPerRow >= 2 ? 2 : 1),
+    );
+    bool underflow = cellsUsed < imagesPerRow;
+    double difference =
+        underflow ? 0 : maxWidth - imagesPerRow * preferredImageSpace;
+    double imageSpace = preferredImageSpace + difference / imagesPerRow;
+    return FolderTileLayout(
+        imagesPerRow, imageSpace - 2 * imageBorder, imageBorder);
+  }
+}
+
+/// The grid of the tiles of [folders], in their order, in [columns] columns,
+/// each [imageWidth] wide and a starred one twice that and twice as high
+/// (issue #239), see [tileCells]: the listing's, and the albums a search
+/// found (issue #332). [tile] makes the tile of a folder, the picture
+/// `width` wide; [highlight] is told where each tile lies, for the keyboard
+/// (issue #295).
+TileGrid folderTileGrid({
+  Key? key,
+  required List<FolderInfo> folders,
+  required double imageWidth,
+  required double imageBorder,
+  required int columns,
+  required Widget Function(FolderInfo folder, TileCell cell, double width) tile,
+  TileHighlight<FolderInfo>? highlight,
+}) {
+  var cells = tileCells([for (var folder in folders) folder.starred], columns);
+  // Where each tile lies, in cells, for the keyboard (issue #295).
+  highlight?.spots = [
+    for (var n = 0; n < folders.length; n++)
+      TileSpot(
+        folders[n],
+        Rect.fromLTWH(
+          cells[n].column.toDouble(),
+          cells[n].row.toDouble(),
+          cells[n].width.toDouble(),
+          cells[n].height.toDouble(),
+        ),
+      ),
+  ];
+  Widget walked(FolderInfo folder, Widget tile) => highlight == null
+      ? tile
+      : HighlightedTile<FolderInfo>(
+          key: ValueKey(("tile-highlight", folder.name)),
+          highlight: highlight,
+          entry: folder,
+          child: tile,
+        );
+  return TileGrid(
+    key: key,
+    cellWidth: imageWidth + 2 * imageBorder,
+    cells: cells,
+    children: [
+      for (var n = 0; n < folders.length; n++)
+        walked(
+          folders[n],
+          tile(
+            folders[n],
+            cells[n],
+            // A large tile spans the gutter between its columns too.
+            cells[n].width * (imageWidth + 2 * imageBorder) - 2 * imageBorder,
+          ),
+        ),
+    ],
+  );
+}
+
+/// One folder tile: the picture, the title, the date and the subtitle, the
+/// picture [width] wide and as high — the listing's, and the albums a search
+/// found (issue #332).
+///
+/// The tile of a starred entry (issue #239) carries a star in the corner of
+/// its picture, and its title is set larger: the tile is twice as wide.
+class FolderTile extends StatelessWidget {
+  /// The entry the tile shows.
+  final FolderInfo folder;
+
+  /// The width of the picture.
+  final double width;
+
+  /// Whether the tile is the 2×2 tile of a starred entry.
+  final bool large;
+
+  /// The border around the tile.
+  final double imageBorder;
+
+  /// The picture, see [folderPicture].
+  final Widget picture;
+
+  /// Opens the entry.
+  final VoidCallback onTap;
+
+  /// Opens the tile's menu at the given point; `null` for a tile without one.
+  final void Function(Offset globalPosition)? onMenu;
+
+  /// Asks how many photographs the entry holds, see [TileCountHover].
+  final Future<int> Function()? askCount;
+
+  const FolderTile({
+    super.key,
+    required this.folder,
+    required this.width,
+    required this.large,
+    required this.imageBorder,
+    required this.picture,
+    required this.onTap,
+    this.onMenu,
+    this.askCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    var menu = onMenu;
+    return Padding(
+      padding: EdgeInsets.all(imageBorder),
+      child: GestureDetector(
+        onTap: onTap,
+        onLongPressStart:
+            menu == null ? null : (details) => menu(details.globalPosition),
+        // A mouse's way to the same menu, at the pointer (issue #290).
+        onSecondaryTapUp:
+            menu == null ? null : (details) => menu(details.globalPosition),
+        child: SizedBox(
+          width: width,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                // The star takes the top right corner; the count shown on
+                // hover takes the bottom right one, see issue #286.
+                child: TileCountHover(
+                  folder: folder,
+                  large: large,
+                  ask: askCount,
+                  child: folder.starred
+                      ? Stack(
+                          children: [
+                            picture,
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: folderStarBadge(context, large),
+                            ),
+                          ],
+                        )
+                      : picture,
+                ),
+              ),
+              Text(
+                folder.title,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  fontSize: large ? 18 : null,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              // When the album is, between its title and its subtitle --
+              // the date the server derived, never one read off the
+              // folder name here, and no line at all where nothing says
+              // when the album happened, see issue #107.
+              //
+              // Only an album has a date: a folder of folders carries an
+              // `effectiveDate` too, but that is the key its listing is
+              // sorted by -- a folder named `2026` sorts with the year it
+              // names -- and showing it read "2026 - Jan 1 2026", see
+              // issue #133.
+              if (folderHasDate(folder))
+                Text(
+                  albumDateLabel(folder.effectiveDate)!,
+                  key: const Key("folder-date"),
+                  style: TextStyle(
+                    fontSize: large ? 14 : 12,
+                    color: Colors.white60,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              if (folder.subTitle.isNotEmpty)
+                Text(
+                  folder.subTitle,
+                  style: TextStyle(
+                    fontSize: large ? 14 : 12,
+                    color: Colors.white70,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small star in the corner of a starred tile, see issue #239.
+Widget folderStarBadge(BuildContext context, bool large) => Tooltip(
+      message: AppLocalizations.of(context)!.starredBadge,
+      child: Container(
+        key: const Key("star-badge"),
+        padding: const EdgeInsets.all(3),
+        decoration: const BoxDecoration(
+          color: Colors.black54,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          Icons.star,
+          color: Colors.amber,
+          size: large ? 28 : 20,
+        ),
+      ),
+    );
+
+/// The picture of the tile of [folder], whose address is [folderUrl]: its
+/// index picture, or a folder icon where it has none — a saved search that
+/// finds nothing for this caller says what it is, #227.
+///
+/// A [large] tile is the 2×2 tile of a starred entry, which asks for the
+/// large preview on a dense screen, see [indexPictureTile] and issue #241.
+Widget folderPicture(
+    VAlbumClient client, String folderUrl, FolderInfo folder, double width,
+    {bool large = false}) {
+  var indexPicture = folder.indexPicture;
+  if (indexPicture == null) {
+    return Container(
+      width: width,
+      height: width,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: Colors.blue, width: 3),
+      ),
+      child: Center(
+        child: Icon(
+          // A saved search that finds nothing for this caller says what it
+          // is, #227; an album holding references is an album (#307).
+          folder.kind == FolderKind.search ? Icons.saved_search : Icons.folder,
+          key: folder.kind == FolderKind.search
+              ? const Key("search-icon")
+              : null,
+          size: width / 2,
+          color: Colors.blue,
+        ),
+      ),
+    );
+  }
+
+  var picture = indexPictureTile(
+    client,
+    // A cropped photograph is asked for cut, by the region the server
+    // derived for this cover (issue #212), a video at the moment of its
+    // chosen poster (issue #285).
+    coverImageUrl("$folderUrl/${indexPicture.image}", indexPicture),
+    indexPicture,
+    width,
+    large: large,
+  );
+  if (folder.kind != FolderKind.folder || indexPicture.album.isEmpty) {
+    return picture;
+  }
+  // A folder of folders names the album its picture comes from (issue
+  // #338), with the mouse only: the long press opens the tile's menu.
+  return Tooltip(
+    key: const Key("folder-picture-album"),
+    message: indexPicture.album,
+    triggerMode: TooltipTriggerMode.manual,
+    waitDuration: const Duration(milliseconds: 500),
+    child: picture,
+  );
 }
