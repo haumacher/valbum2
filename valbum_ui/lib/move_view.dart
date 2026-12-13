@@ -1403,13 +1403,17 @@ class FolderPickerState extends State<FolderPicker> {
                   onSubmitted: (_) => _pick(_highlight.current),
                 ),
                 const SizedBox(height: 8),
-                // The folder the confirm acts on, while searching too.
-                Text(
-                  _target.isEmpty ? l10n.pickerTopLevel : _target.join(" / "),
-                  key: const Key("picker-path"),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const Divider(),
+                // The folder whose content the list shows, see issue #328 —
+                // never the selection, which the check mark and the confirm
+                // name. Not while searching: each match says where it lies.
+                if (!searching) ...[
+                  Text(
+                    _path.isEmpty ? l10n.pickerTopLevel : _path.join(" / "),
+                    key: const Key("picker-path"),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const Divider(),
+                ],
                 // Always there, a failed level included: the way back up
                 // must not depend on what the current level answered.
                 if (_path.isNotEmpty && !searching)
