@@ -272,6 +272,7 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **Description and labels together (#323):** "Image properties" in a photo's menu now shows its description and labels; "Edit" changes both in the same dialog, and you can add a new label there.
   - **New albums in the right year (#330):** an album created with "New album" while moving photos is filed by its own date, into its year folder, wherever the dialog happens to stand.
   - **Folder dialog (#328):** the line under its search field names the folder you are looking at, no longer the album chosen below.
+  - **Which album is that picture from (#338):** resting the mouse on the picture of a folder that holds folders names the album the picture comes from.
   - **Faster folder dialog (#329):** "Move to…" lists its folders at once, without waking a sleeping disk.
   - **Old portrait videos (#334):** if an old video filmed upright stands sideways with black bars in the overview, choose "Re-read photo details" in the album's menu.
   - **Albums of early VAlbum versions (#336):** albums whose index file was written by an early VAlbum (back to 2016) open again by themselves; the old file is kept beside the new one as `index.json.old`.
