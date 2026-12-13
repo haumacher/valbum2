@@ -289,8 +289,8 @@ class SearchSession extends ChangeNotifier {
             await lookup(scope) is AlbumInfo) {
           return const [];
         }
-        var found =
-            await client.findFolders(scope, text, limit: folderMatchLimit);
+        var found = await client.findFolders(scope, text,
+            limit: folderMatchLimit, pictures: true);
         return found.folders;
       } catch (_) {
         // A refusal (not a member) or a failure shows no albums, silently:
@@ -2373,8 +2373,9 @@ Widget searchResultHeading(String text, Key key) => Padding(
 /// The albums and folders the text of a search finds (issue #332), under
 /// the heading "Albums": shown as a folder shows its albums, the listing's
 /// grid of folder tiles ([folderTileGrid], [FolderTile]), the best match
-/// first. A tap opens the album or folder. A tile here has no menu: what is
-/// done with an album is done where it lies.
+/// first. A tap opens the album or folder, whose way back leads to this
+/// search as it was ([ListingOrAlbumRoute.searchedFrom]). A tile here has no
+/// menu: what is done with an album is done where it lies.
 class SearchAlbums extends StatelessWidget {
   /// The level of the search view.
   final VAlbumState albumState;
@@ -2434,8 +2435,9 @@ class SearchAlbums extends StatelessWidget {
                       width,
                       large: cell.isLarge,
                     ),
-                    onTap: () =>
-                        albumState.navigator.go(ListingOrAlbumRoute(path)),
+                    // Its way back leads to this search (issue #332).
+                    onTap: () => albumState.navigator
+                        .go(ListingOrAlbumRoute(path, searchedFrom: scope)),
                   ));
                 },
               ),

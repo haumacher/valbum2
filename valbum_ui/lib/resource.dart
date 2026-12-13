@@ -15349,8 +15349,10 @@ class FolderMatch extends _JsonObject {
 	///  never empty.
 	String path;
 
-	///  The folder as the listing above it shows its tile: its name, title, subtitle, date and kind,
-	///  never a picture.
+	///  The folder as the listing above it shows its tile: its name, title, subtitle, date and kind;
+	///  no picture, unless the request asked for pictures (<code>&amp;pictures=true</code> with a text,
+	///  issue #332): then the tile exactly as the listing above it shows it the caller, its index
+	///  picture included.
 	FolderInfo? folder;
 
 	/// Creates a FolderMatch.

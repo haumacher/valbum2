@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/page_app_bar.dart' show WayBackButton;
 import 'package:valbum_ui/search_view.dart' show cutDelay;
 
 import 'search_similarity_cut_test.dart' show CutSpace, scored;
@@ -27,6 +28,20 @@ import 'util/l10n.dart';
 /// The folder search's answer: the album "trip".
 const String tripAlbum = '{"folders":[{"path":"2020 Trip","folder":'
     '{"name":"2020 Trip","title":"trip","kind":"ALBUM"}}],"more":false}';
+
+/// The folder search's answer with pictures: the album "trip", its cover
+/// as the listing shows it.
+const String tripAlbumWithPicture = '{"folders":[{"path":"2020 Trip","folder":'
+    '{"name":"2020 Trip","title":"trip","kind":"ALBUM",'
+    '"indexPicture":{"image":"x.jpg","scale":1.0}}}],"more":false}';
+
+/// The folder search's answer: the folder "2021".
+const String folder2021Match = '{"folders":[{"path":"2021","folder":'
+    '{"name":"2021","title":"2021","kind":"FOLDER"}}],"more":false}';
+
+/// The listing of the folder "2021": empty.
+const String folder2021 = '["ListingInfo",{"path":"2021","title":"2021",'
+    '"folders":[]}]';
 
 const String noAlbums = '{"folders":[],"more":false}';
 
@@ -83,8 +98,13 @@ mixin AlbumAnswers on Space {
 
 class AlbumSpace extends Space with AlbumAnswers {
   @override
-  http.Response answer(http.Request request) =>
-      folderAnswer(request) ?? super.answer(request);
+  http.Response answer(http.Request request) {
+    if (request.url.queryParameters["type"] == null &&
+        Uri.decodeFull(request.url.path) == "/valbum/data/2021/") {
+      return json(folder2021);
+    }
+    return folderAnswer(request) ?? super.answer(request);
+  }
 
   @override
   VAlbumClient get client => heldClient(answer);
@@ -166,7 +186,9 @@ void main() {
     await tester.tap(tripTile);
     await settle(tester);
     expect(delegate.currentConfiguration,
-        const ListingOrAlbumRoute(["2020 Trip"]));
+        const ListingOrAlbumRoute(["2020 Trip"], searchedFrom: []));
+    expect(delegate.currentConfiguration.path, "/.search/2020%20Trip/",
+        reason: "A reload shows the album with the same way back.");
 
     // The browser's back button: the location of the search as it was.
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
@@ -341,5 +363,133 @@ void main() {
     expect(find.byKey(const Key("search-criteria")), findsNothing);
     expect(albumRow, findsNothing);
     expect(find.byKey(const Key("search-photos")), findsNothing);
+  });
+
+  group('the way back from an album found (issue #332)', () {
+    Future<VAlbumRouterDelegate> openTrip(WidgetTester tester) async {
+      tall(tester);
+      var delegate =
+          await pumpRoute(tester, AlbumSpace(), const SearchRoute([]));
+      await type(tester, "trip");
+      await tester.tap(tripTile);
+      await settle(tester);
+      expect(delegate.currentConfiguration,
+          const ListingOrAlbumRoute(["2020 Trip"], searchedFrom: []));
+      return delegate;
+    }
+
+    void expectSearchAsLeft(
+        WidgetTester tester, VAlbumRouterDelegate delegate) {
+      expect(delegate.currentConfiguration, isA<SearchRoute>());
+      expect(
+          tester
+              .widget<TextField>(find.byKey(const Key("search-text")))
+              .controller!
+              .text,
+          "trip");
+      expect(tripTile, findsOneWidget, reason: "The albums still there.");
+      expect(find.byKey(const ValueKey("2020 Trip/x.jpg")), findsOneWidget);
+    }
+
+    testWidgets('the album\'s back arrow', (tester) async {
+      var delegate = await openTrip(tester);
+      await tester.tap(find.byType(WayBackButton).last);
+      await settle(tester);
+      expectSearchAsLeft(tester, delegate);
+    });
+
+    testWidgets('Escape', (tester) async {
+      var delegate = await openTrip(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expectSearchAsLeft(tester, delegate);
+    });
+
+    testWidgets('the system\'s back', (tester) async {
+      var delegate = await openTrip(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expectSearchAsLeft(tester, delegate);
+    });
+
+    testWidgets('a photo of the album closed, then the back arrow',
+        (tester) async {
+      var delegate = await openTrip(tester);
+      delegate.go(const ImageRoute(["2020 Trip"], "x.jpg"));
+      await settle(tester);
+      delegate.goUp();
+      await settle(tester);
+      expect(delegate.currentConfiguration,
+          const ListingOrAlbumRoute(["2020 Trip"], searchedFrom: []),
+          reason: "Still the album the search opened.");
+      await tester.tap(find.byType(WayBackButton).last);
+      await settle(tester);
+      expectSearchAsLeft(tester, delegate);
+    });
+
+    testWidgets('a folder found: its back arrow leads to the search',
+        (tester) async {
+      tall(tester);
+      var space = AlbumSpace()..folders = {"2021": folder2021Match};
+      var delegate = await pumpRoute(tester, space, const SearchRoute([]));
+      await type(tester, "2021");
+      await tester.tap(find.byKey(const ValueKey(("search-album", "2021"))));
+      await settle(tester);
+      expect(delegate.currentConfiguration,
+          const ListingOrAlbumRoute(["2021"], searchedFrom: []));
+      expect(delegate.currentConfiguration.path, "/.search/2021/");
+      await tester.tap(find.byType(WayBackButton).last);
+      await settle(tester);
+      expect(delegate.currentConfiguration, isA<SearchRoute>());
+      expect(
+          find.byKey(const ValueKey(("search-album", "2021"))), findsOneWidget);
+    });
+
+    testWidgets('the same album opened by the listing goes up as ever',
+        (tester) async {
+      tall(tester);
+      var delegate =
+          await pumpRoute(tester, AlbumSpace(), const ListingOrAlbumRoute([]));
+      await tester.tap(find.text("2020 Trip").first);
+      await settle(tester);
+      expect(delegate.currentConfiguration,
+          const ListingOrAlbumRoute(["2020 Trip"]));
+      await tester.tap(find.byType(WayBackButton).last);
+      await settle(tester);
+      expect(delegate.currentConfiguration, ListingOrAlbumRoute.root);
+    });
+  });
+
+  group('the pictures of the albums found', () {
+    List<String> thumbnailUrls(WidgetTester tester) => [
+          for (var image in tester.widgetList<Image>(
+              find.descendant(of: albumRow, matching: find.byType(Image))))
+            if (image.image is ThumbnailImage)
+              (image.image as ThumbnailImage).url,
+        ];
+
+    testWidgets('are asked for and shown as the listing shows them',
+        (tester) async {
+      tall(tester);
+      var space = AlbumSpace()..folders = {"trip": tripAlbumWithPicture};
+      await pumpRoute(tester, space, const SearchRoute([]));
+      await withFakeImageHttp(() => type(tester, "trip"));
+
+      expect(
+          space.folderRequests.single.url.queryParameters["pictures"], "true");
+      expect(thumbnailUrls(tester), ["$dataUrl/2020 Trip/x.jpg?type=tn"]);
+      expect(find.descendant(of: tripTile, matching: find.byIcon(Icons.folder)),
+          findsNothing);
+    });
+
+    testWidgets('an answer without them shows the folder icon', (tester) async {
+      tall(tester);
+      await pumpRoute(tester, AlbumSpace(), const SearchRoute([]));
+      await type(tester, "trip");
+
+      expect(thumbnailUrls(tester), isEmpty);
+      expect(find.descendant(of: tripTile, matching: find.byIcon(Icons.folder)),
+          findsOneWidget);
+    });
   });
 }

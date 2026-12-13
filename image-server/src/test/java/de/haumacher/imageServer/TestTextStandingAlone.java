@@ -179,6 +179,24 @@ public class TestTextStandingAlone extends TestSavedSearch {
 		assertEquals("Upgraded once: nothing is read again at the next start.", 0, reopened.reads());
 	}
 
+	// --- Probe of the review: the photo's own words follow what is saved. ---
+
+	public void testProbeWordsSavedLaterCountAndWordsRemovedNoLonger() throws Exception {
+		assertEquals(Arrays.asList(LABELLED, PLACE), search("/", and(text("Rom"))));
+
+		String album = body(get("/Rom/", "json", SharingFixture.ALICE));
+		String described = album.replaceFirst("(\"name\":\"bare.jpg\".*?\"comment\":)\"\"", "$1\"Rom bei Nacht\"");
+		assertFalse("The fixture is as the probe expects it.", described.equals(album));
+		String unlabelled = described.replace("\"labels\":[{\"name\":\"Rom\"}]", "\"labels\":[]");
+		assertFalse(unlabelled.equals(described));
+		assertEquals(HttpServletResponse.SC_OK, put("/Rom/", unlabelled, SharingFixture.ALICE).status());
+
+		assertEquals("The description saved counts at once, the label removed no longer.", Arrays.asList(BARE, PLACE),
+			search("/", and(text("Rom"))));
+		assertEquals("Beside a person the album's title still finds all of hers.",
+			Arrays.asList(KOLOSSEUM, LABELLED, BARE), search("/", and(person(_anne), text("Rom"))));
+	}
+
 	// --- Helpers. ---
 
 	private static SearchText text(String text) {
