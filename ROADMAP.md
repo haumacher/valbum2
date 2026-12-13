@@ -266,6 +266,9 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **Open where it went (#324):** after moving photos or adding them to an album, the message offers "Open" and shows the album at the first photo that arrived.
   - **Crop (#326):** the corners and edges of the frame around the whole picture can be pulled inwards with the mouse; the cursor shows what a press does.
   - **New albums in the right year (#330):** an album created with "New album" while moving photos is filed by its own date, into its year folder, wherever the dialog happens to stand.
+  - **Old portrait videos (#334):** if an old video filmed upright stands sideways with black bars in the overview, choose "Re-read photo details" in the album's menu.
+  - **Videos (#335):** the clip that plays under the mouse is turned like the video.
+  - **Right-click in the browser (#331):** the app's own menu opens reliably instead of the browser's.
 
 - **2026-11-06** — 2.18.0 released (tag `valbum-2.18.0` on the commit recording it).
   - **Photos from a closed app (#300):** a new photo is uploaded by a job Android lets use the network, also on a low battery; the 15-minute check becomes a nightly catch-up while charging.
