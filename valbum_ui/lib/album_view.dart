@@ -2069,7 +2069,7 @@ class AlbumContentState extends State<AlbumContent>
   /// #327), the viewer's own ([PhotoWriter]): into the album shown where it
   /// is a sidecar of its own, into the album the photo lies in otherwise —
   /// at once, the change drawn on the tile, put back with the reason where
-  /// it is refused.
+  /// it is refused; into the buffer in the edit mode.
   PhotoWriter get photoWriter => PhotoWriter(
         context: context,
         redraw: (change) => mounted ? setState(change) : change(),
@@ -2078,6 +2078,9 @@ class AlbumContentState extends State<AlbumContent>
         sidecar: _showsSidecar ? widget.albumState.path : null,
         folder: widget.albumState.path,
         delegate: widget.albumState.navigator.delegate,
+        // The edit mode's buffer, which the album's Save writes; only the
+        // properties are written through this writer there (#323).
+        buffer: editMode ? markDirty : null,
       );
 
   /// After the photo of a tile left the album shown (moved, a reference
@@ -2339,27 +2342,20 @@ class AlbumContentState extends State<AlbumContent>
     await adjustRecordingTimeOf(tile.part);
   }
 
-  /// Edits what the photo of [tile] is, the one image properties dialog the
-  /// viewer opens as well (issue #122): into the buffer in the edit mode, at
-  /// once outside it wherever the view writes the photo's album; shows it
-  /// read-only everywhere else — the catalogue's rule,
-  /// [PhotoFacts.editsProperties].
+  /// Shows what the photo of [tile] is, the one image properties dialog the
+  /// viewer opens as well (issues #122, #323): editing from the start in the
+  /// edit mode, into the buffer; reading otherwise, with "Edit" wherever the
+  /// view writes the photo's album ([PhotoFacts.editsProperties]), the
+  /// change then written at once — both by the [photoWriter].
   @override
   Future<void> showPhotoProperties(PhotoTile tile) async {
-    var image = tile.image;
-    if (!photoFactsOn(tile).editsProperties) {
-      await showImageProperties(context, image, editable: false);
-      return;
-    }
-    if (!editMode) {
-      await photoWriter.describe(image);
-      return;
-    }
-    var answer = await showImageProperties(context, image);
-    if (answer == null || !mounted) {
-      return;
-    }
-    editImage(() => answer.applyTo(image));
+    var facts = photoFactsOn(tile);
+    await photoWriter.editProperties(
+      tile.image,
+      mayEdit: facts.editsProperties,
+      startEditing: editMode && facts.editsProperties,
+      showLabels: !facts.shareLink,
+    );
   }
 
   /// Takes the chosen poster of the video of [tile] away, at once (#285).
@@ -4708,6 +4704,7 @@ class ImageWidgetBuilder implements AbstractImageVisitor<Widget, void> {
       headers: state.client.authHeaders,
       signUrl: state.client.mediaSigner(),
       probeTeaser: state.client.renditionState,
+      orientation: image.orientation,
       child: tile,
     );
   }
@@ -5592,6 +5589,19 @@ class TextInputDialog extends StatefulWidget {
   /// once, see `ImagePropertiesDialog`.
   final Object Function(String text)? answer;
 
+  /// The controller of the text field, owned by the caller; one of the
+  /// dialog's own, starting with [text], where `null`. A dialog that becomes
+  /// this form in place keeps what was typed in its own state, see
+  /// `ImagePropertiesDialog` (issue #323).
+  final TextEditingController? controller;
+
+  /// The label of the confirming button, "Apply" where `null`.
+  final String? confirm;
+
+  /// The keys of the two buttons, for a dialog that is addressed by them.
+  final Key? confirmKey;
+  final Key? cancelKey;
+
   const TextInputDialog({
     super.key,
     required this.title,
@@ -5602,6 +5612,10 @@ class TextInputDialog extends StatefulWidget {
     this.details = const [],
     this.fields = const [],
     this.answer,
+    this.controller,
+    this.confirm,
+    this.confirmKey,
+    this.cancelKey,
   });
 
   @override
@@ -5610,11 +5624,13 @@ class TextInputDialog extends StatefulWidget {
 
 class TextInputDialogState extends State<TextInputDialog> {
   late final TextEditingController controller =
-      TextEditingController(text: widget.text);
+      widget.controller ?? TextEditingController(text: widget.text);
 
   @override
   void dispose() {
-    controller.dispose();
+    if (widget.controller == null) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -5656,12 +5672,14 @@ class TextInputDialogState extends State<TextInputDialog> {
       ],
       actions: [
         TextButton(
+          key: widget.cancelKey,
           onPressed: () => Navigator.of(context).pop(),
           child: Text(AppLocalizations.of(context)!.cancel),
         ),
         ElevatedButton.icon(
+          key: widget.confirmKey,
           icon: const Icon(Icons.check),
-          label: Text(AppLocalizations.of(context)!.apply),
+          label: Text(widget.confirm ?? AppLocalizations.of(context)!.apply),
           onPressed: () => Navigator.of(context).pop(
             widget.answer?.call(controller.text) ?? controller.text,
           ),

@@ -1975,6 +1975,11 @@
     "description": "Menu entry fetching the current view from the server again",
     "x-translated": "a514cb63"
   },
+  "errorHere": "Something went wrong here.",
+  "@errorHere": {
+    "description": "Shown in place of a part of the page that failed to show, above the Reload button; on a small part (a tile) the tooltip of a warning icon",
+    "x-translated": "3f300b47"
+  },
   "up": "Up",
   "@up": {
     "description": "Tooltip of the control leading to the folder above",
@@ -2375,6 +2380,16 @@
   "@imageProperties": {
     "description": "Tooltip and dialog title of what an image is",
     "x-translated": "91f8fbb9"
+  },
+  "imagePropertiesEdit": "Edit",
+  "@imagePropertiesEdit": {
+    "description": "Button of the image properties dialog switching it from showing the photo's description and labels to editing them",
+    "x-translated": "21077124"
+  },
+  "imagePropertiesLabels": "Labels",
+  "@imagePropertiesLabels": {
+    "description": "Caption above the label chips of a photo in the image properties dialog",
+    "x-translated": "b27d0727"
   },
   "useAsAlbumPicture": "Use as album picture",
   "@useAsAlbumPicture": {

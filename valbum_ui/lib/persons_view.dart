@@ -104,39 +104,83 @@ const String newGroupPrefix = "new:";
 /// The group of everything somebody said is no face at all.
 const String notAFaceGroup = "notAFace";
 
-/// The browser's own context menu, which must not open over a face tile
-/// (issue #144).
+/// The browser's own context menu, which must not open over a tile that has
+/// a menu of its own (issues #144, #290).
 ///
 /// On the web a secondary click shows the browser's menu unless the app takes
-/// it away, and it would cover the tile's own menu of issue #139. It is taken
-/// away while the face editor stands open and given back when it leaves, so
-/// that the rest of the app — a text field, a link of the settings — keeps
-/// it. Off the web and where the menu is already in the wanted state, both
-/// calls are nothing at all.
+/// it away, and it would cover the tile's own menu. [BrowserMenuClaim] says
+/// which state is wanted; this brings the browser there.
+///
+/// Switching is asynchronous and Flutter's `BrowserContextMenu.enabled` flips
+/// only once a call has completed (issue #331, `faq/browser-context-menu.md`).
+/// So the state applied is kept here, set after each awaited call, and one
+/// loop alone talks to the browser: while the applied state differs from the
+/// wanted one it awaits the matching call and looks again — at most one call
+/// is on its way, and the last wish always wins. Off the web there is no
+/// channel and nothing happens.
 class BrowserMenu {
-  const BrowserMenu();
+  final BrowserMenuChannel? _channel;
 
-  /// Takes the browser's context menu away, if there is one.
-  Future<void> disable() async {
-    if (kIsWeb && BrowserContextMenu.enabled) {
-      await BrowserContextMenu.disableContextMenu();
+  /// The given [channel], or the browser's own on the web.
+  BrowserMenu({BrowserMenuChannel? channel})
+      : _channel = channel ?? (kIsWeb ? BrowserMenuChannel.web : null);
+
+  bool _wanted = false;
+  bool _applied = false;
+  bool _running = false;
+
+  /// Whether the browser's menu is away, as far as completed calls say.
+  bool get disabled => _applied;
+
+  /// Brings the browser's menu into the given state, after whatever call is
+  /// on its way now.
+  void want({required bool disabled}) {
+    _wanted = disabled;
+    var channel = _channel;
+    if (channel != null && !_running) {
+      _apply(channel);
     }
   }
 
-  /// Gives the browser's context menu back, if there is one.
-  Future<void> enable() async {
-    if (kIsWeb && !BrowserContextMenu.enabled) {
-      await BrowserContextMenu.enableContextMenu();
+  Future<void> _apply(BrowserMenuChannel channel) async {
+    _running = true;
+    try {
+      while (_applied != _wanted) {
+        var target = _wanted;
+        try {
+          await (target ? channel.disable() : channel.enable());
+        } catch (_) {
+          // The state the browser is in is unknown: the next wish tries again
+          // rather than this loop forever.
+          break;
+        }
+        _applied = target;
+      }
+    } finally {
+      _running = false;
     }
   }
 }
 
+/// The two calls that switch the browser's context menu: the browser's own
+/// on the web, one a test answers by hand under the test binding, where
+/// `kIsWeb` is false.
+class BrowserMenuChannel {
+  final Future<void> Function() disable;
+  final Future<void> Function() enable;
+
+  const BrowserMenuChannel({required this.disable, required this.enable});
+
+  /// The browser's own.
+  static const BrowserMenuChannel web = BrowserMenuChannel(
+      disable: BrowserContextMenu.disableContextMenu,
+      enable: BrowserContextMenu.enableContextMenu);
+}
+
 /// The browser's context menu as this app reaches it (issue #144).
 ///
-/// A seam, because `kIsWeb` is false under the test binding: a test replaces
-/// this with a double and asserts that the editor takes the menu away while
-/// it is mounted and gives it back afterwards.
-BrowserMenu browserMenu = const BrowserMenu();
+/// A seam: a test replaces it with one on a [BrowserMenuChannel] of its own.
+BrowserMenu browserMenu = BrowserMenu();
 
 /// One claim on the browser's context menu (issues #144, #290): every page
 /// whose tiles have a menu of their own holds one while it needs the
@@ -165,9 +209,8 @@ class BrowserMenuClaim {
       return;
     }
     _holds = true;
-    if (_held++ == 0) {
-      browserMenu.disable();
-    }
+    _held++;
+    browserMenu.want(disabled: _held > 0);
   }
 
   /// Gives this claim back; the last one held gives the menu back.
@@ -176,9 +219,8 @@ class BrowserMenuClaim {
       return;
     }
     _holds = false;
-    if (--_held == 0) {
-      browserMenu.enable();
-    }
+    _held--;
+    browserMenu.want(disabled: _held > 0);
   }
 
   /// Holds the claim exactly while [wanted]: for a page whose need is a

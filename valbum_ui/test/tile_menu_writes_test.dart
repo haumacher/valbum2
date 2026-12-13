@@ -244,9 +244,14 @@ void main() {
       await openSpace(tester, space, const ListingOrAlbumRoute(["trip"]));
       await rightClick(tester, "b.jpg");
       await tapEntry(tester, "tile-context-properties");
+      // Opened reading (#323); Edit switches to the field in place.
+      expect(
+          find.byKey(const Key("image-properties-read-only")), findsOneWidget);
+      await tester.tap(find.byKey(const Key("image-properties-edit")));
+      await settle(tester);
       expect(find.byKey(const Key("image-properties-read-only")), findsNothing);
-      await tester.enterText(find.byType(TextField), "Am Meer");
-      await tester.tap(find.text(testL10n.apply));
+      await tester.enterText(find.byType(TextField).first, "Am Meer");
+      await tester.tap(find.text(testL10n.save));
       await settle(tester);
 
       expect(Uri.decodeFull(space.puts.single.url.path), "/valbum/data/trip/");

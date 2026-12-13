@@ -12,6 +12,7 @@ import de.haumacher.imageServer.shared.model.GeoLocation;
 import de.haumacher.imageServer.shared.model.ImageGroup;
 import de.haumacher.imageServer.shared.model.ImageKind;
 import de.haumacher.imageServer.shared.model.ImagePart;
+import de.haumacher.imageServer.shared.model.Orientation;
 import de.haumacher.imageServer.shared.model.ReanalyzeResult;
 import de.haumacher.imageServer.shared.model.Resource;
 import java.io.File;
@@ -40,13 +41,38 @@ import java.util.logging.Logger;
  * A part a sidecar already lists is never analysed again (issue #78), so a library described
  * before the camera (#78) or the position (#112) existed carries neither, and nothing the loader
  * does will ever change that. This does, on request: every photograph and video below the folder
- * whose part lacks a {@link ImagePart#getCamera() camera} or a {@link ImagePart#getLocation()
- * location} (an absent one, or the <code>0/0</code> of a camera without a fix) has its file's
- * headers read again by {@link ImageData#analyze(AlbumInfo, java.io.File)} &mdash; metadata only,
- * never a pixel decoded, a video's container read exactly as at analysis &mdash; and what the file
- * says is written into exactly those two fields. A stored date (but for the one case below),
- * orientation, rating, privacy, comment, tag or anything else is never touched: the author may have
- * corrected the date, and a file cannot know better than its author. A video that lacks nothing is not even read.
+ * that its sidecar lists has its file's headers read again by
+ * {@link ImageData#analyze(AlbumInfo, java.io.File)} &mdash; metadata only, never a pixel decoded,
+ * a video's container read exactly as at analysis &mdash; and what the file says is written into a
+ * {@link ImagePart#getCamera() camera} or a {@link ImagePart#getLocation() location} the part
+ * lacks (an absent one, or the <code>0/0</code> of a camera without a fix), and into the two cases
+ * below. A stored date (but for the one case below), orientation, rating, privacy, comment, tag or
+ * anything else is never touched: the author may have corrected the date, and a file cannot know
+ * better than its author.
+ * </p>
+ *
+ * <h2>The one size it corrects</h2>
+ *
+ * <p>
+ * The rotation of a video's track was read in steps: mp4, QuickTime and 3GPP (#189), the containers
+ * only FFmpeg reads (#192), movies over 4 GiB (#255). A video described before its step stores the
+ * size of its raster &mdash; a portrait recording stands landscape &mdash; while its poster, made
+ * since, is upright, and the app lays it into a landscape tile with black bars (#334). So the stored
+ * {@link ImagePart#getWidth() width} and {@link ImagePart#getHeight() height} of a part are replaced
+ * by what the file says today exactly where <em>all</em> of this holds:
+ * </p>
+ * <ul>
+ * <li>the part is a video ({@link ImageKind#VIDEO}, {@link ImageKind#QUICKTIME});</li>
+ * <li>its stored {@link ImagePart#getOrientation() orientation} is the identity: a video its author
+ * turned in the app keeps the size stored with that;</li>
+ * <li>the file says a positive size, and it differs from the stored one.</li>
+ * </ul>
+ * <p>
+ * A photograph's size is never touched: it has been read with its EXIF orientation applied since
+ * long before any of these steps, so there is no old reading of it to correct. The meaning of the two
+ * fields does not change, only a wrong value is corrected, so a sidecar of any build still loads;
+ * the poster is not made again, it is upright already. A part whose camera is filled and whose size
+ * is corrected counts once among {@link ReanalyzeResult#getFilled()}.
  * </p>
  *
  * <h2>The one date it corrects</h2>
@@ -97,8 +123,8 @@ import java.util.logging.Logger;
  * <p>
  * Nothing is held across albums &mdash; no lock, no buffer &mdash; so another caller is never kept
  * waiting by a run, and a run that is interrupted (a restart, {@link #shutdown()}) has written
- * every album it finished. Running it again is the resumption: an album that was filled lacks
- * nothing any more, so only what the files themselves cannot answer is read a second time.
+ * every album it finished. Running it again is the resumption: every file is read again, but an
+ * album that was filled and corrected gains nothing any more and is not written a second time.
  * </p>
  *
  * @author <a href="mailto:haui@haumacher.de">Bernhard Haumacher</a>
@@ -291,11 +317,18 @@ public final class Reanalysis {
 		/** The reading before issue #183, see {@link ImageData#getLegacyExifDate()}. */
 		final Long _legacyDate;
 
-		Found(String camera, GeoLocation location, long date, Long legacyDate) {
+		/** The size as shown, the rotation of a video's track applied. */
+		final int _width;
+
+		final int _height;
+
+		Found(String camera, GeoLocation location, long date, Long legacyDate, int width, int height) {
 			_camera = camera;
 			_location = location;
 			_date = date;
 			_legacyDate = legacyDate;
+			_width = width;
+			_height = height;
 		}
 	}
 
@@ -334,11 +367,9 @@ public final class Reanalysis {
 		// The files are read without anything held: this is the slow part.
 		Map<String, Found> found = new HashMap<>();
 		for (ImagePart image : images((AlbumInfo) stored)) {
-			// A photograph is read whatever it lacks: its date may be one the old reading stored,
-			// see the class comment. A video's date is never corrected.
-			if (!lacksSomething(image) && image.getKind() != ImageKind.IMAGE) {
-				continue;
-			}
+			// Every part is read whatever it lacks: a photograph's date may be one the old reading
+			// stored, a video's size one read before the rotation of its track, see the class
+			// comment.
 			File file = new File(dir, image.getName());
 			if (!file.isFile()) {
 				continue;
@@ -351,7 +382,7 @@ public final class Reanalysis {
 				continue;
 			}
 			found.put(image.getName(), new Found(analysed.getCamera(), analysed.getLocation(), analysed.getDate(),
-				analysed.getLegacyExifDate()));
+				analysed.getLegacyExifDate(), analysed.getWidth(), analysed.getHeight()));
 		}
 		if (found.isEmpty()) {
 			return;
@@ -371,7 +402,12 @@ public final class Reanalysis {
 			if (details == null) {
 				continue;
 			}
-			if (fill(image, details)) {
+			// Both, and a part counts once however much was written into it.
+			boolean gained = fill(image, details);
+			if (resize(image, details)) {
+				gained = true;
+			}
+			if (gained) {
 				filled++;
 			}
 			if (correctDate(image, details)) {
@@ -386,13 +422,8 @@ public final class Reanalysis {
 		progress._filled.addAndGet(filled);
 		progress._corrected.addAndGet(corrected);
 		progress._albums.incrementAndGet();
-		LOG.info("Filled the details of " + filled + " and corrected the recording time of " + corrected
-			+ " photograph(s) in '" + dir + "'.");
-	}
-
-	/** Whether the given part lacks something a file could tell. */
-	private static boolean lacksSomething(ImagePart image) {
-		return lacksCamera(image) || lacksLocation(image);
+		LOG.info("Filled the details or corrected the size of " + filled + " and corrected the recording time of "
+			+ corrected + " part(s) in '" + dir + "'.");
 	}
 
 	private static boolean lacksCamera(ImagePart image) {
@@ -415,6 +446,29 @@ public final class Reanalysis {
 			changed = true;
 		}
 		return changed;
+	}
+
+	/**
+	 * Corrects the stored size of a video from what its file says, see the class comment; whether
+	 * it did.
+	 */
+	private static boolean resize(ImagePart image, Found details) {
+		if (image.getKind() != ImageKind.VIDEO && image.getKind() != ImageKind.QUICKTIME) {
+			return false;
+		}
+		if (image.getOrientation() != Orientation.IDENTITY) {
+			// Turned by its author: the stored size is theirs.
+			return false;
+		}
+		if (details._width <= 0 || details._height <= 0) {
+			return false;
+		}
+		if (image.getWidth() == details._width && image.getHeight() == details._height) {
+			return false;
+		}
+		image.setWidth(details._width);
+		image.setHeight(details._height);
+		return true;
 	}
 
 	/**

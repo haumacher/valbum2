@@ -146,7 +146,8 @@ public class TestReanalyze extends ShareTestCase {
 	public void testAVideoIsReadFromItsContainer() throws Exception {
 		File fixture = new File("src/test/fixtures/test-album/2005-08-24 Blumen und Fliegen/MVI_0450.mp4");
 		assertTrue(fixture.isFile());
-		album(TRIP, "[\"ImagePart\",{\"name\":\"clip.mp4\",\"kind\":\"VIDEO\",\"width\":640,\"height\":480,"
+		// The size the file says (a wrong one is corrected, see TestReanalyzeVideoSize).
+		album(TRIP, "[\"ImagePart\",{\"name\":\"clip.mp4\",\"kind\":\"VIDEO\",\"width\":160,\"height\":120,"
 			+ "\"date\":" + CORRECTED + "}]," + part("north.jpg", ""));
 		Files.copy(fixture.toPath(), _base.resolve(TRIP).resolve("clip.mp4"));
 		TestGeoLocation.writeJpeg(file(TRIP, "north.jpg"), exif("Canon", "EOS", 1.0, 2.0));

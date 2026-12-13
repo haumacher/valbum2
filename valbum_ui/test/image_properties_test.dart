@@ -78,7 +78,7 @@ List<String> detailLines(WidgetTester tester) => [
 
 /// The text the dialog's one field holds.
 String fieldText(WidgetTester tester) =>
-    tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
 /// Pumps the app on the viewer of [name].
 Future<void> pumpViewerOn(WidgetTester tester, String name) async {

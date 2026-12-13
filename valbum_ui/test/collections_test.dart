@@ -398,9 +398,9 @@ void main() {
       });
       // The description shown is the original's, the album having none.
       expect(find.text("Beach"), findsWidgets);
-      await tester.enterText(find.byType(TextField), "Where we swam");
+      await tester.enterText(find.byType(TextField).first, "Where we swam");
       await withFakeImageHttp(() async {
-        await tester.tap(find.text(testL10n.apply));
+        await tester.tap(find.text(testL10n.save));
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.save));
         await tester.pumpAndSettle();

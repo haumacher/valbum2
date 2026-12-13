@@ -36,7 +36,7 @@ Widget dialogOn(ImagePart image, {String? mapUrl}) => CallerScope(
       child: MaterialApp(
           localizationsDelegates: testLocalizationsDelegates,
           supportedLocales: testSupportedLocales,
-          home: ImagePropertiesDialog(image)),
+          home: ImagePropertiesDialog(image, mayEdit: true, startEditing: true)),
     );
 
 void main() {

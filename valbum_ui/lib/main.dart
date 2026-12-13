@@ -8,11 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'app.dart';
+import 'app_errors.dart';
 
 export 'album_edit.dart';
 export 'album_model.dart';
 export 'album_view.dart';
 export 'app.dart';
+export 'app_errors.dart';
 export 'attribution.dart';
 export 'background.dart';
 export 'caller.dart';
@@ -49,6 +51,11 @@ void main() {
   // Flutter build writes into `index.html`, so the app works under the
   // server's context path; on every other platform the call does nothing.
   usePathUrlStrategy();
+
+  // Every uncaught error goes into the diagnostics log, and a part of the
+  // page that failed shows a message with "Reload" (issue #337). Here and
+  // not at import time: under test the binding owns these hooks.
+  installAppErrorHooks();
 
   runApp(const VAlbumApp());
 }

@@ -371,6 +371,8 @@ and whether it may add photos. The link is shown once — treat it like a passwo
   to…* in the album menu for the album. Nothing is overwritten; a photo the target already holds is
   set aside.
 - **Reordering**: in the edit mode, drag a tile by its handle (top right).
+- **Description and labels**: *Image properties* in the photo's menu (⋮) shows them; *Edit*
+  changes both and adds new labels. A label filters the album; *Label…* labels several photos at once.
 - **Dates and filing**: an album's date comes from its properties, its folder name or its earliest
   photo. A folder may file new albums by year or by year and month (*Filing rule*).
 - **Trash**: rate a photo *Trash* to hide it. *Show trash* in the album menu lists these photos:

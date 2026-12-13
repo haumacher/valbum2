@@ -77,9 +77,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.byType(Image).first);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), "new words");
+      await tester.enterText(find.byType(TextField).first, "new words");
       await tester.pumpAndSettle();
-      await tester.tap(find.text(testL10n.apply));
+      await tester.tap(find.text(testL10n.save));
       await tester.pumpAndSettle();
     });
 

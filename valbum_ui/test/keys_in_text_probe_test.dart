@@ -96,7 +96,8 @@ void main() {
     });
     expect(find.byType(TextInputDialog), findsOneWidget);
     var field = find.descendant(
-        of: find.byType(TextInputDialog), matching: find.byType(TextField));
+        of: find.byType(TextInputDialog), matching: find.byType(TextField))
+        .first;
     expect(find.ancestor(of: field, matching: find.byType(SelectableArea)),
         findsWidgets);
     await tester.enterText(field, "Am Meer\nzweite Zeile");

@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'album_labels.dart'
+    show addLabel, carriesLabel, labelsOf, normalizedLabel, removeLabel;
 import 'album_view.dart' show TextInputDialog;
 import 'dialog_style.dart';
 import 'form_dialog.dart';
@@ -20,8 +22,8 @@ import 'attribution.dart';
 import 'caller.dart';
 import 'collections.dart';
 import 'l10n/app_localizations.dart';
+import 'label_dialog.dart' show LabelChoice;
 import 'resource.dart';
-import 'selectable.dart';
 
 /// How the recording time is spelled in the details block.
 final DateFormat imagePropertyTimeFormat = DateFormat("yyyy-MM-dd HH:mm:ss");
@@ -358,8 +360,8 @@ class ImageLocationLine extends StatelessWidget {
   }
 }
 
-/// What the editable [ImagePropertiesDialog] answers: the description and
-/// whether the place stands in for a missing one.
+/// What the [ImagePropertiesDialog] answers after editing: the description,
+/// whether the place stands in for a missing one, and the labels.
 class ImagePropertiesResult {
   /// The description as typed.
   final String description;
@@ -367,77 +369,234 @@ class ImagePropertiesResult {
   /// The picture's own word on its place caption, see [ImagePart.placeCaption].
   final PlaceCaption placeCaption;
 
-  const ImagePropertiesResult(this.description, this.placeCaption);
+  /// Every label the photo carries afterwards, see [ImagePart.labels]
+  /// (issue #323): those it carried and are still ticked in their order,
+  /// then those ticked anew.
+  final List<String> labels;
+
+  const ImagePropertiesResult(
+    this.description,
+    this.placeCaption, {
+    this.labels = const [],
+  });
+
+  /// What [image] holds now.
+  ImagePropertiesResult.of(ImagePart image)
+      : this(image.comment, image.placeCaption, labels: labelsOf(image));
+
+  /// The labels [image] carries and this does not.
+  List<String> removedFrom(ImagePart image) => [
+        for (var label in labelsOf(image))
+          if (!labels.contains(label)) label,
+      ];
+
+  /// The labels this carries and [image] does not.
+  List<String> addedTo(ImagePart image) => [
+        for (var label in labels)
+          if (!carriesLabel(image, label)) label,
+      ];
 
   /// Whether this says anything else than [image] holds.
   bool changes(ImagePart image) =>
-      description != image.comment || placeCaption != image.placeCaption;
+      description != image.comment ||
+      placeCaption != image.placeCaption ||
+      removedFrom(image).isNotEmpty ||
+      addedTo(image).isNotEmpty;
 
-  /// Writes this into [image].
-  void applyTo(ImagePart image) {
+  /// Writes this into [image]: the description and the place caption as
+  /// they stand, the labels by what changed against [shown] — the photo the
+  /// dialog was opened on, [image] itself by default —, so that a label the
+  /// photo where it lies carries and the shown one does not stays untouched.
+  void applyTo(ImagePart image, {ImagePart? shown}) {
+    var from = shown ?? image;
+    var removed = removedFrom(from);
+    var added = addedTo(from);
     image.comment = description;
     image.placeCaption = placeCaption;
+    for (var label in removed) {
+      removeLabel([image], label);
+    }
+    for (var label in added) {
+      addLabel([image], label);
+    }
   }
 }
 
-/// The properties of one image: the details block, the attribution note, the
-/// description field and — where the server named the image's place — whether
-/// that place stands in as caption where there is no description.
+/// The properties of one image, in two states (issue #323).
 ///
-/// Answers an [ImagePropertiesResult], `null` when it was cancelled. What is
-/// done with the answer is the caller's own business — the tile writes it
-/// into the album buffer, the viewer either writes the album at once or marks
-/// the buffer dirty, see issue #122.
+/// **Reading** ([Key] `image-properties-read-only`): the details block, the
+/// description, the labels of the photo as chips, the attribution note; OK,
+/// and "Edit" where [mayEdit]. **Editing**: the description field, — where
+/// the server named the image's place — whether that place stands in as
+/// caption where there is no description, the labels of the album to tick
+/// and a field for a new one, the details and the note; Cancel and Save.
+///
+/// "Edit" switches the open dialog from reading to editing in place: the
+/// state ([ImagePropertiesDialogState.editing]) changes, nothing closes, and
+/// [onEditing] is told, so that the route's barrier becomes deaf.
+///
+/// Answers an [ImagePropertiesResult] from editing, `null` when it was
+/// cancelled or only read. What is done with the answer is the caller's own
+/// business, see `PhotoWriter.editProperties`.
 class ImagePropertiesDialog extends StatefulWidget {
   /// The image the dialog shows and whose description it edits.
   final ImagePart image;
 
   /// The text the field starts with, the image's own description by default.
   ///
-  /// The viewer hands the text of a refused write back in, so that a retry
-  /// costs no typing.
+  /// The text of a refused write is handed back in, so that a retry costs no
+  /// typing.
   final String? initial;
 
   /// The place caption the choice starts with, the image's own by default;
   /// handed back in with [initial].
   final PlaceCaption? initialPlaceCaption;
 
-  /// Whether the description may be edited here at all, see issue #136.
+  /// The labels ticked when editing starts, the image's own by default;
+  /// handed back in with [initial].
+  final List<String>? initialLabels;
+
+  /// The labels of the album the photo lies in, offered to tick.
+  final List<String> albumLabels;
+
+  /// Whether the photo may be changed here: "Edit" is offered.
   ///
-  /// An image lying in an **inbox** has no description: an inbox is a heap of
-  /// photographs waiting to be sorted, and what is written about a photograph
-  /// is written in the album it ends up in. The dialog then shows what the
-  /// image *is* — the details block and the attribution — and nothing to type
-  /// in, rather than offering a field whose content would be refused.
-  final bool editable;
+  /// Never for an image lying in an **inbox**, see issue #136: an inbox is a
+  /// heap of photographs waiting to be sorted, and what is written about a
+  /// photograph is written in the album it ends up in.
+  final bool mayEdit;
+
+  /// Whether the dialog opens editing; only where [mayEdit].
+  final bool startEditing;
+
+  /// Whether the labels of the photo are shown while reading: never to the
+  /// visitor of a link, who is answered none.
+  final bool showLabels;
+
+  /// Told when "Edit" switched the dialog to editing.
+  final VoidCallback? onEditing;
 
   const ImagePropertiesDialog(
     this.image, {
     super.key,
     this.initial,
     this.initialPlaceCaption,
-    this.editable = true,
-  });
+    this.initialLabels,
+    this.albumLabels = const [],
+    this.mayEdit = false,
+    this.startEditing = false,
+    this.showLabels = true,
+    this.onEditing,
+  }) : assert(!startEditing || mayEdit);
 
   @override
   State<ImagePropertiesDialog> createState() => ImagePropertiesDialogState();
 }
 
 class ImagePropertiesDialogState extends State<ImagePropertiesDialog> {
+  /// Whether the dialog edits, rather than shows.
+  late bool editing = widget.startEditing && widget.mayEdit;
+
+  /// The description being typed.
+  late final TextEditingController description =
+      TextEditingController(text: widget.initial ?? image.comment);
+
   /// The place caption being chosen.
   late PlaceCaption placeCaption =
       widget.initialPlaceCaption ?? widget.image.placeCaption;
 
+  /// The labels offered: the album's, those the photo carries besides, and
+  /// those typed here.
+  late final List<String> offered = [
+    for (var label in {
+      ...widget.albumLabels,
+      ...labelsOf(image),
+      ...?widget.initialLabels,
+    })
+      label,
+  ];
+
+  /// The labels ticked.
+  late final Set<String> ticked = {
+    ...(widget.initialLabels ?? labelsOf(image)),
+  };
+
+  /// The name of a new label being typed.
+  final TextEditingController typed = TextEditingController();
+
   ImagePart get image => widget.image;
 
   @override
-  Widget build(BuildContext context) =>
-      widget.editable ? _editor(context) : _reader(context);
+  void dispose() {
+    description.dispose();
+    typed.dispose();
+    super.dispose();
+  }
 
-  /// What the dialog shows where nothing is edited: the same lines, no field.
+  /// Switches to editing, in place.
+  void edit() {
+    setState(() => editing = true);
+    widget.onEditing?.call();
+  }
+
+  void _toggle(String label) => setState(() {
+        if (!ticked.remove(label)) {
+          ticked.add(label);
+        }
+      });
+
+  /// Adds the label [typed], ticked; answers whether there was one.
+  bool _takeTyped() {
+    var label = normalizedLabel(typed.text);
+    if (label.isEmpty) {
+      return false;
+    }
+    if (!offered.contains(label)) {
+      offered.add(label);
+    }
+    ticked.add(label);
+    typed.clear();
+    return true;
+  }
+
+  void _addTyped() => setState(_takeTyped);
+
+  /// What Save answers: a label typed and not yet added is meant to be
+  /// added.
+  ImagePropertiesResult answer(String text) {
+    _takeTyped();
+    var carried = labelsOf(image);
+    return ImagePropertiesResult(
+      text,
+      placeCaption,
+      labels: [
+        for (var label in carried)
+          if (ticked.contains(label)) label,
+        for (var label in offered)
+          if (ticked.contains(label) && !carried.contains(label)) label,
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      editing ? _editor(context) : _reader(context);
+
+  /// The caption of the labels, in both states.
+  Widget _labelsCaption(BuildContext context, AppLocalizations l10n) => Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: Text(
+          l10n.imagePropertiesLabels,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      );
+
+  /// What the dialog shows where nothing is edited: the same lines, the
+  /// description and the labels, no field.
   Widget _reader(BuildContext context) {
     var l10n = AppLocalizations.of(context)!;
     var note = attributionShown(l10n, image);
+    var labels = widget.showLabels ? labelsOf(image) : const <String>[];
     return AppAlertDialog(
       key: const Key("image-properties-read-only"),
       title: Text(l10n.imageProperties),
@@ -445,15 +604,43 @@ class ImagePropertiesDialogState extends State<ImagePropertiesDialog> {
         child: DefaultTextStyle.merge(
           style: Theme.of(context).textTheme.bodySmall,
           child: Column(
-            key: const Key("properties-details"),
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              ...imagePropertyLines(
-                l10n,
-                image,
-                mapUrl: CallerInfo.mapUrlOf(context),
+              Column(
+                key: const Key("properties-details"),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: imagePropertyLines(
+                  l10n,
+                  image,
+                  mapUrl: CallerInfo.mapUrlOf(context),
+                ),
               ),
+              if (image.comment.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: SelectableText(
+                    image.comment,
+                    key: const Key("properties-description"),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              if (labels.isNotEmpty) ...[
+                _labelsCaption(context, l10n),
+                Wrap(
+                  key: const Key("properties-labels"),
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (var label in labels)
+                      Chip(
+                        key: Key("properties-label-$label"),
+                        label: Text(label),
+                      ),
+                  ],
+                ),
+              ],
               if (note != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -467,7 +654,14 @@ class ImagePropertiesDialogState extends State<ImagePropertiesDialog> {
         ),
       ),
       actions: [
+        if (widget.mayEdit)
+          TextButton(
+            key: const Key("image-properties-edit"),
+            onPressed: edit,
+            child: Text(l10n.imagePropertiesEdit),
+          ),
         TextButton(
+          key: const Key("image-properties-ok"),
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.ok),
         ),
@@ -478,16 +672,32 @@ class ImagePropertiesDialogState extends State<ImagePropertiesDialog> {
   Widget _editor(BuildContext context) {
     var l10n = AppLocalizations.of(context)!;
     return TextInputDialog(
+      key: const Key("image-properties-editing"),
       title: l10n.imageProperties,
       label: l10n.commentLabel,
-      text: widget.initial ?? image.comment,
+      text: description.text,
+      controller: description,
       multiLine: true,
-      // Edited with the description and only where there is a place to show:
-      // a choice about nothing would be noise.
+      confirm: l10n.save,
+      confirmKey: const Key("image-properties-save"),
+      cancelKey: const Key("image-properties-cancel"),
       fields: [
+        // Edited with the description and only where there is a place to
+        // show: a choice about nothing would be noise.
         if (hasNamedPlace(image)) _placeCaptionChoice(l10n),
+        _labelsCaption(context, l10n),
+        LabelChoice(
+          key: const Key("properties-label-choice"),
+          labels: offered,
+          stateOf: ticked.contains,
+          onToggle: _toggle,
+          typed: typed,
+          onAdd: _addTyped,
+          // The description field has the focus.
+          autofocus: false,
+        ),
       ],
-      answer: (text) => ImagePropertiesResult(text, placeCaption),
+      answer: answer,
       details: imagePropertyLines(
         l10n,
         image,
@@ -545,27 +755,39 @@ class ImagePropertiesDialogState extends State<ImagePropertiesDialog> {
       );
 }
 
-/// Opens the [ImagePropertiesDialog] on [image] and answers what was edited.
+/// Opens the [ImagePropertiesDialog] on [image] and answers what was edited,
+/// `null` where it was only read or cancelled.
 ///
-/// With [editable] `false` the dialog shows what the image is and edits
-/// nothing, and the answer is always `null`, see [ImagePropertiesDialog].
+/// Reading, a tap beside closes it; editing — from the start or after
+/// "Edit" — it is typed input and closed by Cancel, Save or Escape only
+/// (issue #178): the one route's barrier follows the dialog's state.
 Future<ImagePropertiesResult?> showImageProperties(
   BuildContext context,
   ImagePart image, {
   String? initialDescription,
   PlaceCaption? initialPlaceCaption,
-  bool editable = true,
+  List<String>? initialLabels,
+  List<String> albumLabels = const [],
+  bool mayEdit = false,
+  bool startEditing = false,
+  bool showLabels = true,
 }) {
-  Widget build(BuildContext context) => ImagePropertiesDialog(
-        image,
-        initial: initialDescription,
-        initialPlaceCaption: initialPlaceCaption,
-        editable: editable,
-      );
-  // The description is typed input and is closed by Cancel or Escape only;
-  // the read-only details are something shown, which a tap beside closes,
-  // see issue #178.
-  return editable
-      ? showFormDialog<ImagePropertiesResult>(context: context, builder: build)
-      : showAppDialog<ImagePropertiesResult>(context: context, builder: build);
+  // Not disposed: the barrier listens to it until the route is gone, after
+  // the answer.
+  var form = ValueNotifier<bool>(startEditing && mayEdit);
+  return showFormDialog<ImagePropertiesResult>(
+    context: context,
+    isForm: form,
+    builder: (context) => ImagePropertiesDialog(
+      image,
+      initial: initialDescription,
+      initialPlaceCaption: initialPlaceCaption,
+      initialLabels: initialLabels,
+      albumLabels: albumLabels,
+      mayEdit: mayEdit,
+      startEditing: startEditing && mayEdit,
+      showLabels: showLabels,
+      onEditing: () => form.value = true,
+    ),
+  );
 }

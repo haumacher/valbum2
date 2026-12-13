@@ -197,10 +197,12 @@ List<FormCase> formCases(List<http.Request> requests) => [
             camera: "Pentax K-3",
             location: GeoLocation(latitude: 48.1, longitude: 8.6),
           ),
+          mayEdit: true,
+          startEditing: true,
         ),
         fill: (tester) =>
-            typeInto(tester, find.byType(TextField), "At the lake"),
-        primary: () => find.text(en.apply),
+            typeInto(tester, find.byType(TextField).first, "At the lake"),
+        primary: () => find.text(en.save),
         expectAnswer: (answer) => expect(
             (answer as ImagePropertiesResult).description, "At the lake"),
       ),

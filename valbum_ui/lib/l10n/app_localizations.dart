@@ -2042,6 +2042,12 @@ abstract class AppLocalizations {
   /// **'Reload'**
   String get reload;
 
+  /// Shown in place of a part of the page that failed to show, above the Reload button; on a small part (a tile) the tooltip of a warning icon
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong here.'**
+  String get errorHere;
+
   /// Tooltip of the control leading to the folder above
   ///
   /// In en, this message translates to:
@@ -2473,6 +2479,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Image properties'**
   String get imageProperties;
+
+  /// Button of the image properties dialog switching it from showing the photo's description and labels to editing them
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get imagePropertiesEdit;
+
+  /// Caption above the label chips of a photo in the image properties dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get imagePropertiesLabels;
 
   /// Tooltip of the tool making this image the picture of the album
   ///

@@ -117,7 +117,7 @@ void main() {
         reason: "The named face is drawn over the picture.");
 
     // The properties dialog sees the full places.
-    showImageProperties(viewer(tester).context, part, editable: false);
+    showImageProperties(viewer(tester).context, part);
     await settle(tester);
     expect(
         tester

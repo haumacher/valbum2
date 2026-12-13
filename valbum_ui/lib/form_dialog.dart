@@ -32,6 +32,7 @@
 /// input — keeps the ordinary `showDialog` and its dismissing barrier.
 library;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'dialog_style.dart';
@@ -47,9 +48,15 @@ import 'selectable.dart';
 /// the route's focus scope, where Escape is dispatched from, lies above
 /// anything a builder can wrap around its dialog. So the route stays
 /// dismissible and only its barrier is made deaf, see [_FormDialogRoute].
+///
+/// A dialog that is first something shown and becomes a form in place (the
+/// image properties' Edit, issue #323) hands [isForm]: the barrier is deaf
+/// while it is `true` and closes the dialog while it is `false`, the one
+/// route changing with the dialog's state.
 Future<T?> showFormDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  ValueListenable<bool>? isForm,
 }) {
   var navigator = Navigator.of(context, rootNavigator: true);
   return navigator.push<T>(_FormDialogRoute<T>(
@@ -60,6 +67,7 @@ Future<T?> showFormDialog<T>({
         Theme.of(context).dialogTheme.barrierColor ??
         Colors.black54,
     themes: InheritedTheme.capture(from: context, to: navigator.context),
+    isForm: isForm,
   ));
 }
 
@@ -68,20 +76,34 @@ Future<T?> showFormDialog<T>({
 /// The route is dismissible, so Escape pops it as it pops every dialog (the
 /// route's own dismiss action); the barrier it builds is wrapped in an
 /// [AbsorbPointer], so a tap on it reaches neither the barrier's dismissal nor
-/// the page under it.
+/// the page under it — always, or while [isForm] says so.
 class _FormDialogRoute<T> extends DialogRoute<T> {
+  final ValueListenable<bool>? isForm;
+
   _FormDialogRoute({
     required super.context,
     required super.builder,
     required super.barrierColor,
     required super.themes,
+    this.isForm,
   }) : super(
           barrierDismissible: true,
           traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
         );
 
   @override
-  Widget buildModalBarrier() => AbsorbPointer(child: super.buildModalBarrier());
+  Widget buildModalBarrier() {
+    var form = isForm;
+    if (form == null) {
+      return AbsorbPointer(child: super.buildModalBarrier());
+    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: form,
+      builder: (context, absorbing, barrier) =>
+          AbsorbPointer(absorbing: absorbing, child: barrier),
+      child: super.buildModalBarrier(),
+    );
+  }
 }
 
 /// The frame of a form dialog built on a plain [Dialog]: a title that stays,

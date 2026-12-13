@@ -1185,6 +1185,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reload => 'Reload';
 
   @override
+  String get errorHere => 'Something went wrong here.';
+
+  @override
   String get up => 'Up';
 
   @override
@@ -1421,6 +1424,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageProperties => 'Image properties';
+
+  @override
+  String get imagePropertiesEdit => 'Edit';
+
+  @override
+  String get imagePropertiesLabels => 'Labels';
 
   @override
   String get useAsAlbumPicture => 'Use as album picture';

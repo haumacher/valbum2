@@ -66,5 +66,5 @@ void main() {
 Widget _readOnly(ImagePart image) => MaterialApp(
       localizationsDelegates: testLocalizationsDelegates,
       supportedLocales: testSupportedLocales,
-      home: ImagePropertiesDialog(image, editable: false),
+      home: ImagePropertiesDialog(image),
     );

@@ -669,24 +669,36 @@ class ImageViewState extends State<ImageView>
   /// view reads off it, this view is handed, see `app.dart`.
   bool get inEditSession => widget.editing;
 
-  /// Opens the properties of the displayed image (issues #80, #294): the
-  /// "Properties" entry of the menu, a long press and `e`.
+  /// Opens the properties of the displayed image editing (issues #80, #294,
+  /// #323): a long press and `e`.
   ///
   /// The dialog the tile editor of the album opens, on the image that is being
   /// looked at — which is where a description is written in practice, and for
   /// a group member in detail mode it is that member's own description.
-  /// Whoever may not write the description ([mayEditDescription]) is shown
-  /// the same dialog read-only: what the photograph is belongs to everybody
+  /// Whoever may not change the photograph ([mayEditDescription]) is shown
+  /// the same dialog reading: what the photograph is belongs to everybody
   /// who sees it — and a photograph in an inbox carries no description at
   /// all (issue #136), it belongs to the album the photograph ends up in.
-  /// What is entered is written by [PhotoWriter.describe].
-  Future<void> editDescription() async {
+  /// What is entered is written by [PhotoWriter.editProperties].
+  Future<void> editDescription() => _properties(startEditing: true);
+
+  /// Opens the properties of the displayed image reading, with "Edit" for
+  /// whoever may change it: the "Properties" entry of the menu (#323).
+  @override
+  Future<void> showPhotoProperties(PhotoTile tile) => _properties();
+
+  Future<void> _properties({bool startEditing = false}) async {
     var writer = _writer;
+    var showLabels = !photoFacts.shareLink;
     if (writer == null || !mayEditDescription) {
-      await showImageProperties(context, part, editable: false);
+      await showImageProperties(context, part, showLabels: showLabels);
       return;
     }
-    await writer.describe(part);
+    await writer.editProperties(
+      part,
+      startEditing: startEditing,
+      showLabels: showLabels,
+    );
   }
 
   // --- The rows and entries of the photo's menu (issue #322). ---
@@ -941,8 +953,6 @@ class ImageViewState extends State<ImageView>
   @override
   Future<void> collectPhotos(PhotoTile? tile) => collectShown();
 
-  @override
-  Future<void> showPhotoProperties(PhotoTile tile) => editDescription();
 
   @override
   Future<void> cropPhotoOf(PhotoTile tile) => cropShown();
