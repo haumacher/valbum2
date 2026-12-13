@@ -295,12 +295,12 @@ void main() {
         ..searchAnswer = scored.replaceFirst('"rights":[{"name":"view"}]',
             '"rights":[{"name":"view"},{"name":"download"}]');
       await pumpRoute(tester, space, const SearchRoute([]));
-      var hold = Completer<void>();
-      space.hold = hold;
-      await tester.enterText(find.byKey(const Key("search-text")), "sea");
-      await tester.tap(find.byKey(const Key("search-by-content")));
-      await tester.pump();
-      await tester.pump();
+      // The chip of the cut stands in the result line, shown once a result
+      // is in (issue #333): a first answer finding nothing shows it.
+      var photos = space.searchAnswer;
+      space.searchAnswer = '["AlbumInfo",{"kind":"SEARCH","parts":[],'
+          '"rights":[{"name":"view"}]}]';
+      await searchByContent(tester, "sea");
       await tester.tap(find.byKey(const Key("search-similarity")));
       await tester.pump();
       var panel = find.byKey(const Key("search-similarity-panel"));
@@ -308,6 +308,16 @@ void main() {
       expect(panel, findsOneWidget, reason: "Open before anything is found.");
       expect(find.byKey(const ValueKey("2021 Sea/late.jpg")), findsNothing);
       var before = tester.state(sliderKey);
+
+      // A lower cut, searched for while the answer is held back.
+      space.searchAnswer = photos;
+      var hold = Completer<void>();
+      space.hold = hold;
+      slider(tester).onChangeEnd!(0.02);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey("2021 Sea/late.jpg")), findsNothing);
+      expect(tester.state(sliderKey), same(before));
 
       hold.complete();
       space.hold = null;

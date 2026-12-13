@@ -18,7 +18,7 @@ import 'package:valbum_ui/resource.dart';
 
 import 'search_group_by_test.dart' show chooseKeys;
 import 'search_view_test.dart'
-    show Space, chooseAnne, json, pathOf, pumpRoute, settle;
+    show Space, chooseAnne, json, pathOf, pumpRoute, settle, tapSearchMenuEntry;
 import 'util/l10n.dart';
 
 /// A saved search for Anne without Philipp.
@@ -125,7 +125,7 @@ void main() {
     await pumpRoute(tester, space, const SearchRoute([]));
     await chooseAnne(tester);
 
-    await tester.tap(find.byKey(const Key("search-camera")));
+    await tester.tap(find.byKey(const Key("search-add-camera")));
     await settle(tester);
     await tester.tap(find.byKey(const Key("search-exclude-switch")));
     await settle(tester);
@@ -134,7 +134,7 @@ void main() {
     expect(find.byKey(const Key("search-camera-excluded")), findsOneWidget);
     expect(find.text(l10n.searchExcluded("Pixel 7")), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key("search-rating")));
+    await tester.tap(find.byKey(const Key("search-add-rating")));
     await settle(tester);
     await tester.tap(find.byKey(const Key("search-exclude-switch")));
     await settle(tester);
@@ -240,8 +240,7 @@ void main() {
     await tester.longPress(find.byKey(const Key("search-person-p2")));
     await settle(tester);
 
-    await tester.tap(find.byKey(const Key("search-save-as-view")));
-    await settle(tester);
+    await tapSearchMenuEntry(tester, "search-save-as-view");
     await tester.tap(find.byKey(const Key("picker-confirm")));
     await settle(tester);
     var proposed = "Anne, ${l10n.searchWordNot} Philipp";

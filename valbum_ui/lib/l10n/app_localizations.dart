@@ -5937,6 +5937,30 @@ abstract class AppLocalizations {
   /// **'To'**
   String get searchTo;
 
+  /// Chip of the search view adding a range of days (issue #333), and the title of the chooser of its two ends. German: "Zeitraum"
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get searchDateRange;
+
+  /// Chip of the search view: the range of days chosen has only its first day (issue #333). German: "ab {date}"
+  ///
+  /// In en, this message translates to:
+  /// **'from {date}'**
+  String searchDateFromOn(String date);
+
+  /// Chip of the search view: the range of days chosen has only its last day (issue #333). German: "bis {date}"
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String searchDateUntil(String date);
+
+  /// Chip of the search view opening the menu of photos and videos, photos only, videos only (issue #333). German: "Fotos/Videos"
+  ///
+  /// In en, this message translates to:
+  /// **'Photos/videos'**
+  String get searchMedia;
+
   /// Chip of the search view choosing places (towns, regions, countries) of which the photo must lie in one
   ///
   /// In en, this message translates to:

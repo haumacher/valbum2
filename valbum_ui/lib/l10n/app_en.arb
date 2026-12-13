@@ -6322,6 +6322,38 @@
     "description": "Chip of the search view choosing the last day of the time span",
     "x-translated": "4203f666"
   },
+  "searchDateRange": "Date range",
+  "@searchDateRange": {
+    "description": "Chip of the search view adding a range of days (issue #333), and the title of the chooser of its two ends. German: \"Zeitraum\"",
+    "x-translated": "9c5e0e01"
+  },
+  "searchDateFromOn": "from {date}",
+  "@searchDateFromOn": {
+    "description": "Chip of the search view: the range of days chosen has only its first day (issue #333). German: \"ab {date}\"",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "5/1/2024"
+      }
+    },
+    "x-translated": "cdd894b7"
+  },
+  "searchDateUntil": "until {date}",
+  "@searchDateUntil": {
+    "description": "Chip of the search view: the range of days chosen has only its last day (issue #333). German: \"bis {date}\"",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "5/31/2024"
+      }
+    },
+    "x-translated": "690efdc6"
+  },
+  "searchMedia": "Photos/videos",
+  "@searchMedia": {
+    "description": "Chip of the search view opening the menu of photos and videos, photos only, videos only (issue #333). German: \"Fotos/Videos\"",
+    "x-translated": "14b678fb"
+  },
   "searchPlaces": "Places",
   "@searchPlaces": {
     "description": "Chip of the search view choosing places (towns, regions, countries) of which the photo must lie in one",

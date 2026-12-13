@@ -14,7 +14,8 @@ import 'package:valbum_ui/resource.dart';
 
 import 'download_test.dart' show postedNames;
 import 'search_view_test.dart'
-    show Space, chooseAnne, json, pathOf, pumpRoute, settle;
+    show Space, chooseAnne, json, pathOf, pumpRoute, settle,
+        tapSearchMenuEntry;
 import 'util/l10n.dart';
 
 /// A part of a search result named [name] below the folder searched, taken
@@ -236,8 +237,7 @@ tester
     await settle(tester);
     await chooseKeys(tester, "month", "town");
 
-    await tester.tap(find.byKey(const Key("search-save-as-view")));
-    await settle(tester);
+    await tapSearchMenuEntry(tester, "search-save-as-view");
     await tester.tap(find.byKey(const Key("picker-confirm")));
     await settle(tester);
     await tester.tap(find.text(l10n.apply));

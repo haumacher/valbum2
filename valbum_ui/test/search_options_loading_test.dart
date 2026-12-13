@@ -216,7 +216,7 @@ void main() {
     await tester.tap(find.text(l10n.cancel));
     await settle(tester);
 
-    await tester.tap(find.byKey(const Key("search-camera")));
+    await tester.tap(find.byKey(const Key("search-add-camera")));
     await settle(tester);
     expect(find.byKey(const Key("search-camera-dialog")), findsOneWidget);
     expect(find.text(l10n.searchNothingToChoose), findsOneWidget);
