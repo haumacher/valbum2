@@ -75,6 +75,14 @@
 /// by "Save as view…". Every photo found by what it shows says its
 /// similarity in its tooltip.
 ///
+/// Where the criteria hold a text that is not excluded, plain or AI search,
+/// the results start with the albums and folders the text finds (issue
+/// #332), asked of the server's folder search below the folder searched and
+/// shown with the listing's own folder tiles under "Albums", the photos then
+/// under "Photos" ([SearchAlbums]). The row is absent where nothing matches,
+/// inside one album, and where the folder search fails or refuses — silently.
+/// Albums found are a result: "nothing found" only where neither was found.
+///
 /// While a search is on its way (issue #302: an AI search takes a while, the
 /// more so where the embedder first has to start), a thin bar below the app
 /// bar says so, and what was found before stays in view, dimmed; after two
@@ -97,7 +105,8 @@ import 'downloads.dart';
 import 'filter_list.dart';
 import 'form_dialog.dart';
 import 'l10n/app_localizations.dart';
-import 'listing_view.dart' show splitPath;
+import 'listing_view.dart'
+    show FolderTile, FolderTileLayout, folderPicture, folderTileGrid, splitPath;
 import 'loadable.dart';
 import 'move_view.dart';
 import 'offline.dart';
@@ -134,6 +143,16 @@ class SearchSession extends ChangeNotifier {
 
   /// The search for [criteria], `null` while nothing is chosen.
   Future<AlbumInfo>? result;
+
+  /// The albums and folders the text of [criteria] finds (issue #332), asked
+  /// beside [result] by [run]; `null` where none are asked — no text, an
+  /// excluded one, a search inside one album. A failure or a refusal answers
+  /// none: the row of albums is then simply absent.
+  Future<List<FolderMatch>>? albums;
+
+  /// Answers the resource at a path, so that the search inside one album
+  /// asks for no albums; set by the view, see [SearchViewState.initState].
+  Future<Resource?> Function(List<String> path)? resourceAt;
 
   /// What the folder offers to choose from, asked once — and again after it
   /// failed, see [askOptions]; `null` before the first view of the folder.
@@ -198,6 +217,8 @@ class SearchSession extends ChangeNotifier {
       unreadable = query;
       criteria = freshSearchCriteria;
       result = null;
+      albums = null;
+      _albumsAsked = null;
       notifyListeners();
       return;
     }
@@ -215,6 +236,7 @@ class SearchSession extends ChangeNotifier {
 
   /// Searches below [scope] for the current [criteria].
   void run(VAlbumClient client, List<String> scope) {
+    albums = criteria.isEmpty ? null : _findAlbums(client, scope);
     if (criteria.isEmpty) {
       result = null;
     } else {
@@ -238,6 +260,54 @@ class SearchSession extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  /// The albums and folders below [scope] the text of [criteria] finds
+  /// (issue #332), all of them, the best first; `null` where the search asks
+  /// for none, see [albums].
+  Future<List<FolderMatch>>? _findAlbums(
+    VAlbumClient client,
+    List<String> scope,
+  ) {
+    var text = albumText(criteria);
+    if (text == null) {
+      _albumsAsked = null;
+      return null;
+    }
+    // Another criterion chosen beside the same text finds the same albums:
+    // the answer there is stays, unless asking failed.
+    var asked = "${scope.join("/")}\u0000$text";
+    var current = albums;
+    if (current != null && asked == _albumsAsked) {
+      return current;
+    }
+    _albumsAsked = asked;
+    var lookup = resourceAt;
+    Future<List<FolderMatch>> find() async {
+      try {
+        if (scope.isNotEmpty &&
+            lookup != null &&
+            await lookup(scope) is AlbumInfo) {
+          return const [];
+        }
+        var found =
+            await client.findFolders(scope, text, limit: folderMatchLimit);
+        return found.folders;
+      } catch (_) {
+        // A refusal (not a member) or a failure shows no albums, silently:
+        // the photos found say the rest. The next search asks again.
+        if (_albumsAsked == asked) {
+          _albumsAsked = null;
+        }
+        return const [];
+      }
+    }
+
+    return find();
+  }
+
+  /// The folder and the text [albums] were asked for, `null` where they
+  /// are to be asked anew.
+  String? _albumsAsked;
 
   /// Chooses [value] and searches for it; a change of the grouping alone
   /// groups the result there is anew, see [regroup].
@@ -311,6 +381,8 @@ class SearchSession extends ChangeNotifier {
     contentCount = contentSearchPage;
     conventionalGroupBy = null;
     result = null;
+    albums = null;
+    _albumsAsked = null;
   }
 
   /// Leaves the editing of a saved search: a fresh search.
@@ -322,7 +394,29 @@ class SearchSession extends ChangeNotifier {
     contentCount = contentSearchPage;
     conventionalGroupBy = null;
     result = null;
+    albums = null;
+    _albumsAsked = null;
   }
+}
+
+/// How many albums the search asks the folder search for (issue #332): all
+/// of them, as all photos found are shown — the most the server answers
+/// (`FolderFinder.MAX_LIMIT`).
+const int folderMatchLimit = 200;
+
+/// The text whose albums the search shows above its photos (issue #332):
+/// the text of [criteria], plain or AI search, unless it is excluded; `null`
+/// where there is none.
+String? albumText(SearchCriteria criteria) {
+  var text = criteria.text.trim();
+  if (text.isEmpty) {
+    return null;
+  }
+  // The AI search never excludes its text.
+  if (criteria.excluded.contains(SearchKind.text) && !criteria.textRanks) {
+    return null;
+  }
+  return text;
 }
 
 /// How many photos an AI search asks for at a time (issue #257), see
@@ -376,6 +470,7 @@ class SearchViewState extends State<SearchView> {
   void initState() {
     super.initState();
     _listened = session;
+    _listened.resourceAt = widget.albumState.navigator.delegate.resourceAt;
     _listened.addListener(_changed);
     // The choosers wait for the options, and say why where they failed.
     _listened.askOptions(client, path);
@@ -1444,28 +1539,97 @@ class SearchViewState extends State<SearchView> {
           );
         }
         if (!album.parts.any((part) => part is AbstractImage)) {
-          return _page(
+          // Albums found are a result as well (issue #332): the sentence
+          // only where neither was found.
+          return _withAlbums(
             criteria,
-            _sentence(l10n.searchNothingFound, const Key("search-empty")),
+            (header, albums) => _page(
+              header,
+              albums == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : albums.isEmpty
+                      ? _sentence(
+                          l10n.searchNothingFound, const Key("search-empty"))
+                      : const SizedBox.shrink(),
+            ),
+            photos: false,
           );
         }
-        return AlbumContent(
-          widget.albumState,
-          album,
-          widget.albumState.baseUrl,
-          widget.albumState.pushPart,
-          // A new grouping is a new page: the layout, the scroll position
-          // and the select mode start afresh (issue #244).
-          key: ValueKey((album, album.query?.groupBy.join(","))),
-          onSelectModeChanged: _selectModeChanged,
-          downloadSelected: downloadFound,
-          collectSelected: collectFound,
-          header: criteria,
-          dimmed: waiting,
+        return _withAlbums(
+          criteria,
+          (header, _) => AlbumContent(
+            widget.albumState,
+            album,
+            widget.albumState.baseUrl,
+            widget.albumState.pushPart,
+            // A new grouping is a new page: the layout, the scroll position
+            // and the select mode start afresh (issue #244).
+            key: ValueKey((album, album.query?.groupBy.join(","))),
+            onSelectModeChanged: _selectModeChanged,
+            downloadSelected: downloadFound,
+            collectSelected: collectFound,
+            header: header,
+            dimmed: waiting,
+          ),
         );
       },
     );
   }
+
+  /// What [build] makes with the albums the text finds (issue #332) below
+  /// [criteria]: the header of the results — the criteria, and the row of
+  /// albums under them where there are any — and the albums, `null` while
+  /// they are on their way.
+  ///
+  /// The row is part of the criteria's page: it scrolls away with them, and
+  /// the select mode hides it with them. An answer to an earlier text is
+  /// never shown: the row follows [SearchSession.albums] of the search shown,
+  /// as the photos follow [SearchSession.result]. The photos found get their
+  /// heading while albums stand above them, unless [photos] says there are
+  /// none.
+  Widget _withAlbums(
+    Widget? criteria,
+    Widget Function(Widget? header, List<FolderMatch>? albums) builder, {
+    bool photos = true,
+  }) {
+    // The builder always stands in the tree, row or not, and the criteria
+    // always first in the same column: the results keep their state (their
+    // select mode) and the field its focus whatever the row does.
+    var albums = criteria == null ? null : session.albums;
+    return FutureBuilder<List<FolderMatch>>(
+      future: albums,
+      builder: (context, snapshot) {
+        if (criteria == null) {
+          return builder(null, const []);
+        }
+        var found = albums == null
+            ? const <FolderMatch>[]
+            : snapshot.connectionState == ConnectionState.done
+                ? snapshot.data ?? const <FolderMatch>[]
+                : null;
+        return builder(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              criteria,
+              if (found != null && found.isNotEmpty) ...[
+                SearchAlbums(
+                  key: const Key("search-albums"),
+                  albumState: widget.albumState,
+                  albums: found,
+                ),
+                if (photos) _heading(_l10n.labelFilterHeading, "search-photos"),
+              ],
+            ],
+          ),
+          found,
+        );
+      },
+    );
+  }
+
+  static Widget _heading(String text, String key) =>
+      searchResultHeading(text, Key(key));
 
   /// One scrolling page of [criteria] and, below them, [content] filling
   /// what is left of the screen (issue #248).
@@ -2189,6 +2353,95 @@ class _SearchProgressState extends State<SearchProgress> {
               style: const TextStyle(color: Colors.white70),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// A heading of the results of the search (issue #332): "Albums" above the
+/// albums the text finds, "Photos" above the photos while albums stand above
+/// them; set as the headings of the photos found are.
+Widget searchResultHeading(String text, Key key) => Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 8, left: 16, right: 16),
+      child: Text(
+        text,
+        key: key,
+        style: const TextStyle(fontSize: 22, color: Colors.white),
+      ),
+    );
+
+/// The albums and folders the text of a search finds (issue #332), under
+/// the heading "Albums": shown as a folder shows its albums, the listing's
+/// grid of folder tiles ([folderTileGrid], [FolderTile]), the best match
+/// first. A tap opens the album or folder. A tile here has no menu: what is
+/// done with an album is done where it lies.
+class SearchAlbums extends StatelessWidget {
+  /// The level of the search view.
+  final VAlbumState albumState;
+
+  /// The albums found, the best first, each by its path below the folder
+  /// searched.
+  final List<FolderMatch> albums;
+
+  const SearchAlbums({
+    super.key,
+    required this.albumState,
+    required this.albums,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    var l10n = AppLocalizations.of(context)!;
+    var scope = albumState.path;
+    var folders = [for (var match in albums) match.folder ?? FolderInfo()];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        searchResultHeading(
+            l10n.searchAlbumsHeading, const Key("search-albums-heading")),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            var insets = MediaQuery.paddingOf(context);
+            var layout = FolderTileLayout.of(
+              constraints.maxWidth - insets.left - insets.right,
+              folders,
+            );
+            // By the tile's own entry: two folders may well be alike.
+            var paths = Map<FolderInfo, List<String>>.identity();
+            for (var n = 0; n < albums.length; n++) {
+              paths[folders[n]] = [...scope, ...splitPath(albums[n].path)];
+            }
+            return Padding(
+              padding: EdgeInsets.only(left: insets.left, right: insets.right),
+              child: folderTileGrid(
+                key: const Key("search-albums-tiles"),
+                folders: folders,
+                imageWidth: layout.imageWidth,
+                imageBorder: layout.imageBorder,
+                columns: layout.columns,
+                tile: (folder, cell, width) {
+                  var path = paths[folder]!;
+                  return SelectionExcluded.keyed(FolderTile(
+                    key: ValueKey(("search-album", path.join("/"))),
+                    folder: folder,
+                    width: width,
+                    large: cell.isLarge,
+                    imageBorder: layout.imageBorder,
+                    picture: folderPicture(
+                      albumState.client,
+                      albumState.client.baseUrl(path),
+                      folder,
+                      width,
+                      large: cell.isLarge,
+                    ),
+                    onTap: () =>
+                        albumState.navigator.go(ListingOrAlbumRoute(path)),
+                  ));
+                },
+              ),
+            );
+          },
+        ),
       ],
     );
   }

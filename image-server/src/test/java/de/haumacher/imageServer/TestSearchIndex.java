@@ -156,7 +156,9 @@ public class TestSearchIndex extends TestSavedSearch {
 		garden.setTitle("Rosengarten");
 		assertEquals(HttpServletResponse.SC_OK, put("/" + GARDEN + "/", write(garden), SharingFixture.ALICE).status());
 
-		List<String> found = search("/", and(text("rosengarten")));
+		// Beside a person: a text standing alone finds a photograph by its own words only, see
+		// issue #332.
+		List<String> found = search("/", and(text("rosengarten"), person(_anne)));
 		assertEquals(2, found.size());
 		String folder = folderOf(found);
 		assertFalse("The folder was named after the title.", folder.equals(GARDEN));

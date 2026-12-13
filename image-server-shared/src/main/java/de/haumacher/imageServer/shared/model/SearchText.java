@@ -1,8 +1,18 @@
 package de.haumacher.imageServer.shared.model;
 
 /**
- * The given text occurs, ignoring case, in the photograph's {@link ImagePart#getComment()} or in the
- * {@link AlbumInfo#getTitle()} or {@link AlbumInfo#getSubTitle()} of the album it lies in.
+ * Every word of the given text occurs, ignoring case, as the start of a word or by its German or
+ * English stem, in the photograph's {@link ImagePart#getComment()}, its {@link ImagePart#getLabels()}, the
+ * names of its {@link ImagePart#getPlaces()}, or the {@link AlbumInfo#getTitle()} or
+ * {@link AlbumInfo#getSubTitle()} of the album it lies in.
+ *
+ * <p>
+ * Where the text stands alone &mdash; the root of the query is a {@link SearchText}, or a
+ * {@link SearchAnd} all of whose members are &mdash; one word of it at least must occur in the
+ * photograph itself (its comment, labels or place names): the album's title alone finds no
+ * photograph then. Beside any other criterion, and inside a {@link SearchNot}, the album's title
+ * counts as the photograph's own words do.
+ * </p>
  */
 public class SearchText extends SearchCriterion {
 

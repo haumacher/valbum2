@@ -6491,6 +6491,11 @@
     "description": "Shown in the search view when the search finds nothing",
     "x-translated": "8c4f2fd3"
   },
+  "searchAlbumsHeading": "Albums",
+  "@searchAlbumsHeading": {
+    "description": "Heading in the search results above the albums and folders whose title matches the text searched for; the photos found follow under the heading 'Photos'",
+    "x-translated": "f34e4279"
+  },
   "searchCount": "{count, plural, =1{1 photo} other{{count} photos}}",
   "@searchCount": {
     "description": "Shown at the end of the criteria of the search view: how many photographs the search found (issue #243). German: \"{count, plural, =1{1 Foto} other{{count} Fotos}}\"",

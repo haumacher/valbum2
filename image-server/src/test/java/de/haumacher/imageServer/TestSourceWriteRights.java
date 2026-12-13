@@ -16,6 +16,7 @@ import de.haumacher.imageServer.shared.model.Orientation;
 import de.haumacher.imageServer.shared.model.PlaceCaption;
 import de.haumacher.imageServer.shared.model.Resource;
 import de.haumacher.imageServer.shared.model.SearchAnd;
+import de.haumacher.imageServer.shared.model.SearchFolder;
 import de.haumacher.imageServer.shared.model.SearchQuery;
 import de.haumacher.imageServer.shared.model.SearchText;
 import de.haumacher.imageServer.shared.model.VideoPoster;
@@ -48,7 +49,8 @@ import java.util.Map;
  * The library is the {@link SharingFixture} with one more album, <code>Trips/Lake</code>, holding
  * a photograph and a video with a chosen poster; the collection <code>Best of</code> (at the top)
  * and <code>Trips/Mine</code> reference both, and the saved searches <code>Trips/Found</code> and
- * <code>Found</code> find both by the album's title.
+ * <code>Found</code> find both by the album's title (beside the folder <code>Trips</code>: a text
+ * standing alone finds a photograph only by its own words, see issue #332).
  * </p>
  */
 @SuppressWarnings("javadoc")
@@ -311,7 +313,8 @@ public class TestSourceWriteRights extends ShareTestCase {
 
 	private void createSearch(String path) throws Exception {
 		SearchQuery query = SearchQuery.create().setVersion(1).setRoot(
-			SearchAnd.create().setCriteria(new ArrayList<>(Arrays.asList(SearchText.create().setText("Lake")))));
+			SearchAnd.create().setCriteria(new ArrayList<>(
+				Arrays.asList(SearchText.create().setText("Lake"), SearchFolder.create().setPath("Trips")))));
 		AlbumInfo search = AlbumInfo.create().setKind(AlbumKind.SEARCH).setTitle("Found").setQuery(query);
 		FakeResponse response = put(path, write(search), SharingFixture.ALICE);
 		assertEquals(response.body(), HttpServletResponse.SC_OK, response.status());
