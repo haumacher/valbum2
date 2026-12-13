@@ -283,6 +283,7 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **Sorting by keyboard (#325):** while editing an album, R, L and F turn the marked photo or the selection, + and - rate one step better or worse, 2, 1, 0 and 9 give very good, good, unrated and poor, and Delete moves to the trash after a question; the same keys work in the full view. Turning a group turns all of its photos. Escape now goes one level up on every page.
   - **No more grey page (#337):** if a part of the page fails, it says so and offers "Reload"; what went wrong is kept in the diagnostics log for a bug report.
   - **Naming faces (#340):** a face nobody has named offers the two people it looks most like, as "Anna?" — one tap names it, in the full view and for a whole group under "Persons in this album". "Ignore" leaves out a face that is none or that you do not want to name. The face counts are gone.
+  - **One guess per person and photo (#342):** the same person is no longer guessed for two faces of one photograph; the face beside gets its next best guess.
 
 - **2026-11-06** — 2.18.0 released (tag `valbum-2.18.0` on the commit recording it).
   - **Photos from a closed app (#300):** a new photo is uploaded by a job Android lets use the network, also on a low battery; the 15-minute check becomes a nightly catch-up while charging.
