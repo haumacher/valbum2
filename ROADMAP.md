@@ -262,6 +262,7 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **AI search (#320):** a text search shows photos from a similarity of 0.5 on by default, "More like this" from 0.71; the similarity slider stays above the photos and under your finger while the photos follow it.
   - **Plainer texts (#321):** shorter, plainer texts throughout the app; "Bereich" is now "Bibliothek".
   - **One menu per photo (#322):** the ⋮ on a photo — on the tile while editing, in the full view, or by a right-click — offers everything for that photo or the selection, with buttons for rating, visibility and turning; in the full view you can now rate, turn, label, move and delete. The album's ⋮ is shorter; "About VAlbum" is in the settings.
+  - **Open where it went (#324):** after moving photos or adding them to an album, the message offers "Open" and shows the album at the first photo that arrived.
 
 - **2026-11-06** — 2.18.0 released (tag `valbum-2.18.0` on the commit recording it).
   - **Photos from a closed app (#300):** a new photo is uploaded by a job Android lets use the network, also on a low battery; the 15-minute check becomes a nightly catch-up while charging.

@@ -14,6 +14,7 @@ import 'package:valbum_ui/main.dart';
 
 import 'album_return_reveal_test.dart' show expectRevealed, screen;
 import 'util/l10n.dart';
+import 'util/photo_menu.dart';
 import 'util/photo_space.dart';
 
 /// The action of the snack bar.
@@ -437,8 +438,8 @@ void main() {
       // The long press of the view mode enters the edit mode with that tile
       // selected.
       await longPressOn(tester, "a.jpg");
-      await openViewMenu(tester);
-      await tapKey(tester, "move-to");
+      // The move of photos is in the photo's menu (issue #322).
+      await tapTileMenu(tester, tileOf("a.jpg"), "move");
       await confirmLake(tester);
       expect(space.posts("move").single.body,
           '{"target":"Lake","names":[{"name":"a.jpg"}]}');
