@@ -67,9 +67,37 @@ class TileHighlight<T> extends ChangeNotifier {
   /// to and its menu opened at it.
   final Map<Object, BuildContext> _tiles = {};
 
+  List<TileSpot<T>> _spots = const [];
+
   /// The tiles as the grid lays them out, in reading order: handed over
   /// during a build, nothing is rebuilt for it.
-  List<TileSpot<T>> spots = const [];
+  List<TileSpot<T>> get spots => _spots;
+
+  set spots(List<TileSpot<T>> value) {
+    var place = _place;
+    _place = null;
+    _spots = value;
+    if (place == null || _current == null || _index >= 0 || value.isEmpty) {
+      return;
+    }
+    // The highlighted tile left the grid: the one taking its place.
+    _current = idOf(value[min(place, value.length - 1)].entry);
+    // Drawn with the frame after the one being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => notifyListeners());
+  }
+
+  /// Where the highlight stood before an edit that may take its tile out of
+  /// the grid, see [holdPlace].
+  int? _place;
+
+  /// Remembers where the highlight stands, so that where an edit takes its
+  /// tile out of the grid (a rating below the filter, the trash), the tile
+  /// taking its place is highlighted when the grid is laid out anew (issue
+  /// #325).
+  void holdPlace() {
+    var index = _index;
+    _place = _visible && index >= 0 ? index : null;
+  }
 
   int get _index {
     var current = _current;

@@ -58,6 +58,33 @@ void main() {
       });
     }
 
+    for (var (name, key, character) in [
+      ("r", LogicalKeyboardKey.keyR, "r"),
+      ("2", LogicalKeyboardKey.digit2, "2"),
+      ("9", LogicalKeyboardKey.digit9, "9"),
+    ]) {
+      testWidgets('receives "$name" of the edit keys (#325)', (tester) async {
+        await focusField(tester);
+        var handled = await tester.sendKeyDownEvent(key, character: character);
+        await tester.sendKeyUpEvent(key);
+        await settle(tester);
+        expect(handled, isFalse);
+        expect(inField(), isTrue);
+      });
+    }
+
+    testWidgets('keeps Escape: the page stays (#325)', (tester) async {
+      await focusField(tester);
+      var route = tester
+          .widget<VAlbumNavigator>(find.byType(VAlbumNavigator))
+          .route;
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(
+          tester.widget<VAlbumNavigator>(find.byType(VAlbumNavigator)).route,
+          route);
+    });
+
     testWidgets('keeps the arrows and Escape for the field', (tester) async {
       await focusField(tester);
       for (var key in [

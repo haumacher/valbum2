@@ -88,6 +88,10 @@ class _SelectableAreaState extends State<SelectableArea> {
   final GlobalKey _inner = GlobalKey();
   final _KeepingFocusNode _focus = _KeepingFocusNode();
 
+  /// How many context menus of the area are on the screen, see
+  /// [_DismissAction].
+  final _MenuCount _menuShown = _MenuCount();
+
   @override
   void initState() {
     super.initState();
@@ -125,7 +129,15 @@ class _SelectableAreaState extends State<SelectableArea> {
         child: SelectionArea(
           key: _area,
           focusNode: _focus,
+          contextMenuBuilder: (context, region) => _ShownMenu(
+            shown: _menuShown,
+            child: AdaptiveTextSelectionToolbar.selectableRegion(
+              selectableRegionState: region,
+            ),
+          ),
           child: _FieldCaretKeys(
+            outer: context,
+            menuShown: () => _menuShown.value > 0,
             child: _AreaContent(
               key: _inner,
               // Selected text shows on the black pages and on the light ones
@@ -152,19 +164,118 @@ class _SelectableAreaState extends State<SelectableArea> {
 /// action it is to call back (Flutter 3.47). Found first instead, the action
 /// here, typed for every intent, hands a key from a field straight back to
 /// the field, and a key from the rest of the page on to the area.
+///
+/// And for `Escape` ([DismissIntent]), which the area takes whether or not it
+/// has anything to close, see [_DismissAction].
 class _FieldCaretKeys extends StatelessWidget {
+  /// A context above the area.
+  final BuildContext outer;
+
+  /// Whether a context menu of the area is on the screen.
+  final bool Function() menuShown;
+
   final Widget child;
 
-  const _FieldCaretKeys({required this.child});
+  const _FieldCaretKeys({
+    required this.outer,
+    required this.menuShown,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) => Actions(
         actions: <Type, Action<Intent>>{
           ExtendSelectionVerticallyToAdjacentLineIntent:
               _DeferringAction(context),
+          DismissIntent: _DismissAction(
+            area: context,
+            outer: outer,
+            menuShown: menuShown,
+          ),
         },
         child: child,
       );
+}
+
+/// `Escape` inside a [SelectableArea] (issue #325): the area's own action
+/// takes every `Escape` — it closes its context menu where one is shown and
+/// otherwise hands the key on to an action above, but reports it taken
+/// either way, so that nothing after the focus tree (the way back of the
+/// page, [WayBackButton]) is asked. Found first instead, this one is
+/// enabled where there is something to close: the area's context menu
+/// ([menuShown]), closed by the area's action, or what an action above the
+/// area closes (a dialog the area stands in).
+class _DismissAction extends ContextAction<DismissIntent> {
+  /// The context below the area, whose action closes its context menu.
+  final BuildContext area;
+
+  /// A context above the area.
+  final BuildContext outer;
+
+  final bool Function() menuShown;
+
+  _DismissAction({
+    required this.area,
+    required this.outer,
+    required this.menuShown,
+  });
+
+  /// The action above the area, `null` for none.
+  Action<DismissIntent>? get _above =>
+      outer.mounted ? Actions.maybeFind<DismissIntent>(outer) : null;
+
+  @override
+  bool isEnabled(DismissIntent intent, [BuildContext? context]) {
+    if (menuShown()) {
+      return true;
+    }
+    var above = _above;
+    if (above == null) {
+      return false;
+    }
+    return above is ContextAction<DismissIntent>
+        ? above.isEnabled(intent, outer)
+        : above.isEnabled(intent);
+  }
+
+  @override
+  Object? invoke(DismissIntent intent, [BuildContext? context]) => menuShown()
+      ? Actions.maybeInvoke<DismissIntent>(area, intent)
+      : Actions.maybeInvoke<DismissIntent>(outer, intent);
+}
+
+/// How many context menus of a [SelectableArea] are on the screen.
+class _MenuCount {
+  int value = 0;
+}
+
+/// The context menu of a [SelectableArea], counted in [shown] while it is on
+/// the screen, see [_DismissAction].
+class _ShownMenu extends StatefulWidget {
+  final _MenuCount shown;
+  final Widget child;
+
+  const _ShownMenu({required this.shown, required this.child});
+
+  @override
+  State<_ShownMenu> createState() => _ShownMenuState();
+}
+
+class _ShownMenuState extends State<_ShownMenu> {
+  @override
+  void initState() {
+    super.initState();
+    widget.shown.value++;
+  }
+
+  @override
+  void dispose() {
+    widget.shown.value--;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// The action of [_FieldCaretKeys]: the field's own where a field calls it

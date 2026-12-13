@@ -143,7 +143,9 @@ void main() {
           "g1.jpg": value,
           "g2.jpg": 0,
         });
-        expect(albumState(tester).selection, hasLength(3));
+        // A photo its new rating hides below the filter (unrated and up
+        // shown) leaves the grid and the selection (#325).
+        expect(albumState(tester).selection, hasLength(value < 0 ? 0 : 3));
         expect(albumState(tester).session.dirty, isTrue);
       });
     }
@@ -185,6 +187,51 @@ void main() {
       expect(tile("a.jpg"), findsNothing);
       expect(tile("c.jpg"), findsNothing);
       expect(albumState(tester).session.dirty, isTrue);
+    });
+  });
+
+  group('the keys of the edit mode on a selection (#325)', () {
+    Future<void> type(WidgetTester tester, LogicalKeyboardKey key,
+        [String? character]) async {
+      await tester.sendKeyEvent(key, character: character);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('+ steps each selected tile from its own rating',
+        (tester) async {
+      await pumpEditMode(tester, fourTiles(), select: "a.jpg");
+      await press(tester, "a.jpg", "very-good");
+      await ctrlTapTile(tester, "b.jpg");
+      await ctrlTapTile(tester, "g1.jpg");
+
+      await type(tester, LogicalKeyboardKey.equal, "+");
+
+      // A group is stepped by its representative, as its tile is rated.
+      expect(albumRatings(tester),
+          {"a.jpg": 2, "b.jpg": 1, "c.jpg": 0, "g1.jpg": 1, "g2.jpg": 0});
+      expect(albumState(tester).selection, hasLength(3));
+    });
+
+    testWidgets('2 sets, it does not toggle like the button', (tester) async {
+      await pumpEditMode(tester, fourTiles(), select: "a.jpg");
+      await ctrlTapTile(tester, "b.jpg");
+      await type(tester, LogicalKeyboardKey.digit2, "2");
+      await type(tester, LogicalKeyboardKey.digit2, "2");
+      expect(albumRatings(tester)["a.jpg"], 2);
+      expect(albumRatings(tester)["b.jpg"], 2);
+    });
+
+    testWidgets('Delete asks for the selection, as the trash button does',
+        (tester) async {
+      await pumpEditMode(tester, fourTiles(), select: "a.jpg");
+      await ctrlTapTile(tester, "c.jpg");
+      await type(tester, LogicalKeyboardKey.delete);
+      expect(find.text(testL10n.trashSeveralQuestion(2)), findsOneWidget);
+      await tester.tap(find.byKey(const Key("trash-confirm")));
+      await tester.pumpAndSettle();
+      expect(albumRatings(tester),
+          {"a.jpg": -2, "b.jpg": 0, "c.jpg": -2, "g1.jpg": 0, "g2.jpg": 0});
+      expect(albumState(tester).selection, isEmpty);
     });
   });
 

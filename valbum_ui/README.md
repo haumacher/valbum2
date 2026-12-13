@@ -38,7 +38,8 @@ albums (with the row layout in `lib/album_layout.dart`) and single images.
 - `lib/image_view.dart` — `ImageView`, the full-screen single image viewer
   (zoom, pan, swipe and keyboard navigation).
 - `lib/group_view.dart` — the "alternatives" view of an `ImageGroup`
-  (`GroupView`, reached by the "down" chevron of the image viewer) and
+  (`GroupView`, reached by the "down" chevron of the image viewer, its tiles walked by the
+  keyboard) and
   `GroupDetailView`, the viewer navigating within a group.
 - `lib/album_edit.dart` — widget-free editing logic: the orientation algebra
   (`PlaneTransform`, `OrientationOps`), the rating filter, the privacy levels, the selection

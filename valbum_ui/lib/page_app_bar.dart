@@ -31,12 +31,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart' show appTheme;
+import 'key_guard.dart';
 import 'l10n/app_localizations.dart';
 import 'news.dart';
 import 'status.dart';
 
 /// The way up (or back) of a page: the arrow at the left of its bar, see the
 /// library comment. Its tooltip is "Up" unless the page says otherwise.
+///
+/// **`Escape` goes one level up, everywhere** (issue #325): the arrow is the
+/// page's `Escape` as well — one piece for every page that has the arrow,
+/// asked for an `Escape` after everything that is open had its turn:
+///
+///  1. an open dialog, menu or sheet, and a text field with the focus, keep
+///     their `Escape` — the focus is not in the page, or in a field
+///     ([guardLateKeys]);
+///  2. a mode of the page takes it in the page's own key handler (the edit
+///     and the select mode of the album, the viewer's edit-persons mode, a
+///     selection of the trash or the inbox) — a key a focus node took never
+///     reaches this one, a [FocusManager.addLateKeyEventHandler];
+///  3. otherwise the arrow is pressed: the page is left the way the arrow
+///     leaves it;
+///  4. a page without the arrow — the start page — does nothing.
+///
+/// A bar that leaves its back button to Flutter ([PageAppBar] without a
+/// [PageAppBar.leading], on a page pushed over another — the settings) is
+/// the same way back, see [EscapeGoesBack].
 class WayBackButton extends StatelessWidget {
   /// Leaves the page.
   final VoidCallback? onPressed;
@@ -47,11 +67,104 @@ class WayBackButton extends StatelessWidget {
   const WayBackButton({super.key, required this.onPressed, this.tooltip});
 
   @override
-  Widget build(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back),
-        tooltip: tooltip ?? AppLocalizations.of(context)!.up,
-        onPressed: onPressed,
+  Widget build(BuildContext context) => EscapeGoesBack(
+        onEscape: onPressed == null ? null : () => onPressed,
+        child: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: tooltip ?? AppLocalizations.of(context)!.up,
+          onPressed: onPressed,
+        ),
       );
+}
+
+/// Makes the way back of a page its `Escape` (issue #325), see
+/// [WayBackButton]: the one late key handler of the app's focus manager
+/// asks the way back registered last of the page the focus is in.
+class EscapeGoesBack extends StatefulWidget {
+  /// The way back, asked when `Escape` is pressed: `null` — or answering
+  /// `null` — where there is none at that moment.
+  final VoidCallback? Function()? onEscape;
+
+  final Widget child;
+
+  const EscapeGoesBack(
+      {super.key, required this.onEscape, required this.child});
+
+  @override
+  State<EscapeGoesBack> createState() => _EscapeGoesBackState();
+}
+
+class _EscapeGoesBackState extends State<EscapeGoesBack> {
+  /// The ways back on the screen, the latest last.
+  static final List<_EscapeGoesBackState> _shown = [];
+
+  /// The focus manager [_onEscape] is a late handler of: a test makes a new
+  /// one for each test.
+  static FocusManager? _installedOn;
+
+  @override
+  void initState() {
+    super.initState();
+    _shown.add(this);
+    var manager = FocusManager.instance;
+    if (!identical(_installedOn, manager)) {
+      _installedOn = manager;
+      manager.addLateKeyEventHandler(guardLateKeys(_onEscape));
+    }
+  }
+
+  @override
+  void dispose() {
+    _shown.remove(this);
+    super.dispose();
+  }
+
+  /// The way back of the page the keyboard is in, `null` where this is not
+  /// that page's: its page is the top one, shown, and the focus is in it —
+  /// not in a dialog, a menu or a sheet over it.
+  VoidCallback? get _wayBack {
+    if (!mounted || !TickerMode.valuesOf(context).enabled) {
+      return null;
+    }
+    var route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return null;
+    }
+    var focus = FocusManager.instance.primaryFocus?.context;
+    if (focus == null || !focus.mounted) {
+      return null;
+    }
+    if (!identical(ModalRoute.of(focus), route)) {
+      return null;
+    }
+    return widget.onEscape?.call();
+  }
+
+  /// `Escape` that nothing else took, see [WayBackButton].
+  static KeyEventResult _onEscape(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    var keyboard = HardwareKeyboard.instance;
+    if (keyboard.isShiftPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    for (var shown in _shown.reversed) {
+      var wayBack = shown._wayBack;
+      if (wayBack != null) {
+        wayBack();
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// A title of two lines: the [title], and under it the smaller [subtitle],
@@ -183,6 +296,17 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
       bottom: bottom,
       actions: actions,
     );
-    return black ? Theme(data: blackTheme, child: bar) : bar;
+    Widget shown = black ? Theme(data: blackTheme, child: bar) : bar;
+    if (leading == null && automaticallyImplyLeading) {
+      // The back button Flutter draws on a page pushed over another is the
+      // page's way back, and its `Escape` (issue #325).
+      shown = EscapeGoesBack(
+        onEscape: () => ModalRoute.of(context)?.impliesAppBarDismissal ?? false
+            ? () => Navigator.maybePop(context)
+            : null,
+        child: shown,
+      );
+    }
+    return shown;
   }
 }

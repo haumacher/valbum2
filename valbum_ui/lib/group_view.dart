@@ -23,18 +23,27 @@ import 'album_model.dart';
 import 'album_view.dart';
 import 'client.dart';
 import 'image_view.dart';
+import 'key_guard.dart';
+import 'keyboard_scroll.dart';
 import 'l10n/app_localizations.dart';
 import 'oriented_thumbnail.dart';
 import 'resource.dart';
 import 'page_insets.dart';
 import 'selectable.dart';
 import 'page_app_bar.dart';
+import 'tile_keys.dart';
 
 /// The height a row of the group layout aims at, as in the album view.
 const double _maxRowHeight = 250;
 
 /// Lists all images of an [ImageGroup].
-class GroupView extends StatelessWidget {
+///
+/// The keyboard walks its tiles as it walks the album's (issue #325, see
+/// `tile_keys.dart`): the arrows move the highlight, `Enter` opens the
+/// highlighted photo in the viewer ([onShowDetail]), `Space` makes it the
+/// group's picture where that is offered ([onSetRepresentative]); `Escape`
+/// is the way back ([WayBackButton]), to the photo the page was opened from.
+class GroupView extends StatefulWidget {
   /// The transport to the album server.
   final VAlbumClient client;
 
@@ -74,14 +83,54 @@ class GroupView extends StatelessWidget {
   String get title => group.owner?.title ?? "";
 
   @override
+  State<GroupView> createState() => GroupViewState();
+}
+
+class GroupViewState extends State<GroupView> {
+  /// The tile the keyboard stands on (issue #325), see [TileHighlight].
+  final TileHighlight<AbstractImage> tileHighlight =
+      TileHighlight<AbstractImage>(idOf: AlbumContentState.tileIdOf);
+
+  @override
+  void dispose() {
+    tileHighlight.dispose();
+    super.dispose();
+  }
+
+  /// The keys of the tiles (issue #325): `Enter` opens the highlighted
+  /// photo, `Space` makes it the group's picture where that is offered.
+  KeyEventResult onKey(FocusNode node, KeyEvent event) {
+    var choose = widget.onSetRepresentative;
+    return tileKeyEvent(
+      tileHighlight,
+      node,
+      event,
+      TileKeyActions<AbstractImage>(
+        onEnter: (image) =>
+            showDetail(context, layouter.ToImage.toImage(image)),
+        onToggle: choose == null
+            ? null
+            : (image) {
+                var self = layouter.ToImage.toImage(image);
+                if (!identical(
+                    widget.group.images[widget.group.representative], self)) {
+                  choose(self);
+                }
+              },
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       // Black like the photographs under it (issue #310).
       appBar: PageAppBar.black(
-        title: Text(title),
+        title: Text(widget.title),
         leading: WayBackButton(
-          tooltip: upTooltip ?? AppLocalizations.of(context)!.backToAlbum,
-          onPressed: onUp,
+          tooltip:
+              widget.upTooltip ?? AppLocalizations.of(context)!.backToAlbum,
+          onPressed: widget.onUp,
         ),
       ),
       backgroundColor: Colors.black,
@@ -94,15 +143,31 @@ class GroupView extends StatelessWidget {
           var layout = layouter.AlbumLayout(
             constraints.maxWidth - padding.horizontal,
             _maxRowHeight,
-            group.images,
+            widget.group.images,
           );
+          var pageWidth = layout.getPageWidth();
           var builder = ContentWidgetBuilder(
             (image, width, height) => tile(context, image, width, height),
-            layout.getPageWidth(),
+            pageWidth,
           );
-          return SingleChildScrollView(
-            padding: padding,
-            child: Column(children: builder.buildRows(layout)),
+          // Where each tile lies, for the keyboard's highlight.
+          var spots = <TileSpot<AbstractImage>>[];
+          var top = 0.0;
+          for (var (index, row) in layout.getRows().indexed) {
+            if (index > 0) {
+              top += tileSpacing;
+            }
+            row.visit(TileSpotVisitor(pageWidth, spots),
+                (Offset(0, top), RowBox.page));
+            top += rowExtent(row, pageWidth);
+          }
+          tileHighlight.spots = spots;
+          return KeyboardScroll(
+            onKeyEvent: guardKeys(onKey),
+            child: SingleChildScrollView(
+              padding: padding,
+              child: Column(children: builder.buildRows(layout)),
+            ),
           );
         },
       ),
@@ -118,7 +183,13 @@ class GroupView extends StatelessWidget {
   ) {
     var self = layouter.ToImage.toImage(image);
     // A gesture surface of its own, see [SelectionExcluded].
-    return SelectionExcluded(child: _tileOf(context, self, width, height));
+    return SelectionExcluded(
+      child: HighlightedTile<AbstractImage>(
+        highlight: tileHighlight,
+        entry: image,
+        child: _tileOf(context, self, width, height),
+      ),
+    );
   }
 
   Widget _tileOf(
@@ -127,6 +198,8 @@ class GroupView extends StatelessWidget {
     double width,
     double height,
   ) {
+    var group = widget.group;
+    var onSetRepresentative = widget.onSetRepresentative;
     return GestureDetector(
       onTap: () => showDetail(context, self),
       child: Stack(
@@ -135,8 +208,8 @@ class GroupView extends StatelessWidget {
           // image is applied here, exactly as the album tile applies it,
           // see [orientedImageThumbnail] and issue #106.
           orientedImageThumbnail(
-            client,
-            "$baseUrl/${self.name}",
+            widget.client,
+            "${widget.baseUrl}/${self.name}",
             self,
             key: ValueKey("group-tile-${self.name}"),
             width: width,
@@ -157,7 +230,7 @@ class GroupView extends StatelessWidget {
                   color: Colors.white,
                   shadows: [Shadow(color: Colors.black, blurRadius: 4)],
                 ),
-                onPressed: () => onSetRepresentative!(self),
+                onPressed: () => onSetRepresentative(self),
               ),
             ),
           if (identical(group.images[group.representative], self))
@@ -180,7 +253,8 @@ class GroupView extends StatelessWidget {
   }
 
   /// Opens the given image of the group in the single image viewer.
-  void showDetail(BuildContext context, ImagePart image) => onShowDetail(image);
+  void showDetail(BuildContext context, ImagePart image) =>
+      widget.onShowDetail(image);
 }
 
 /// The single image viewer inside a group: previous/next stay in the group,
@@ -268,9 +342,7 @@ class GroupDetailView extends StatelessWidget {
         if (onSetRepresentative != null)
           imageOverlayButton(
             isRepresentative ? Icons.check_circle : Icons.check_circle_outline,
-            isRepresentative
-                ? l10n.groupPictureIsThis
-                : l10n.useAsGroupPicture,
+            isRepresentative ? l10n.groupPictureIsThis : l10n.useAsGroupPicture,
             onSetRepresentative,
             color: isRepresentative ? Colors.amberAccent : Colors.white,
           ),

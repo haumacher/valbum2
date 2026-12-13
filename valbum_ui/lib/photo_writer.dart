@@ -41,6 +41,7 @@ import 'album_model.dart' show AlbumInitializer;
 import 'album_view.dart'
     show
         AdjustRecordingTimeDialog,
+        confirmTrashing,
         ShiftToTime,
         TimeCorrection,
         UseNameDates,
@@ -269,10 +270,24 @@ class PhotoWriter {
   /// Rates the photo of [tile] by the button for [value] ([toggleRating]).
   /// One photo is asked nothing before it goes into the trash, except where
   /// other albums still show it, which the question says (#307).
-  Future<PhotoWrite> rate(PhotoTile tile, int value) async {
+  Future<PhotoWrite> rate(PhotoTile tile, int value) =>
+      setRating(tile, toggleRating(tile.image.rating, value));
+
+  /// Gives the photo of [tile] the [rating], toggling nothing — the keys of
+  /// the viewer (issue #325). Into the trash it asks where other albums
+  /// still show the photo (#307), and with [ask] — the `Delete` key — for
+  /// this one photo in any case. Nothing is written where the photo has the
+  /// rating already.
+  Future<PhotoWrite> setRating(
+    PhotoTile tile,
+    int rating, {
+    bool ask = false,
+  }) async {
     var image = tile.image;
-    var rating = toggleRating(image.rating, value);
-    if (rating == trashRating && !await _confirmTrashing(image)) {
+    if (image.rating == rating) {
+      return PhotoWrite.notSent;
+    }
+    if (rating == trashRating && !await _confirmTrashing(image, ask: ask)) {
       return PhotoWrite.notSent;
     }
     if (!context.mounted) {
@@ -293,18 +308,18 @@ class PhotoWriter {
 
   /// Puts the photo of [tile] into the trash: rated as trash, see [rate];
   /// nothing where it is there already.
-  Future<PhotoWrite> delete(PhotoTile tile) =>
-      tile.image.rating == trashRating
-          ? Future.value(PhotoWrite.notSent)
-          : rate(tile, trashRating);
+  Future<PhotoWrite> delete(PhotoTile tile) => tile.image.rating == trashRating
+      ? Future.value(PhotoWrite.notSent)
+      : rate(tile, trashRating);
 
   /// Asks before [image] goes into the trash where other albums still show
-  /// it (#307), the album's question; nothing otherwise.
-  Future<bool> _confirmTrashing(ImagePart image) async {
+  /// it (#307), the album's question; nothing otherwise — but with [ask],
+  /// the question of one photo ([confirmTrashing]).
+  Future<bool> _confirmTrashing(ImagePart image, {bool ask = false}) async {
     var path = sidecar;
     var target = sourceOf(image);
     if (isReference(image) || image.missing) {
-      return true;
+      return !ask || await confirmTrashing(context, 1, always: true);
     }
     var kept = path != null
         ? await keptOnDelete(context, client, path, [image.name])
@@ -316,9 +331,11 @@ class PhotoWriter {
     }
     var l10n = AppLocalizations.of(context)!;
     var question = keptQuestion(l10n, kept, 1);
-    return question == null ||
-        await confirmKeeping(context,
-            question: question, confirm: l10n.moveToTrash);
+    if (question == null) {
+      return !ask || await confirmTrashing(context, 1, always: true);
+    }
+    return confirmKeeping(context,
+        question: question, confirm: l10n.moveToTrash);
   }
 
   /// Sets who sees the photo of [tile], a group as a whole ([setPrivacyOf]).
@@ -535,9 +552,8 @@ class PhotoWriter {
       } else {
         (labels, loaded) = offered;
         var target = sourceOf(image);
-        var stored = loaded == null || target == null
-            ? null
-            : _storedIn(loaded, target);
+        var stored =
+            loaded == null || target == null ? null : _storedIn(loaded, target);
         if (stored != null) {
           carried = labelsOf(stored);
         }
