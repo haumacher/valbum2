@@ -8157,11 +8157,7 @@ public class ImageServlet extends HttpServlet {
 			stream.write(contents);
 		}
 
-		if (indexFile.exists()) {
-			indexFile.renameTo(new File(directory, "index.json." + indexFile.lastModified()));
-		}
-
-		tmpFile.renameTo(indexFile);
+		ResourceCache.replaceSidecar(tmpFile, indexFile);
 
 		// The record of what the folder holds, which a move or a delete changed, see issue #253.
 		AnalysisRecord.sidecarWritten(directory);

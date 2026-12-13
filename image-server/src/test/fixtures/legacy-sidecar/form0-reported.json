@@ -1,0 +1,20 @@
+{
+  "images": [
+    {
+      "name": "IMG_0001.JPG",
+      "lastModified": 1472394740000,
+      "dim": { "width": 4608, "height": 3456 },
+      "orientation": "NORMAL",
+      "dateTaken": 1471092925000,
+      "crop": null
+    },
+    {
+      "name": "IMG_0002.JPG",
+      "lastModified": 1472394742000,
+      "dim": { "width": 4608, "height": 3456 },
+      "orientation": "NORMAL",
+      "dateTaken": 1471093447000,
+      "crop": null
+    }
+  ]
+}
