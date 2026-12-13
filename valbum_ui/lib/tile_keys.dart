@@ -135,6 +135,39 @@ class TileHighlight<T> extends ChangeNotifier {
     }
   }
 
+  /// Puts the highlight on [entry], shown where it was shown before: the
+  /// way back from a page above the grid — the viewer paged on, a group —
+  /// lands on the tile of what was looked at last there. Answers whether a
+  /// shown highlight moved, which the grid then scrolls to
+  /// ([showCurrent]).
+  bool follow(T entry) {
+    var id = idOf(entry);
+    if (_current == id) {
+      return false;
+    }
+    _current = id;
+    if (_visible) {
+      notifyListeners();
+    }
+    return _visible;
+  }
+
+  /// Scrolls the grid as little as it takes to show the highlighted tile;
+  /// whether its tile is built to do so.
+  bool showCurrent() {
+    var tile = contextOf(current);
+    if (tile == null) {
+      return false;
+    }
+    for (var policy in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(tile, alignmentPolicy: policy);
+    }
+    return true;
+  }
+
   /// Takes the highlight away.
   void reset() {
     if (_current == null) {

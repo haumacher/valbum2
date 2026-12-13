@@ -507,6 +507,27 @@ class AlbumContentState extends State<AlbumContent>
   @override
   VAlbumState get revealView => widget.albumState;
 
+  /// The keyboard's highlight follows what the page above showed last: the
+  /// photo the viewer was paged to, the group left upwards — its tile, the
+  /// tile of the group or burst it is a member of. Scrolled to where the
+  /// highlight is shown.
+  @override
+  void returnedFrom(List<String> names) {
+    var wanted = revealNames(names).toSet();
+    for (var spot in tileHighlight.spots) {
+      var entry = spot.entry;
+      if (!imagesOfPart(entry).any((image) => wanted.contains(image.name)) &&
+          !wanted.contains(tileIdOf(entry))) {
+        continue;
+      }
+      if (tileHighlight.follow(entry) && !tileHighlight.showCurrent()) {
+        // Its row is not built: far from where the album stands.
+        revealPhoto(names);
+      }
+      return;
+    }
+  }
+
   @override
   void didUpdateWidget(AlbumContent oldWidget) {
     super.didUpdateWidget(oldWidget);

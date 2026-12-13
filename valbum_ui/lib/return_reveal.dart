@@ -57,6 +57,17 @@ mixin ReturnReveal<T extends StatefulWidget> on State<T> {
   /// recorded while the page has never been on top.
   List<String>? _shownAbove;
 
+  /// The names of the photo the page above showed last (the shown one
+  /// first), while this page is beneath; handed to [returnedFrom] on the way
+  /// back.
+  List<String>? _lastAbove;
+
+  /// The page is on top again, coming back from a page that showed the photo
+  /// named [names] last — the viewer paged on, the page of a group: where
+  /// the keyboard stands in the grid follows it. Unlike the scrolling of an
+  /// album never shown before, this happens on every way back.
+  void returnedFrom(List<String> names) {}
+
   /// The blocks of rows of the last layout, see [rowBlock].
   final List<_RowBlock> _blocks = [];
 
@@ -70,6 +81,19 @@ mixin ReturnReveal<T extends StatefulWidget> on State<T> {
     var navigator = VAlbumNavigator.of(context);
     var route = navigator.route;
     var news = _newsAbove(route, navigator.delegate);
+    var current = ModalRoute.isCurrentOf(context) ?? true;
+    if (!current) {
+      _lastAbove = news ?? _photoAbove(route) ?? _lastAbove;
+    } else if (_lastAbove != null) {
+      var names = _lastAbove!;
+      _lastAbove = null;
+      // After the frame that lays the page out as the one on top.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          returnedFrom(names);
+        }
+      });
+    }
     if (_shown) {
       if (news == null || (ModalRoute.isCurrentOf(context) ?? true)) {
         return;

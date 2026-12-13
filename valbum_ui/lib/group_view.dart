@@ -21,6 +21,7 @@ import 'package:valbum_ui/album_layout.dart' as layouter;
 import 'album_edit.dart';
 import 'album_model.dart';
 import 'album_view.dart';
+import 'app.dart';
 import 'client.dart';
 import 'image_view.dart';
 import 'key_guard.dart';
@@ -28,6 +29,7 @@ import 'keyboard_scroll.dart';
 import 'l10n/app_localizations.dart';
 import 'oriented_thumbnail.dart';
 import 'resource.dart';
+import 'routes.dart';
 import 'page_insets.dart';
 import 'selectable.dart';
 import 'page_app_bar.dart';
@@ -90,6 +92,42 @@ class GroupViewState extends State<GroupView> {
   /// The tile the keyboard stands on (issue #325), see [TileHighlight].
   final TileHighlight<AbstractImage> tileHighlight =
       TileHighlight<AbstractImage>(idOf: AlbumContentState.tileIdOf);
+
+  /// The member the viewer above this page showed last, while the page is
+  /// beneath it.
+  String? _memberAbove;
+
+  /// The highlight follows the member the viewer above was paged to: the
+  /// way back lands on its tile, as it does in the album.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    var route = VAlbumNavigator.maybeOf(context)?.route;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) {
+      if (route is MemberRoute) {
+        _memberAbove = route.member;
+      }
+      return;
+    }
+    var member = _memberAbove;
+    _memberAbove = null;
+    if (member == null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      for (var spot in tileHighlight.spots) {
+        if (layouter.ToImage.toImage(spot.entry).name == member) {
+          if (tileHighlight.follow(spot.entry)) {
+            tileHighlight.showCurrent();
+          }
+          return;
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
