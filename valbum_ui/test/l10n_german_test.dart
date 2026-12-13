@@ -552,11 +552,12 @@ void sliceTwo() {
       );
 
       expect(find.text(de.personsTitle), findsOneWidget);
-      expect(find.text(de.personsUnknownGroup), findsOneWidget);
+      // An unknown group is headed by "Person benennen…" (issue #340).
+      expect(find.text(de.personsNameEntry), findsOneWidget);
       expect(find.text(de.personsNotAFaceGroup), findsOneWidget);
+      expect(find.text("Ignoriert"), findsOneWidget);
       expect(find.text(de.personsNewGroup), findsOneWidget);
       expect(find.text(de.personsPendingNotice), findsOneWidget);
-      expect(find.text(de.personsFaceCount(2)), findsOneWidget);
       // The way back out of a decision, issue #138.
       expect(find.text(de.personsForgetTarget), findsOneWidget);
 
@@ -580,10 +581,15 @@ void sliceTwo() {
         await tester.pumpAndSettle();
       });
 
-      expect(find.text(de.personsNameEntry), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("persons-name")),
+          matching: find.text(de.personsNameEntry),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(de.personsDeferEntry), findsOneWidget);
-      // "Kein Gesicht" (issue #144) is also the heading of the group behind
-      // the menu, so this one is asked for by its key.
+      // "Ignorieren" (issues #144, #340), asked for by its key.
       expect(
         find.descendant(
           of: find.byKey(const Key("persons-not-a-face")),
@@ -1229,7 +1235,8 @@ void sliceTwo() {
     var en = l10nOf(const Locale("en"));
     expect(de.viewerEditPersons, "Personen bearbeiten");
     expect(de.viewerMarkFace, isNot(en.viewerMarkFace));
-    expect(de.viewerFaceDecision, isNot(en.viewerFaceDecision));
+    expect(de.personsNotAFaceEntry, "Ignorieren");
+    expect(de.personsNotAFaceGroup, "Ignoriert");
     expect(de.viewerEditPersonsDone, isNot(en.viewerEditPersonsDone));
     // Moving and resizing a face box, issue #157.
     expect(de.viewerAdjustFaceHint, isNot(en.viewerAdjustFaceHint));

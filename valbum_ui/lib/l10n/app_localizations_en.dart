@@ -2274,29 +2274,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personsEmptyNotice => 'No face was found in this album.';
 
   @override
-  String get personsUnknownGroup => 'Who is this?';
-
-  @override
-  String personsUnknownGroupNumbered(int number) {
-    return 'Who is this? (group $number)';
-  }
-
-  @override
-  String get personsNotAFaceGroup => 'Not a face';
+  String get personsNotAFaceGroup => 'Ignored';
 
   @override
   String get personsNewGroup => 'New group';
-
-  @override
-  String personsFaceCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count faces',
-      one: '1 face',
-    );
-    return '$_temp0';
-  }
 
   @override
   String personsSelectedCount(int count) {
@@ -2308,14 +2289,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String personsSuggestedHeading(String name) {
-    return 'Is this $name?';
-  }
-
-  @override
-  String get personsConfirmSuggestion => 'Confirm';
 
   @override
   String get personsChooseTitle => 'Name these faces';
@@ -2379,10 +2352,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personsDeferEntry => 'Defer (new group)';
 
   @override
-  String get personsNotAFaceEntry => 'Not a face';
-
-  @override
-  String get personsSomeoneElse => 'Someone else…';
+  String get personsNotAFaceEntry => 'Ignore';
 
   @override
   String get personsForgetEntry => 'Forget the decision';
@@ -2431,9 +2401,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get viewerAdjustFaceHint =>
       'Drag the box to move it, or a corner to resize it.';
-
-  @override
-  String get viewerFaceDecision => 'This face';
 
   @override
   String get viewerMarkFaceTooSmall =>

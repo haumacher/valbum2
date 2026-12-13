@@ -835,20 +835,40 @@ class PersonsContentState extends State<PersonsContent>
     ];
   }
 
-  /// What the heading of the given group reads.
-  String headingOf(FaceGroup group, int unknownNumber, int unknownCount) {
+  /// What the heading of the given group reads, `null` for a group of faces
+  /// nobody has decided about: its header is its guesses (issue #340).
+  String? headingOf(FaceGroup group) {
     if (group.key == notAFaceGroup) {
       return _l10n.personsNotAFaceGroup;
     }
     if (group.named) {
       return labelOf(group.person);
     }
-    if (group.suggested) {
-      return _l10n.personsSuggestedHeading(labelOf(group.person));
+    return null;
+  }
+
+  /// Whether the given group is one of faces nobody has decided about: a
+  /// suggestion, a cluster, a group made here.
+  static bool isUndecidedGroup(FaceGroup group) =>
+      !group.named && group.key != notAFaceGroup;
+
+  /// Who the faces of the given group are guessed to be, at most two, best
+  /// first (issue #340), see [groupGuesses]: a suggested group's own person
+  /// first.
+  List<String> guessesOfGroup(FaceGroup group) => groupGuesses(
+        [for (var face in group.faces) face.face],
+        first: group.suggested ? group.person : "",
+      );
+
+  /// Who the given face is guessed to be while it stands undecided on the
+  /// screen, see [guessesOf]; none once it stands under a person or among
+  /// the ignored ones.
+  List<String> guessesOfFace(AlbumFace face) {
+    var shown = groupShown(face);
+    if (shown.startsWith(personGroupPrefix) || shown == notAFaceGroup) {
+      return const [];
     }
-    return unknownCount > 1
-        ? _l10n.personsUnknownGroupNumbered(unknownNumber)
-        : _l10n.personsUnknownGroup;
+    return guessesOf(face.face);
   }
 
   /// What the person of the given id is called, the id itself where the
@@ -1183,9 +1203,10 @@ class PersonsContentState extends State<PersonsContent>
 
   /// Names the faces of the given group, asking who they are.
   ///
-  /// Also what "Someone else…" does on a suggestion (issue #139): the guess
-  /// is simply not confirmed and the chosen person is, which is one
-  /// `CONFIRMED` and nothing else, see [delta].
+  /// Also what "Name person…" does on a suggestion (issue #139, #340): the
+  /// guess is simply not confirmed and the chosen person is, which is one
+  /// `CONFIRMED` and nothing else, see [delta]. On a person's own group it
+  /// says that the faces of this album shown there are somebody else.
   Future<void> nameGroup(FaceGroup group) => nameFaces(group.faces);
 
   /// Names the selected faces, asking who they are (issue #139).
@@ -1218,16 +1239,17 @@ class PersonsContentState extends State<PersonsContent>
     _syncRegister();
   }
 
-  /// Confirms what the server only suggested, see issue #127.
-  void confirmSuggestion(FaceGroup group) {
+  /// Names all faces of the given group the given person: what a guess does
+  /// on a tap (issues #127, #340).
+  void confirmGroup(FaceGroup group, String person) =>
+      confirmFaces(group.faces, person);
+
+  /// Names the given faces the given person, clearing the selection.
+  void confirmFaces(Iterable<AlbumFace> faces, String person) {
     if (!mayEdit) {
       return;
     }
-    setState(() {
-      for (var face in group.faces) {
-        placement[face.key] = "$personGroupPrefix${group.person}";
-      }
-    });
+    putInto(faces, "$personGroupPrefix$person");
   }
 
   /// Adds a person to the register of the space, `null` where it was refused.
@@ -1594,16 +1616,15 @@ class PersonsContentState extends State<PersonsContent>
 
   Widget _buildScreen(BuildContext context) {
     var shown = groups;
-    _labels = disambiguate([
-      for (var group in shown)
+    _labels = disambiguate({
+      for (var group in shown) ...[
         if (group.named || group.suggested)
           if (people[group.person] != null) people[group.person]!,
-    ]);
-    var unknownCount = shown
-            .where((group) => group.key.startsWith(clusterGroupPrefix))
-            .length +
-        shown.where((group) => group.key.startsWith(newGroupPrefix)).length;
-    var unknown = 0;
+        if (isUndecidedGroup(group))
+          for (var id in guessesOfGroup(group))
+            if (people[id] != null) people[id]!,
+      ],
+    });
 
     return Focus(
       autofocus: true,
@@ -1702,15 +1723,7 @@ class PersonsContentState extends State<PersonsContent>
                           const EdgeInsets.only(bottom: 32),
                         ),
                         children: [
-                          for (var group in shown)
-                            _group(
-                              group,
-                              group.key.startsWith(clusterGroupPrefix) ||
-                                      group.key.startsWith(newGroupPrefix)
-                                  ? ++unknown
-                                  : 0,
-                              unknownCount,
-                            ),
+                          for (var group in shown) _group(group),
                           if (mayEdit) _dropTargets(),
                         ],
                       ),
@@ -1777,6 +1790,14 @@ class PersonsContentState extends State<PersonsContent>
         Offset.zero & overlay.size,
       ),
       items: [
+        // Who this face is guessed to be (issue #340), each naming what the
+        // menu acts on.
+        for (var (n, id) in guessesOfFace(face).indexed)
+          PopupMenuItem<void Function()>(
+            key: Key("persons-context-candidate-$n"),
+            value: () => confirmFaces(selected, id),
+            child: Text(guessLabel(labelOf(id))),
+          ),
         PopupMenuItem<void Function()>(
           key: const Key("persons-context-show"),
           value: () => showPhoto(face),
@@ -1810,12 +1831,12 @@ class PersonsContentState extends State<PersonsContent>
       );
 
   /// One group: its heading and the faces standing under it.
-  Widget _group(FaceGroup group, int unknownNumber, int unknownCount) {
+  Widget _group(FaceGroup group) {
     var folded = group.key == notAFaceGroup && !_notAFaceOpen;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(group, unknownNumber, unknownCount, folded),
+        _heading(group, folded),
         if (!folded)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -1832,24 +1853,24 @@ class PersonsContentState extends State<PersonsContent>
   }
 
   /// The heading of a group, which is also what faces are dropped onto.
-  Widget _heading(
-    FaceGroup group,
-    int unknownNumber,
-    int unknownCount,
-    bool folded,
-  ) {
-    var text = headingOf(group, unknownNumber, unknownCount);
+  Widget _heading(FaceGroup group, bool folded) {
+    var text = headingOf(group);
     var member = group.named ? memberOf(group.person) : "";
     var row = Row(
       children: [
         if (group.key == notAFaceGroup)
           Icon(folded ? Icons.chevron_right : Icons.expand_more),
         Expanded(
-          child: Text(
-            text,
-            key: Key("persons-heading-${group.key}"),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          child: text != null
+              ? Text(
+                  text,
+                  key: Key("persons-heading-${group.key}"),
+                  style: Theme.of(context).textTheme.titleMedium,
+                )
+              // A group nobody has decided about is headed by what can be
+              // said about it (issue #340): its guesses, each naming the
+              // whole group on a tap, and the whole register.
+              : _undecidedHeader(group),
         ),
         // Who of the space this person is (issue #128), said where the person
         // is named: a badge and not a line, because it belongs to the name.
@@ -1861,33 +1882,6 @@ class PersonsContentState extends State<PersonsContent>
               avatar: const Icon(Icons.account_circle, size: 18),
               label: Text(_l10n.personsMemberBadge(member)),
               visualDensity: VisualDensity.compact,
-            ),
-          ),
-        Text(
-          _l10n.personsFaceCount(group.faces.length),
-          key: Key("persons-count-${group.key}"),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (mayEdit && group.suggested)
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: TextButton(
-              key: Key("persons-confirm-${group.person}"),
-              onPressed: () => confirmSuggestion(group),
-              child: Text(_l10n.personsConfirmSuggestion),
-            ),
-          ),
-        // The other answer to "is this Anna?" (issue #139): it is somebody
-        // else, and saying who is one step instead of a drag per face. The
-        // wrong guess is simply not confirmed — nothing rejects it, because
-        // naming the right person is the whole statement.
-        if (mayEdit && group.suggested)
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: TextButton(
-              key: Key("persons-someone-else-${group.person}"),
-              onPressed: () => nameGroup(group),
-              child: Text(_l10n.personsSomeoneElse),
             ),
           ),
         if (mayEdit && group.named)
@@ -1927,6 +1921,22 @@ class PersonsContentState extends State<PersonsContent>
                   value: () => unlinkPerson(group),
                   child: Text(_l10n.personsUnlinkEntry),
                 ),
+              // The decision about the faces of this album shown here
+              // (issue #340): they are somebody else, or nobody to name.
+              // The person as a whole is the merge above.
+              if (group.faces.isNotEmpty) ...[
+                const PopupMenuDivider(),
+                PopupMenuItem<void Function()>(
+                  key: const Key("persons-group-name"),
+                  value: () => nameGroup(group),
+                  child: Text(_l10n.personsNameEntry),
+                ),
+                PopupMenuItem<void Function()>(
+                  key: const Key("persons-group-ignore"),
+                  value: () => markAsNoFace(group.faces),
+                  child: Text(_l10n.personsNotAFaceEntry),
+                ),
+              ],
             ],
           ),
       ],
@@ -1959,6 +1969,41 @@ class PersonsContentState extends State<PersonsContent>
             : Theme.of(context).colorScheme.primaryContainer,
         child: heading,
       ),
+    );
+  }
+
+  /// The header of a group of faces nobody has decided about (issue #340):
+  /// up to two guesses "Anna?", then "Name person…" — the same for a
+  /// suggested group and for a cluster of unknown faces. Where nobody can
+  /// edit, the guesses are said and nothing is offered.
+  Widget _undecidedHeader(FaceGroup group) {
+    var guesses = guessesOfGroup(group);
+    var keys = [
+      "persons-confirm-${group.key}",
+      "persons-confirm-second-${group.key}",
+    ];
+    return Wrap(
+      key: Key("persons-guesses-${group.key}"),
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var n = 0; n < guesses.length; n++)
+          TextButton.icon(
+            key: Key(keys[n]),
+            onPressed: mayEdit ? () => confirmGroup(group, guesses[n]) : null,
+            icon: people[guesses[n]] == null
+                ? const Icon(Icons.person_outline)
+                : PersonAvatar(
+                    client: client, person: people[guesses[n]]!, size: 24),
+            label: Text(guessLabel(labelOf(guesses[n]))),
+          ),
+        if (mayEdit)
+          TextButton(
+            key: Key("persons-name-${group.key}"),
+            onPressed: () => nameGroup(group),
+            child: Text(_l10n.personsNameEntry),
+          ),
+      ],
     );
   }
 
@@ -2236,6 +2281,50 @@ class PersonsContentState extends State<PersonsContent>
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The face a person is shown by, where the register has one (issue #340).
+///
+/// [Person.cover] names a photograph of the space and a face of it; its crop
+/// is drawn round. Where the register names none, or the crop cannot be had,
+/// a plain person icon stands in, so that the rows it leads stay aligned.
+class PersonAvatar extends StatelessWidget {
+  /// The transport the crop is fetched over.
+  final VAlbumClient client;
+
+  /// The person shown.
+  final Person person;
+
+  /// The diameter of the picture.
+  final double size;
+
+  const PersonAvatar({
+    super.key,
+    required this.client,
+    required this.person,
+    this.size = 32,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    var cover = person.cover;
+    var placeholder = Icon(Icons.person_outline, size: size * 0.75);
+    if (cover == null || cover.path.isEmpty) {
+      return SizedBox(width: size, height: size, child: placeholder);
+    }
+    var url = client.baseUrl(cover.path.split("/"));
+    return ClipOval(
+      key: Key("person-avatar-${person.id}"),
+      child: Image(
+        image: FaceImage(client, url, cover.face),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) =>
+            SizedBox(width: size, height: size, child: placeholder),
       ),
     );
   }

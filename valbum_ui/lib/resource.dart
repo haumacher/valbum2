@@ -2497,6 +2497,29 @@ class FaceInfo extends _JsonObject {
 	///  </p>
 	FaceState state;
 
+	///  The named persons this face looks most like, best first, at most two (issue #340).
+	/// 
+	///  <p>
+	///  Guesses, not decisions: the persons of the space with the highest similarity to this face,
+	///  whatever that similarity and however close the two are to each other, so that the application
+	///  can offer them to be confirmed with one tap. Where there is a suggestion, see {@link #person},
+	///  it is the first candidate; the suggestion itself keeps its own, stricter rule (issue #127). A
+	///  person this face was {@link FaceState#REJECTED rejected} for is never among them.
+	///  </p>
+	/// 
+	///  <p>
+	///  Empty for a {@link FaceState#CONFIRMED confirmed} face, and where the space has no named person
+	///  to compare with. Always the <em>surviving</em> person of a merge, see {@link #person}, and no
+	///  person twice. Derived on every read like the suggestion and never stored, see
+	///  {@link ImagePart#faces}.
+	///  </p>
+	/// 
+	///  <p>
+	///  A list of messages, not a list of plain strings: the Dart backend of the model generator
+	///  mis-types a <code>repeated string</code> field, see {@link UploadCheck#hashes}.
+	///  </p>
+	List<FaceCandidate> candidates;
+
 	/// Creates a FaceInfo.
 	FaceInfo({
 			this.index = 0, 
@@ -2508,6 +2531,7 @@ class FaceInfo extends _JsonObject {
 			this.person = "", 
 			this.confirmed = false, 
 			this.state = FaceState.undecided, 
+			this.candidates = const [], 
 	});
 
 	/// Parses a FaceInfo from a string source.
@@ -2564,6 +2588,19 @@ class FaceInfo extends _JsonObject {
 				state = readFaceState(json);
 				break;
 			}
+			case "candidates": {
+				json.expectArray();
+				candidates = [];
+				while (json.hasNext()) {
+					if (!json.tryNull()) {
+						var value = FaceCandidate.read(json);
+						if (value != null) {
+							candidates.add(value);
+						}
+					}
+				}
+				break;
+			}
 			default: super._readProperty(key, json);
 		}
 	}
@@ -2598,6 +2635,59 @@ class FaceInfo extends _JsonObject {
 
 		json.addKey("state");
 		writeFaceState(json, state);
+
+		json.addKey("candidates");
+		json.startArray();
+		for (var _element in candidates) {
+			_element.writeContent(json);
+		}
+		json.endArray();
+	}
+
+}
+
+///  One guess who a face is, see {@link FaceInfo#candidates}.
+class FaceCandidate extends _JsonObject {
+	///  The person, <code>id</code> of a {@link Person} of the space.
+	String person;
+
+	/// Creates a FaceCandidate.
+	FaceCandidate({
+			this.person = "", 
+	});
+
+	/// Parses a FaceCandidate from a string source.
+	static FaceCandidate? fromString(String source) {
+		return read(JsonReader.fromString(source));
+	}
+
+	/// Reads a FaceCandidate instance from the given reader.
+	static FaceCandidate read(JsonReader json) {
+		FaceCandidate result = FaceCandidate();
+		result._readContent(json);
+		return result;
+	}
+
+	@override
+	String _jsonType() => "FaceCandidate";
+
+	@override
+	void _readProperty(String key, JsonReader json) {
+		switch (key) {
+			case "person": {
+				person = json.expectString();
+				break;
+			}
+			default: super._readProperty(key, json);
+		}
+	}
+
+	@override
+	void _writeProperties(JsonSink json) {
+		super._writeProperties(json);
+
+		json.addKey("person");
+		json.addString(person);
 	}
 
 }

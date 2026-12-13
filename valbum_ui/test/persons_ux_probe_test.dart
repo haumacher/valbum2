@@ -87,6 +87,8 @@ void main() {
         {"q.jpg#0", "q.jpg#1", "r.jpg#0", "r.jpg#1"});
 
     // Unfold and extend the range to N: the anchor is still C.
+    await tester.ensureVisible(header(notAFaceGroup));
+    await tester.pumpAndSettle();
     await withFakeImageHttp(() async {
       await tester.tap(header(notAFaceGroup));
       await tester.pumpAndSettle();

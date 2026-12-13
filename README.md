@@ -397,6 +397,8 @@ found is deleted.
 - The server looks at each photo once, in the background, and groups the faces per album.
 - *Persons in this album* in the album menu names the groups; *Edit persons* in the viewer names a
   single face or marks one the server missed. A named person is then suggested on other photos.
+- A face nobody has named offers the two people it looks most like, as "Anna?": one tap names it.
+  *Ignore* leaves a face out, whether it is no face or one you do not want to name.
 - Faces are shown to signed-in members only, never through a share link or to the public.
 - What describes a face for recognition never leaves the server.
 

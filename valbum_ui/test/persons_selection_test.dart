@@ -438,7 +438,12 @@ void main() {
         // What was out of reach before: the foot of the page, scrolled into
         // view under the carried face, without the drag ever being let go.
         var target = find.byKey(const Key("persons-new-group"));
-        for (var i = 0; i < 200 && target.evaluate().isEmpty; i++) {
+        // Until it is on the page, not only built in the list's cache.
+        for (var i = 0;
+            i < 200 &&
+                (target.evaluate().isEmpty ||
+                    tester.getRect(target).bottom > view.bottom);
+            i++) {
           await hold(tester, frames: 5);
         }
         expect(scrollPosition(tester).pixels, greaterThan(0));

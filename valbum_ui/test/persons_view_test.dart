@@ -344,30 +344,22 @@ void main() {
       );
 
       expect(find.text("Anna"), findsOneWidget);
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key("persons-count-person:p-anna")))
-            .data,
-        testL10n.personsFaceCount(1),
-      );
 
-      expect(find.text(testL10n.personsUnknownGroup), findsOneWidget);
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key("persons-count-cluster:c1")))
-            .data,
-        testL10n.personsFaceCount(2),
-      );
+      // The unknown cluster is headed by what can be done about it, and by no
+      // question (issue #340): nobody guessed, so "Name person…" alone.
+      expect(find.byKey(const Key("persons-name-cluster:c1")), findsOneWidget);
+      expect(find.byKey(const Key("persons-heading-cluster:c1")), findsNothing);
+      expect(find.byKey(const Key("persons-confirm-cluster:c1")), findsNothing);
 
-      // "Not a face" is there, says how many, and shows none of them until
-      // it is opened.
+      // "Ignored" is there and shows none of them until it is opened.
       expect(find.text(testL10n.personsNotAFaceGroup), findsOneWidget);
+      expect(find.text("Ignored"), findsOneWidget);
+      // No header says how many faces it holds (issue #340).
       expect(
-        tester
-            .widget<Text>(find.byKey(const Key("persons-count-notAFace")))
-            .data,
-        testL10n.personsFaceCount(1),
-      );
+          find.byKey(const Key("persons-count-person:p-anna")), findsNothing);
+      expect(find.byKey(const Key("persons-count-cluster:c1")), findsNothing);
+      expect(find.byKey(const Key("persons-count-notAFace")), findsNothing);
+      expect(find.textContaining("face"), findsNothing);
       expect(faceTile("c.jpg#0"), findsNothing);
 
       await tester.tap(header(notAFaceGroup));
@@ -701,10 +693,16 @@ void main() {
       );
 
       expect(
-          find.text(testL10n.personsSuggestedHeading("Anna")), findsOneWidget);
+        find.descendant(
+          of: find.byKey(const Key("persons-confirm-suggest:p-anna")),
+          matching: find.text("Anna?"),
+        ),
+        findsOneWidget,
+      );
 
       await withFakeImageHttp(() async {
-        await tester.tap(find.byKey(const Key("persons-confirm-p-anna")));
+        await tester
+            .tap(find.byKey(const Key("persons-confirm-suggest:p-anna")));
         await tester.pumpAndSettle();
       });
       await saveEditor(tester);
@@ -809,7 +807,9 @@ void main() {
     );
 
     expect(find.text("Anna"), findsOneWidget);
-    expect(find.text(testL10n.personsUnknownGroup), findsOneWidget);
+    // Nothing to offer to a reader: the unknown cluster has no button.
+    expect(find.byKey(const Key("persons-guesses-cluster:c1")), findsOneWidget);
+    expect(find.byKey(const Key("persons-name-cluster:c1")), findsNothing);
     expect(
       find.byKey(const Key("persons-read-only")),
       findsOneWidget,
@@ -942,12 +942,6 @@ void main() {
       // stands there empty, so that it could be put back.
       expect(faceTile("b.jpg#0"), findsOneWidget);
       expect(header("person:p-anna"), findsOneWidget);
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key("persons-count-person:p-anna")))
-            .data,
-        testL10n.personsFaceCount(0),
-      );
 
       await saveEditor(tester);
 

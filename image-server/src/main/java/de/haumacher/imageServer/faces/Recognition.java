@@ -886,29 +886,9 @@ public class Recognition {
 		 * </p>
 		 */
 		public String personOf(float[] embedding) {
-			if (_embeddings.length == 0 || embedding == null || embedding.length == 0) {
+			double[] best = maxima(embedding);
+			if (best == null) {
 				return "";
-			}
-			float[] query = normalised(embedding);
-			if (query.length == 0) {
-				return "";
-			}
-			double[] best = new double[_ids.length];
-			Arrays.fill(best, Double.NEGATIVE_INFINITY);
-			for (int n = 0; n < _embeddings.length; n++) {
-				float[] prototype = _embeddings[n];
-				if (prototype.length != query.length) {
-					// Another model's numbers; nothing here compares them.
-					continue;
-				}
-				double dot = 0;
-				for (int d = 0; d < prototype.length; d++) {
-					dot += ((double) prototype[d]) * query[d];
-				}
-				int person = _person[n];
-				if (dot > best[person]) {
-					best[person] = dot;
-				}
 			}
 			int winner = -1;
 			double first = Double.NEGATIVE_INFINITY;
@@ -930,6 +910,90 @@ public class Recognition {
 				return "";
 			}
 			return _ids[winner];
+		}
+
+		/**
+		 * The persons the given face looks most like, best first, at most <code>count</code> of them
+		 * (issue #340).
+		 *
+		 * <p>
+		 * Guesses, not a suggestion: neither {@link #threshold()} nor {@link #margin()} applies, so
+		 * the persons are answered however little alike they are and however close to each other.
+		 * Where {@link #personOf(float[])} answers somebody, that person is the first of these,
+		 * because both are read off the same per-person maxima. A person in <code>rejected</code>
+		 * (the surviving ids, as {@link #personOf(float[])} answers them) is never answered; a person
+		 * none of whose prototypes could be compared (another model's numbers) neither.
+		 * </p>
+		 *
+		 * @param rejected
+		 *        The persons this face was rejected for, never <code>null</code>.
+		 * @return The person ids, distinct; empty where nobody can be compared.
+		 */
+		public List<String> candidatesOf(float[] embedding, Set<String> rejected, int count) {
+			if (count <= 0) {
+				return Collections.emptyList();
+			}
+			double[] best = maxima(embedding);
+			if (best == null) {
+				return Collections.emptyList();
+			}
+			List<String> result = new ArrayList<>(count);
+			boolean[] taken = new boolean[best.length];
+			while (result.size() < count) {
+				int winner = -1;
+				for (int n = 0; n < best.length; n++) {
+					if (taken[n] || best[n] == Double.NEGATIVE_INFINITY || rejected.contains(_ids[n])) {
+						continue;
+					}
+					if (winner < 0 || best[n] > best[winner]) {
+						winner = n;
+					}
+				}
+				if (winner < 0) {
+					break;
+				}
+				taken[winner] = true;
+				result.add(_ids[winner]);
+			}
+			return result;
+		}
+
+		/**
+		 * The highest similarity of the given face to each person, by the person's position in
+		 * {@link #_ids}; <code>null</code> where there is nothing to compare.
+		 *
+		 * <p>
+		 * One dot product per prototype — the prototypes and the query are normalised, so the dot
+		 * product <em>is</em> the cosine similarity — and one number kept per person. A person none of
+		 * whose prototypes is of the query's length stays at negative infinity.
+		 * </p>
+		 */
+		private double[] maxima(float[] embedding) {
+			if (_embeddings.length == 0 || embedding == null || embedding.length == 0) {
+				return null;
+			}
+			float[] query = normalised(embedding);
+			if (query.length == 0) {
+				return null;
+			}
+			double[] best = new double[_ids.length];
+			Arrays.fill(best, Double.NEGATIVE_INFINITY);
+			for (int n = 0; n < _embeddings.length; n++) {
+				float[] prototype = _embeddings[n];
+				if (prototype.length != query.length) {
+					// Another model's numbers; nothing here compares them.
+					continue;
+				}
+				double dot = 0;
+				for (int d = 0; d < prototype.length; d++) {
+					dot += ((double) prototype[d]) * query[d];
+				}
+				int person = _person[n];
+				if (dot > best[person]) {
+					best[person] = dot;
+				}
+			}
+			return best;
 		}
 	}
 
