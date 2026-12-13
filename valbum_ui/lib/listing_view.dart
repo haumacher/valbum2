@@ -50,6 +50,10 @@ import 'page_app_bar.dart';
 /// the actual tile size before use, see [thumbnailTransform].
 const double cssPreviewSize = 300.0;
 
+/// The room the floating "new album" button takes above the lower edge: its
+/// size and its margin, kept free below the last row of tiles.
+const double _floatingButtonRoom = 56 + 2 * kFloatingActionButtonMargin;
+
 /// The transform cropping an index picture into a square tile of [tileSize].
 ///
 /// This reproduces the CSS the GWT client emitted on the preview image:
@@ -360,6 +364,19 @@ class ListingView extends StatelessWidget {
           ]),
         ],
       ),
+      // A new album in this folder, one tap away as the upload is in an
+      // album (the author's wish); offered as the menu's entry is, to whoever
+      // may change the folder (issue #49).
+      floatingActionButton: mayChange
+          ? Builder(
+              builder: (context) => FloatingActionButton(
+                key: const Key("create-album-button"),
+                onPressed: () => createAlbum(context),
+                tooltip: l10n.createAlbum,
+                child: const Icon(Icons.add),
+              ),
+            )
+          : null,
       body: Column(
         children: [
           // Says plainly when the tiles below are the copy from the cache.
@@ -411,7 +428,10 @@ class ListingView extends StatelessWidget {
                         padding: EdgeInsets.only(
                           left: insets.left,
                           right: insets.right,
-                          bottom: insets.bottom,
+                          // … and its last tile clear of the floating
+                          // button.
+                          bottom: insets.bottom +
+                              (mayChange ? _floatingButtonRoom : 0),
                         ),
                         child: buildFolderList(
                           context,
