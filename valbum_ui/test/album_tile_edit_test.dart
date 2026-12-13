@@ -188,10 +188,10 @@ void main() {
         await tapTool(tester, "landscape.jpg", Icons.notes);
         expect(find.text("Image properties"), findsOneWidget);
         await tester.enterText(
-          find.byType(TextField),
+          find.byType(TextField).first,
           "Ein Baum\nim Schlosspark",
         );
-        await tester.tap(find.text(testL10n.apply));
+        await tester.tap(find.text(testL10n.save));
         await tester.pumpAndSettle();
 
         expect(
@@ -320,8 +320,8 @@ void main() {
         await tapTool(tester, "landscape.jpg", Icons.star);
 
         await tapTool(tester, "landscape.jpg", Icons.notes);
-        await tester.enterText(find.byType(TextField), "Ein Baum");
-        await tester.tap(find.text(testL10n.apply));
+        await tester.enterText(find.byType(TextField).first, "Ein Baum");
+        await tester.tap(find.text(testL10n.save));
         await tester.pumpAndSettle();
 
         await tapTool(tester, "landscape.jpg", Icons.title);

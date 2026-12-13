@@ -312,9 +312,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key("image-place-caption-choice")),
             findsOneWidget);
-        await tester.enterText(find.byType(TextField), "The palace");
+        await tester.enterText(find.byType(TextField).first, "The palace");
         await choosePlaceCaption(tester, testL10n.placeCaptionHidden);
-        await tester.tap(find.text(testL10n.apply));
+        await tester.tap(find.text(testL10n.save));
         await tester.pumpAndSettle();
       });
 
@@ -337,7 +337,7 @@ void main() {
         await tester.longPress(find.byType(Image).first);
         await tester.pumpAndSettle();
         await choosePlaceCaption(tester, testL10n.placeCaptionHidden);
-        await tester.tap(find.text(testL10n.apply));
+        await tester.tap(find.text(testL10n.save));
         await tester.pumpAndSettle();
       });
 
@@ -359,7 +359,8 @@ void main() {
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () async =>
-                answer = await showImageProperties(context, image),
+                answer = await showImageProperties(context, image,
+                    mayEdit: true, startEditing: true),
             child: const Text("open"),
           ),
         ),
@@ -372,18 +373,18 @@ void main() {
     testWidgets('offers the choice only where the place is named',
         (tester) async {
       await tester.pumpWidget(localizedApp(
-          Scaffold(body: ImagePropertiesDialog(ImagePart(name: "a.jpg")))));
+          Scaffold(body: _editing(ImagePart(name: "a.jpg")))));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("image-place-caption-choice")), findsNothing);
 
       await tester.pumpWidget(localizedApp(Scaffold(
-          body: ImagePropertiesDialog(
+          body: _editing(
               placed("b.jpg", places: PlaceInfo(pending: "Loading."))))));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("image-place-caption-choice")), findsNothing);
 
       await tester.pumpWidget(
-          localizedApp(Scaffold(body: ImagePropertiesDialog(placed("c.jpg")))));
+          localizedApp(Scaffold(body: _editing(placed("c.jpg")))));
       await tester.pumpAndSettle();
       expect(
           find.byKey(const Key("image-place-caption-choice")), findsOneWidget);
@@ -391,7 +392,7 @@ void main() {
       expect(find.text(testL10n.placeCaptionAsAlbum), findsOneWidget);
 
       await tester.pumpWidget(localizedApp(Scaffold(
-          body: ImagePropertiesDialog(placed("d.jpg"), editable: false))));
+          body: ImagePropertiesDialog(placed("d.jpg"), key: const Key("d")))));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("image-place-caption-choice")), findsNothing,
           reason: "nothing is edited where the description is not");
@@ -402,9 +403,9 @@ void main() {
       var image = placed("a.jpg");
       var result = await open(tester, image);
 
-      await tester.enterText(find.byType(TextField), "The palace");
+      await tester.enterText(find.byType(TextField).first, "The palace");
       await choosePlaceCaption(tester, testL10n.placeCaptionHidden);
-      await tester.tap(find.text(testL10n.apply));
+      await tester.tap(find.text(testL10n.save));
       await tester.pumpAndSettle();
 
       var answer = result();
@@ -418,7 +419,7 @@ void main() {
         (tester) async {
       var result =
           await open(tester, placed("a.jpg", placeCaption: PlaceCaption.shown));
-      await tester.tap(find.text(testL10n.apply));
+      await tester.tap(find.text(testL10n.save));
       await tester.pumpAndSettle();
 
       var answer = result();
@@ -498,9 +499,9 @@ void main() {
         await tester.tap(find.descendant(
             of: tile("placed.jpg"), matching: find.byIcon(Icons.notes)));
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField), "The palace");
+        await tester.enterText(find.byType(TextField).first, "The palace");
         await choosePlaceCaption(tester, testL10n.placeCaptionHidden);
-        await tester.tap(find.text(testL10n.apply));
+        await tester.tap(find.text(testL10n.save));
         await tester.pumpAndSettle();
       });
 
@@ -632,3 +633,7 @@ void main() {
     });
   });
 }
+
+/// The properties dialog on [image], editing.
+Widget _editing(ImagePart image) =>
+    ImagePropertiesDialog(image, mayEdit: true, startEditing: true);

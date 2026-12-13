@@ -28,9 +28,10 @@ Future<Map<String, bool>?> askLabels(
       builder: (context) => LabelDialog(labels: labels, parts: parts),
     );
 
-/// The labels of a selection, one check box each, and a field for a new one.
+/// The labels of a selection, one chip each, and a field for a new one
+/// ([LabelChoice]).
 ///
-/// A check box shows what the selection carries: ticked where every selected
+/// A chip shows what the selection carries: ticked where every selected
 /// photograph carries the label, half where some do, empty where none does.
 /// A tap makes the label one the whole selection carries or none of it does.
 class LabelDialog extends StatefulWidget {
@@ -61,7 +62,7 @@ class LabelDialogState extends State<LabelDialog> {
     super.dispose();
   }
 
-  /// The state of the check box of [label]: the decision, else what the
+  /// The state of the chip of [label]: the decision, else what the
   /// selection carries (`null` for some of it).
   bool? stateOf(String label) {
     var decided = _decided[label];
@@ -119,40 +120,12 @@ class LabelDialogState extends State<LabelDialog> {
         Text(l10n.labelDialogHelp,
             style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 8),
-        if (_labels.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(l10n.labelNoneYet, key: const Key("label-none")),
-          ),
-        for (var label in _labels)
-          CheckboxListTile(
-            key: Key("label-option-$label"),
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            tristate: true,
-            value: stateOf(label),
-            title: Text(label),
-            onChanged: (_) => _toggle(label),
-          ),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key("label-new"),
-                controller: _typed,
-                autofocus: _labels.isEmpty,
-                decoration: InputDecoration(labelText: l10n.labelNewField),
-                onSubmitted: (_) => _addTyped(),
-              ),
-            ),
-            IconButton(
-              key: const Key("label-new-add"),
-              tooltip: l10n.labelNewAdd,
-              icon: const Icon(Icons.add),
-              onPressed: _addTyped,
-            ),
-          ],
+        LabelChoice(
+          labels: _labels,
+          stateOf: stateOf,
+          onToggle: _toggle,
+          typed: _typed,
+          onAdd: _addTyped,
         ),
       ],
       actions: [
@@ -173,6 +146,97 @@ class LabelDialogState extends State<LabelDialog> {
       ],
     );
   }
+}
+
+/// The labels offered, one chip each to tick, and the field "New label" with
+/// its add button: the controls of the [LabelDialog] and of the image
+/// properties (issue #323), whose owner keeps what is decided.
+///
+/// A chip is ticked where [stateOf] answers `true`, marked half where it
+/// answers `null` (some of a selection carry it), empty where `false`.
+class LabelChoice extends StatelessWidget {
+  /// The labels offered, in the order they are shown.
+  final List<String> labels;
+
+  /// The state of the chip of a label, see the class comment.
+  final bool? Function(String label) stateOf;
+
+  /// Told of a tap on the chip of a label.
+  final ValueChanged<String> onToggle;
+
+  /// The text typed into the field, the owner's.
+  final TextEditingController typed;
+
+  /// Told to add what was [typed]: by the add button and by Enter.
+  final VoidCallback onAdd;
+
+  /// Whether the field takes the focus, where nothing else asks for it.
+  final bool autofocus;
+
+  const LabelChoice({
+    super.key,
+    required this.labels,
+    required this.stateOf,
+    required this.onToggle,
+    required this.typed,
+    required this.onAdd,
+    this.autofocus = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    var l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (labels.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.labelNoneYet, key: const Key("label-none")),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (var label in labels) _chip(label, stateOf(label)),
+            ],
+          ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key("label-new"),
+                controller: typed,
+                autofocus: autofocus && labels.isEmpty,
+                decoration: InputDecoration(labelText: l10n.labelNewField),
+                onSubmitted: (_) => onAdd(),
+              ),
+            ),
+            IconButton(
+              key: const Key("label-new-add"),
+              tooltip: l10n.labelNewAdd,
+              icon: const Icon(Icons.add),
+              onPressed: onAdd,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _chip(String label, bool? state) => FilterChip(
+        key: Key("label-option-$label"),
+        selected: state == true,
+        showCheckmark: true,
+        // Half: some of a selection carry it.
+        avatar: state == null
+            ? Icon(Icons.remove, key: Key("label-option-$label-some"))
+            : null,
+        label: Text(label),
+        onSelected: (_) => onToggle(label),
+      );
 }
 
 /// Asks for the new name of [label]; `null` where the dialog was cancelled or

@@ -117,6 +117,15 @@ Finder chip(String label) => find.byKey(Key("label-chip-$label"));
 String countOf(WidgetTester tester, String label) =>
     tester.widget<Text>(find.byKey(Key("label-count-$label"))).data!;
 
+/// The state of the chip of [label] in the open label dialog: ticked, empty,
+/// or `null` for half.
+bool? optionState(WidgetTester tester, String label) {
+  if (find.byKey(Key("label-option-$label-some")).evaluate().isNotEmpty) {
+    return null;
+  }
+  return tester.widget<FilterChip>(find.byKey(Key("label-option-$label"))).selected;
+}
+
 Future<void> openMenu(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.more_vert).first);
   await tester.pumpAndSettle();
@@ -253,26 +262,14 @@ void main() {
     expect(find.byKey(const Key("label-dialog")), findsOneWidget);
 
     // a.jpg carries Day, b.jpg not: half.
-    var day = tester.widget<CheckboxListTile>(
-        find.byKey(const Key("label-option-Day")));
-    expect(day.value, isNull);
-    expect(
-        tester
-            .widget<CheckboxListTile>(
-                find.byKey(const Key("label-option-Party")))
-            .value,
-        isFalse);
+    expect(optionState(tester, "Day"), isNull);
+    expect(optionState(tester, "Party"), isFalse);
 
     await tester.tap(find.byKey(const Key("label-option-Day")));
     await tester.enterText(find.byKey(const Key("label-new")), " Anna ");
     await tester.tap(find.byKey(const Key("label-new-add")));
     await tester.pumpAndSettle();
-    expect(
-        tester
-            .widget<CheckboxListTile>(
-                find.byKey(const Key("label-option-Anna")))
-            .value,
-        isTrue);
+    expect(optionState(tester, "Anna"), isTrue);
     await tester.tap(find.byKey(const Key("label-apply")));
     await tester.pumpAndSettle();
 

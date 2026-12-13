@@ -140,14 +140,14 @@ Future<void> longPressImage(WidgetTester tester) async {
 
 /// The text the dialog holds.
 String dialogText(WidgetTester tester) =>
-    tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
 /// Types [text] into the dialog and confirms it.
 Future<void> confirm(WidgetTester tester, String text) async {
   await withFakeImageHttp(() async {
-    await tester.enterText(find.byType(TextField), text);
+    await tester.enterText(find.byType(TextField).first, text);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(testL10n.apply));
+    await tester.tap(find.text(testL10n.save));
     await tester.pumpAndSettle();
   });
 }
@@ -256,6 +256,9 @@ void main() {
       'shows them read-only inside a share link, whatever the rights '
       'say', (tester) async {
     var image = imagePart("a.jpg", comment: "Am Meer");
+    // A server answers a link no label; were one there, it is not shown
+    // (#323).
+    image.labels = [LabelName(name: "Day")];
     // Every right — and still no editing: a link is not an account.
     linkedAlbum([image], rights: [right(rightEdit)]);
     var server = RecordingServer();
@@ -279,6 +282,9 @@ void main() {
 
     expect(find.byType(TextInputDialog), findsNothing);
     expect(find.byKey(const Key("image-properties-read-only")), findsOneWidget);
+    expect(find.byKey(const Key("image-properties-edit")), findsNothing);
+    expect(find.byKey(const Key("properties-labels")), findsNothing,
+        reason: "a visitor of a link is shown no labels");
     expect(server.puts, isEmpty);
   });
 

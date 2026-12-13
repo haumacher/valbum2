@@ -1443,6 +1443,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get imageProperties => 'Bildeigenschaften';
 
   @override
+  String get imagePropertiesEdit => 'Bearbeiten';
+
+  @override
+  String get imagePropertiesLabels => 'Labels';
+
+  @override
   String get useAsAlbumPicture => 'Als Albumbild verwenden';
 
   @override

@@ -2474,6 +2474,18 @@ abstract class AppLocalizations {
   /// **'Image properties'**
   String get imageProperties;
 
+  /// Button of the image properties dialog switching it from showing the photo's description and labels to editing them
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get imagePropertiesEdit;
+
+  /// Caption above the label chips of a photo in the image properties dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get imagePropertiesLabels;
+
   /// Tooltip of the tool making this image the picture of the album
   ///
   /// In en, this message translates to:

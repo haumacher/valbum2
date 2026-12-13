@@ -276,10 +276,11 @@ class PhotoFacts {
   /// session decides only where the change goes, see `photo_writer.dart`.
   bool get writesSource => mode == PhotoMode.view && knowsSource && mayWrite;
 
-  /// Whether the properties dialog edits the description, rather than only
-  /// showing what the photo is: outside a mode with a selection whoever
-  /// [writesSource], in the edit mode of a grid always; never in an inbox
-  /// (#136).
+  /// Whether the properties dialog may change the photo's description and
+  /// labels (#323) — offers "Edit", or opens editing from the edit tile —
+  /// rather than only showing what the photo is: outside a mode with a
+  /// selection whoever [writesSource], in the edit mode of a grid always;
+  /// never in an inbox (#136).
   bool get editsProperties => mode == PhotoMode.view
       ? writesSource && !inInbox
       : mode == PhotoMode.edit && view != PhotoView.inbox;
@@ -667,8 +668,8 @@ class PhotoAction {
     },
   );
 
-  /// Shows what the photo is (#122), to everybody; edits its description
-  /// where [PhotoFacts.editsProperties] (#294).
+  /// Shows what the photo is (#122), to everybody; its description and
+  /// labels are edited there where [PhotoFacts.editsProperties] (#294, #323).
   static final PhotoAction properties = PhotoAction._(
     id: "properties",
     icon: Icons.notes,

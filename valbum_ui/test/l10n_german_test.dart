@@ -357,8 +357,9 @@ void sliceThree() {
               date: DateTime.utc(2026, 3, 1, 12).millisecondsSinceEpoch,
               camera: "Pentax K-3",
               location: GeoLocation(latitude: 48.123456, longitude: 8.654321),
+              labels: [LabelName(name: "Urlaub")],
             ),
-            editable: false,
+            mayEdit: true,
           ),
           locale: const Locale("de"),
         ),
@@ -366,6 +367,11 @@ void sliceThree() {
       await tester.pumpAndSettle();
 
       expect(find.text(de.imageProperties), findsOneWidget);
+      // Reading, with the switch to editing (#323).
+      expect(find.text(de.imagePropertiesEdit), findsOneWidget);
+      expect(de.imagePropertiesEdit, "Bearbeiten");
+      expect(find.text(de.imagePropertiesLabels), findsOneWidget);
+      expect(de.imagePropertiesLabels, "Labels");
       expect(find.text(de.propertyFile("a.jpg")), findsOneWidget);
       expect(find.text(de.propertyCamera("Pentax K-3")), findsOneWidget);
       expect(
@@ -388,7 +394,6 @@ void sliceThree() {
                 PlaceTag(kind: PlaceKind.place, name: "München"),
               ]),
             ),
-            editable: false,
           ),
           locale: const Locale("de"),
         ),

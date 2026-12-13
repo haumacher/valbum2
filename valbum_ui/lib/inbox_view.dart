@@ -1132,7 +1132,7 @@ class InboxContentState extends State<InboxContent>
 
   /// Shows what [image] is; an inbox photograph has no description (#136).
   Future<void> showProperties(ImagePart image) =>
-      showImageProperties(context, image, editable: false);
+      showImageProperties(context, image);
 
   // -------------------------------------------------------------------------
   // The two ways out of the inbox.

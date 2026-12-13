@@ -74,6 +74,8 @@ void main() {
       await openProperties(tester, "a.jpg");
 
       expect(find.text("Image properties"), findsOneWidget);
+      // The edit tile opens them editing (#323).
+      expect(find.byKey(const Key("image-properties-editing")), findsOneWidget);
       var lines = detailLines(tester);
       expect(lines.first, "File: a.jpg");
       expect(lines[1], startsWith("Taken: "));
