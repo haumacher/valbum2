@@ -4708,6 +4708,7 @@ class ImageWidgetBuilder implements AbstractImageVisitor<Widget, void> {
       headers: state.client.authHeaders,
       signUrl: state.client.mediaSigner(),
       probeTeaser: state.client.renditionState,
+      orientation: image.orientation,
       child: tile,
     );
   }

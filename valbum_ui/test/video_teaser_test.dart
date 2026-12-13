@@ -9,11 +9,14 @@
 /// and says nothing — and is asked about at most once more.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Orientation;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valbum_ui/client.dart';
+import 'package:valbum_ui/resource.dart';
 import 'package:valbum_ui/video_view.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -42,6 +45,8 @@ Future<void> pumpTile(
   WidgetTester tester, {
   required FakeProbe probe,
   bool enabled = true,
+  Size tile = const Size(200, 150),
+  Orientation orientation = Orientation.identity,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -50,10 +55,11 @@ Future<void> pumpTile(
       home: Scaffold(
         body: Center(
           child: SizedBox(
-            width: 200,
-            height: 150,
+            width: tile.width,
+            height: tile.height,
             child: VideoTeaser(
               teaserUrl: teaserUrl,
+              orientation: orientation,
               probeTeaser: probe.call,
               headers: const {"Authorization": "Bearer dev-token"},
               // The platform decides this in the app; a widget test says it
@@ -107,6 +113,50 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   await tester.pump();
+}
+
+/// Where the top left corner of the teaser's frames is drawn.
+Offset teaserOrigin(WidgetTester tester) => tester
+    .renderObject<RenderBox>(find.byKey(const Key("fake-video-surface")))
+    .localToGlobal(Offset.zero);
+
+/// Expects [actual] to be [expected], to a pixel.
+void expectNear(Offset actual, Offset expected, {String? reason}) {
+  expect((actual - expected).distance, lessThan(1),
+      reason: "$actual vs. $expected. ${reason ?? ""}");
+}
+
+/// Expects [actual] to be [expected], to a pixel.
+void expectRectNear(Rect actual, Rect expected, {String? reason}) {
+  expectNear(actual.topLeft, expected.topLeft, reason: reason);
+  expectNear(actual.bottomRight, expected.bottomRight, reason: reason);
+}
+
+/// The calls constructing a [VideoTeaser] in the sources of the app.
+List<String> teaserCreators() {
+  var result = <String>[];
+  for (var file in Directory("lib").listSync(recursive: true)) {
+    if (file is! File || !file.path.endsWith(".dart")) {
+      continue;
+    }
+    var source = file.readAsStringSync();
+    for (var match in RegExp(r"\bVideoTeaser\(").allMatches(source)) {
+      if (source.substring(0, match.start).endsWith("const ")) {
+        continue; // The constructor itself.
+      }
+      var depth = 0;
+      var end = match.end - 1;
+      for (; end < source.length; end++) {
+        if (source[end] == "(") {
+          depth++;
+        } else if (source[end] == ")" && --depth == 0) {
+          break;
+        }
+      }
+      result.add("${file.path}: ${source.substring(match.start, end + 1)}");
+    }
+  }
+  return result;
 }
 
 void main() {
@@ -369,5 +419,81 @@ void main() {
       );
     }
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  group('turned by the orientation stored beside the video (issue #335)', () {
+    /// A 1920×1080 teaser on a tile of the turned poster's shape, hovered.
+    Future<(Rect, Rect)> hoverTurned(
+        WidgetTester tester, Orientation orientation, Size tile) async {
+      platform.videoSize = const Size(1920, 1080);
+      var probe = FakeProbe([const RenditionState(RenditionStatus.ready)]);
+      await pumpTile(tester,
+          probe: probe, tile: tile, orientation: orientation);
+      await hover(tester);
+      expect(find.byKey(const Key("video-teaser")), findsOneWidget);
+      return (
+        tester.getRect(find.byKey(const Key("the-poster"))),
+        tester.getRect(find.byKey(const Key("fake-video-surface"))),
+      );
+    }
+
+    const landscape = Size(200, 112.5);
+    const portrait = Size(112.5, 200);
+
+    testWidgets('a quarter turn right stands upright over the poster',
+        (tester) async {
+      var (poster, teaser) =
+          await hoverTurned(tester, Orientation.rotR, portrait);
+      expect(teaser.height, greaterThan(teaser.width));
+      expectRectNear(teaser, poster, reason: "covers the poster");
+      expectNear(teaserOrigin(tester), poster.topRight,
+          reason: "turned clockwise");
+    });
+
+    testWidgets('the identity is as it was', (tester) async {
+      var (poster, teaser) =
+          await hoverTurned(tester, Orientation.identity, landscape);
+      expectRectNear(teaser, poster);
+      expectNear(teaserOrigin(tester), poster.topLeft);
+      expect(
+          find.ancestor(
+              of: find.byKey(const Key("video-teaser")),
+              matching: find.byType(RotatedBox)),
+          findsNothing);
+      expect(
+          find.ancestor(
+              of: find.byKey(const Key("video-teaser")),
+              matching: find.byType(Transform)),
+          findsNothing);
+    });
+
+    testWidgets('a half turn keeps the shape, upside down', (tester) async {
+      var (poster, teaser) =
+          await hoverTurned(tester, Orientation.rot180, landscape);
+      expectRectNear(teaser, poster);
+      expectNear(teaserOrigin(tester), poster.bottomRight);
+    });
+
+    testWidgets('a horizontal flip keeps the shape, mirrored', (tester) async {
+      var (poster, teaser) =
+          await hoverTurned(tester, Orientation.flipH, landscape);
+      expectRectNear(teaser, poster);
+      expectNear(teaserOrigin(tester), poster.topRight);
+    });
+
+    testWidgets('a vertical flip keeps the shape, mirrored', (tester) async {
+      var (poster, teaser) =
+          await hoverTurned(tester, Orientation.flipV, landscape);
+      expectRectNear(teaser, poster);
+      expectNear(teaserOrigin(tester), poster.bottomLeft);
+    });
+
+    test('every teaser of the app is given the orientation', () {
+      var creators = teaserCreators();
+      expect(creators, isNotEmpty);
+      for (var creator in creators) {
+        expect(creator, contains("orientation: image.orientation"));
+      }
+    });
   });
 }

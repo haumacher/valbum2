@@ -1614,6 +1614,11 @@ class VideoTeaser extends StatefulWidget {
   /// `null`, see [teaserOnHoverSupported].
   final bool? enabled;
 
+  /// The turn stored beside the video (issue #335): the teaser is upright by
+  /// the file like every rendition, and is turned by this exactly as the
+  /// poster under it and the player of the viewer are.
+  final Orientation orientation;
+
   /// The tile as the album laid it out.
   final Widget child;
 
@@ -1621,6 +1626,7 @@ class VideoTeaser extends StatefulWidget {
     super.key,
     required this.teaserUrl,
     required this.child,
+    this.orientation = Orientation.identity,
     this.headers = const {},
     this.createController = networkController,
     this.signUrl,
@@ -1785,11 +1791,16 @@ class VideoTeaserState extends State<VideoTeaser> {
                 child: FittedBox(
                   fit: BoxFit.contain,
                   clipBehavior: Clip.hardEdge,
-                  child: SizedBox.fromSize(
-                    size: controller.value.size,
-                    child: VideoPlayer(
-                      controller,
-                      key: const Key("video-teaser"),
+                  // Turned inside the fitted box, so that the box fitted
+                  // has the turned shape, as in [VideoView.oriented].
+                  child: orientedBox(
+                    widget.orientation,
+                    SizedBox.fromSize(
+                      size: controller.value.size,
+                      child: VideoPlayer(
+                        controller,
+                        key: const Key("video-teaser"),
+                      ),
                     ),
                   ),
                 ),
