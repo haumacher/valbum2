@@ -323,6 +323,12 @@ public final class AlbumDate {
 				album.getIndexPicture().setPoster(null);
 				changed = true;
 			}
+			if (album.getIndexPicture() != null && !album.getIndexPicture().getAlbum().isEmpty()) {
+				// The album a folder's picture comes from is named where a listing is built, on the
+				// cover of a folder of folders only, see issue #338.
+				album.getIndexPicture().setAlbum("");
+				changed = true;
+			}
 		} else if (resource instanceof ListingInfo) {
 			ListingInfo listing = (ListingInfo) resource;
 			// Every entry of a listing is rebuilt from the disk on every read -- its title, its
