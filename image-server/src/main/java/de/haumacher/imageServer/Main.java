@@ -229,6 +229,29 @@ public class Main {
 	}
 
 	/**
+	 * Takes over the <code>index.xml</code> files of the first VAlbum, see {@link Valbum1Import}.
+	 *
+	 * @return The process exit code: <code>0</code> if every folder went through (a folder left
+	 *         alone is reported, not a failure), <code>1</code> if the run was refused (nothing was
+	 *         touched then) or a folder failed.
+	 */
+	static int importValbum1(Path basePath, String folder, SpaceMode spaces, boolean dryRun) {
+		try {
+			Valbum1Import.Report report = Valbum1Import.run(basePath, folder, spaces, dryRun);
+			System.out.println((dryRun ? "Dry run: importing" : "Importing") + " the albums of the first VAlbum below '"
+				+ folder + "' in '" + basePath + "':");
+			for (String line : report.getLines()) {
+				System.out.println("  " + line);
+			}
+			System.out.println(report.getSummary());
+			return report.getFailed() == 0 ? 0 : 1;
+		} catch (Valbum1Import.Refused | IOException ex) {
+			System.err.println("Cannot import the albums of the first VAlbum: " + ex.getMessage());
+			return 1;
+		}
+	}
+
+	/**
 	 * What a server started with the retired <code>--pairing-secret</code> is refused with (#89).
 	 *
 	 * <p>
