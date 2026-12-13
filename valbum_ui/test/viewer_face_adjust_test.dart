@@ -33,7 +33,7 @@ VAlbumClient adjustClient(
 }) =>
     VAlbumClient(
       dataUrl: viewerDataUrl,
-      httpClient: MockClient((request) async {
+      httpClient: MockClient(servingPictures((request) async {
         if (request.url.query.contains("type=people")) {
           return http.Response(register, 200,
               headers: {"content-type": "application/json; charset=utf-8"});
@@ -73,7 +73,7 @@ VAlbumClient adjustClient(
               headers: {"content-type": "image/png"});
         }
         return http.Response("No such resource: ${request.url.path}", 404);
-      }),
+      })),
     );
 
 /// The one posted assignment.

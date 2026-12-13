@@ -156,6 +156,7 @@ const List<String> convertedFiles = [
   "lib/upload_target_view.dart",
   "lib/urls.dart",
   "lib/video_view.dart",
+  "lib/viewer_picture.dart",
   "lib/wakelock.dart",
   "lib/wakelock_plugin.dart",
 ];
@@ -336,6 +337,8 @@ const Map<String, String> allowedLiterals = {
       "flutter error report",
   r"Face: ${}": "an ErrorDescription of the image stream, read in a "
       "flutter error report",
+  r"Picture: ${}": "an ErrorDescription of the image stream, read in a "
+      "flutter error report",
   // Assertion messages, read by a developer.
   "No ServerSettingsScope found in the widget tree.":
       "assertion, never shown to a user",
@@ -429,6 +432,7 @@ const Map<String, String> allowedLiterals = {
   "Not an absolute server URL (expected e.g. 'http://host:8080/valbum/').":
       "thrown, see allowedThrownLiterals",
   r"The thumbnail at ${} is empty.": "thrown, see allowedThrownLiterals",
+  r"The picture at ${} is empty.": "thrown, see allowedThrownLiterals",
   r"The face crop at ${} is empty.": "thrown, see allowedThrownLiterals",
   "XMLHttpRequest error.": "thrown, see allowedThrownLiterals",
   // What the connection test appends to its own, already localized, message.
@@ -533,6 +537,9 @@ const Map<String, String> allowedThrownLiterals = {
   r"The thumbnail at ${} is empty.":
       "thrown into the image stream, where a failed decode is shown as the "
           "viewer's own `testL10n.pictureFailedMessage` (issue #95)",
+  r"The picture at ${} is empty.":
+      "thrown into the image stream of the viewer, which says its own "
+          "`testL10n.pictureFailedMessage` (issues #95, #343)",
   r"The face crop at ${} is empty.":
       "thrown into the image stream of a face tile, which falls back to the "
           "picture and the box instead of showing it (issue #126)",

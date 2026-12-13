@@ -59,7 +59,7 @@ class Server {
 
   VAlbumClient get client => VAlbumClient(
         dataUrl: dataUrl,
-        httpClient: MockClient((request) async {
+        httpClient: MockClient(servingPictures((request) async {
           requests.add(request);
           if (isThumbnailRequest(request)) {
             return http.Response.bytes(transparentPixelPng, 200,
@@ -69,7 +69,7 @@ class Server {
             return json(answer);
           }
           return http.Response("No such resource", 404);
-        }),
+        })),
       );
 
   /// Every request naming [name], whatever it asked of it.

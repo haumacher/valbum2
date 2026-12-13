@@ -71,7 +71,7 @@ void main() {
       caller: viewerMember("bob"),
     );
 
-    expect(shownPicture(tester), isA<NetworkImage>());
+    expect(shownPicture(tester), isA<ViewerImage>());
     expect(shownPictureUrl(tester), "$viewerBaseUrl/a.jpg");
     expect(originals, contains("$viewerBaseUrl/a.jpg"));
     expect(find.byKey(const Key("image-failed")), findsNothing);

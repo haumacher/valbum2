@@ -46,7 +46,7 @@ void main() {
     var client = VAlbumClient(
       dataUrl: dataUrl,
       log: log,
-      httpClient: MockClient((request) async {
+      httpClient: MockClient(servingPictures((request) async {
         requests.add(request);
         var type = request.url.queryParameters["type"];
         if (type == "display" || type == "tn") {
@@ -64,7 +64,7 @@ void main() {
               headers: {"content-type": "application/json; charset=utf-8"});
         }
         return http.Response("No such resource", 404);
-      }),
+      })),
     );
 
     await withFakeImageHttp(() async {

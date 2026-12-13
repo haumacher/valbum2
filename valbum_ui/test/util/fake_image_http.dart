@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 /// A 1x1 pixel PNG served for every image request made in a widget test.
 final Uint8List transparentPixelPng = base64Decode(
@@ -226,3 +227,48 @@ class _FakeHttpHeaders implements HttpHeaders {
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
+
+/// Whether [request] is the viewer fetching a picture it shows (issue #343):
+/// the original of an image or its display rendition, asked for as a picture
+/// (`Accept: image/*`, `VAlbumClient.pictureBytes`) — a download of the same
+/// file is not.
+///
+/// The viewer fetches those through its `VAlbumClient` now, not over the
+/// engine's own `HttpClient`; a test's transport answers them by
+/// [fakePictureResponse], with the very answers [fakeImageRequests] sets up.
+bool isPictureRequest(http.BaseRequest request) =>
+    request.method == "GET" && request.headers["Accept"] == "image/*";
+
+/// What a test's transport answers a picture of the viewer with, see
+/// [isPictureRequest]: the answers [fakeImageRequests] set up, recorded in
+/// [FakeImageHttp.requested] as the engine's fetches were.
+Future<http.Response> fakePictureResponse(http.BaseRequest request) {
+  var url = request.url;
+  FakeImageHttp.requested?.add(url.toString());
+  if (FakeImageHttp.pending?.call(url) ?? false) {
+    return Completer<http.Response>().future;
+  }
+  if (FakeImageHttp.failing?.call(url) ?? false) {
+    return Future.value(http.Response("", HttpStatus.internalServerError));
+  }
+  if (FakeImageHttp.notReady?.call(url) ?? false) {
+    return Future.value(http.Response.bytes(_notReadyBody, HttpStatus.accepted,
+        headers: {"content-type": "application/json"}));
+  }
+  return Future.value(http.Response.bytes(
+    (FakeImageHttp.undecodable?.call(url) ?? false)
+        ? heifBytes
+        : transparentPixelPng,
+    HttpStatus.ok,
+    headers: {"content-type": "image/png"},
+  ));
+}
+
+/// [handler], with the viewer's pictures answered by [fakePictureResponse]
+/// (issue #343): for a test's own transport that serves the viewer.
+Future<http.Response> Function(http.Request) servingPictures(
+  FutureOr<http.Response> Function(http.Request request) handler,
+) =>
+    (request) async => isPictureRequest(request)
+        ? await fakePictureResponse(request)
+        : await handler(request);

@@ -1470,6 +1470,48 @@ class VAlbumClient {
     return response.bodyBytes;
   }
 
+  /// The `Accept` header of [pictureBytes].
+  static const String pictureAccept = "image/*";
+
+  /// The bytes of the original or the display rendition at [url], as the
+  /// viewer shows it (issue #343, `viewer_picture.dart`).
+  ///
+  /// Through this client, with its identity, as a thumbnail is fetched — and
+  /// as the engine's `NetworkImage` fetched it before, which the viewer no
+  /// longer uses, so that the bytes can be kept and decoded twice from one
+  /// download. Over the undecorated transport like [probeSource]: a failed
+  /// picture is written into the [log] by the viewer, once, with all its
+  /// facts, as it always was. Without the [timeout], as `NetworkImage` was: an
+  /// original of 25 MB on a slow line takes longer than that, and a picture on
+  /// its way leaves the thumbnail on the screen, not an error.
+  ///
+  /// What it throws tells the viewer's cases apart as `NetworkImage` did:
+  /// [ImageNotReady] for a picture the server has not made yet (`202`, issue
+  /// #256), a [NetworkImageLoadException] for any other answer than `200`, the
+  /// transport's own error where the server could not be reached. Never
+  /// answered from the offline cache: originals are not kept there.
+  Future<Uint8List> pictureBytes(String url) async {
+    var uri = Uri.parse(url);
+    var request = http.Request("GET", uri)
+      ..headers.addAll(authHeaders)
+      // Says what is wanted: a picture to show, not a file to save — the
+      // one thing that tells this fetch from a download of the same file.
+      ..headers["Accept"] = pictureAccept;
+    var response = await _transport.send(request);
+    offlineState?.online();
+    var status = response.statusCode;
+    if (status != 200) {
+      // What the server said is the viewer's to ask, see [probeSource].
+      unawaited(response.stream.drain<void>().catchError((_) {}));
+      if (status == notReadyStatus) {
+        throw ImageNotReady(url,
+            retryAfter: notReadyRetryAfterOf(response.headers["retry-after"]));
+      }
+      throw NetworkImageLoadException(statusCode: status, uri: uri);
+    }
+    return response.stream.toBytes();
+  }
+
   /// Whether the given error means the server could not be reached at all.
   ///
   /// This is the whole of "offline": a refusal, a missing album or a server

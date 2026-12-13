@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valbum_ui/image_view.dart';
+import 'package:valbum_ui/viewer_picture.dart';
 import 'package:valbum_ui/resource.dart';
 import 'package:valbum_ui/video_view.dart';
 
@@ -95,7 +96,8 @@ Future<void> pumpViewer(
 /// The URL of the single image shown by the viewer.
 String shownUrl(WidgetTester tester) {
   var image = tester.widget<Image>(find.byKey(const Key("image-picture")));
-  return (image.image as NetworkImage).url;
+  // The viewer's own provider, decoded for the screen or whole (#343).
+  return (wholePicture(image.image) as ViewerImage).url;
 }
 
 /// The URL of the poster the video player of the viewer shows.

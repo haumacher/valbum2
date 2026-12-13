@@ -44,6 +44,7 @@ export 'sync_relay.dart';
 export 'thumbnails.dart';
 export 'upload_progress.dart';
 export 'urls.dart';
+export 'viewer_picture.dart';
 
 void main() {
   // Real paths instead of `/#/...`: the view of the app is in the URL, see

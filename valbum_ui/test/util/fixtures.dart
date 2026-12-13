@@ -30,7 +30,10 @@ Future<http.Response> Function(http.Request) servingThumbnails(
             200,
             headers: {"content-type": "image/png"},
           )
-        : await handler(request);
+        // The viewer's pictures, as `fakeImageRequests` sets them up (#343).
+        : isPictureRequest(request)
+            ? await fakePictureResponse(request)
+            : await handler(request);
 
 /// A client answering every request with the given body and status.
 VAlbumClient clientReturning(

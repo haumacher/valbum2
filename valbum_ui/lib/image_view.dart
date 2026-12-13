@@ -44,6 +44,7 @@ import 'selectable.dart';
 import 'share_session.dart';
 import 'thumbnails.dart';
 import 'video_view.dart';
+import 'viewer_picture.dart';
 import 'not_ready.dart';
 
 /// The velocity (in pixels per second) a drag must reach to count as a swipe.
@@ -94,26 +95,120 @@ const Duration _snapBackDuration = Duration(milliseconds: 150);
 /// [thumbnailUrl] is the address the preview rendition is asked by, the cut
 /// one of a cropped photograph (issue #212, `croppedImageUrl`); the plain
 /// image address where it is not given.
+///
+/// [decodeSize] is the size the original or the display rendition is decoded
+/// at, see [screenDecodeSize] (issue #343); `null` decodes it whole. The
+/// preview rendition is small anyway and is decoded as it is.
 ImageProvider viewerPicture(
   VAlbumClient client,
   String imageUrl, {
   required bool mayDownload,
   String? thumbnailUrl,
+  DecodeSize? decodeSize,
 }) {
   if (mayDownload &&
       (needsDisplayRendition(imageUrl) ||
           client.undecodableOriginals.contains(imageUrl))) {
-    return NetworkImage(client.displayUrl(imageUrl),
-        headers: client.authHeaders);
+    return _decodedAt(ViewerImage(client, client.displayUrl(imageUrl)), decodeSize);
   }
   if (mayDownload) {
-    // The original is not cached (an album of originals would fill the
-    // device), but it must still identify itself: a server started with
-    // `--auth all` refuses an anonymous image.
-    return NetworkImage(client.originalUrl(imageUrl),
-        headers: client.authHeaders);
+    // Fetched through the client, with its identity — a server started with
+    // `--auth all` refuses an anonymous image — and kept only while the
+    // viewer holds it, never in the offline cache (an album of originals
+    // would fill the device), see [ViewerImage] and issue #343.
+    return _decodedAt(ViewerImage(client, client.originalUrl(imageUrl)), decodeSize);
   }
   return ThumbnailImage(client, thumbnailUrl ?? imageUrl);
+}
+
+/// [picture] decoded at [size], whole where it is `null` (issue #343).
+ImageProvider _decodedAt(ViewerImage picture, DecodeSize? size) {
+  if (size == null) {
+    return picture;
+  }
+  return ResizeImage(
+    picture,
+    width: size.width,
+    height: size.height,
+    // The aspect of the file, whatever the rounding of the box; and never
+    // more than the file has.
+    policy: ResizeImagePolicy.fit,
+    allowUpscaling: false,
+  );
+}
+
+/// The picture [provider] is decoded from: the [ViewerImage] of the original
+/// or the display rendition under a decode for the screen (issue #343),
+/// [provider] itself otherwise.
+ImageProvider wholePicture(ImageProvider provider) =>
+    provider is ResizeImage ? provider.imageProvider : provider;
+
+/// The size, in pixels of the file, the viewer decodes a picture at, and
+/// [scale], the pixels of the file decoded per pixel of the original
+/// (issue #343).
+typedef DecodeSize = ({int width, int height, double scale});
+
+/// The step the screen is rounded up to before a picture is decoded for it,
+/// in device pixels (issue #343).
+///
+/// Every new decode size is a new [ImageCache] key and so a new download of
+/// the original: a window dragged wider asks again once per step, not once
+/// per pixel. A step this coarse makes the decoded picture at most 255 device
+/// pixels larger on each side than the screen.
+const int decodeStep = 256;
+
+/// The size [image] is decoded at for a screen of [screen] logical pixels at
+/// [devicePixelRatio], `null` where the whole picture is not larger than that
+/// (issue #343).
+///
+/// The viewer used to decode every original whole: a 24-megapixel JPEG is
+/// 96 MB of pixels and took seconds to appear, on a screen that shows a
+/// fraction of them. Now it is decoded at the size it fills the screen with
+/// (rounded up to [decodeStep]) — a JPEG decodes at 1/2, 1/4, 1/8 natively —
+/// and decoded whole only when it is zoomed beyond that, see
+/// [ImageViewState.buildContent].
+///
+/// Measured (24 MP JPEG, 6000x4000, decoded for 1920x1280; the first figure
+/// a photo-like file of 2.6 MB, the second a noisy one of 13.8 MB): natively
+/// (`flutter test` engine, Linux desktop) 160 -> 75 ms and 260 -> 150 ms; in
+/// Chrome (release build, CanvasKit, decoded and drawn once) 300 -> 180 ms
+/// and 370 -> 250 ms. Both gain, so there is no switch per platform.
+///
+/// The screen and not the page, so that the neighbours fetched ahead (issue
+/// #101) are decoded under the very key the page will ask for before it is
+/// laid out; the page is never larger than the screen. Fitted the way the
+/// page fits it, [ImageTransform.fit]: the region of a cropped photograph
+/// (#212) fills the screen and the whole file is decoded at that scale; the
+/// stored orientation decides which side meets the screen's width, and the
+/// size is given in the frame of the file, where width and height of a
+/// turned photograph are swapped.
+DecodeSize? screenDecodeSize(
+  ImagePart image,
+  Size screen,
+  double devicePixelRatio,
+) {
+  var rawWidth = image.width.toDouble();
+  var rawHeight = image.height.toDouble();
+  if (rawWidth <= 0 || rawHeight <= 0 || screen.isEmpty) {
+    return null;
+  }
+  int stepUp(double size) => (size / decodeStep).ceil() * decodeStep;
+  var boxWidth = stepUp(screen.width * devicePixelRatio);
+  var boxHeight = stepUp(screen.height * devicePixelRatio);
+  var region = renditionRegion(image);
+  var shownWidth = rawWidth * (region?.width ?? 1);
+  var shownHeight = rawHeight * (region?.height ?? 1);
+  var width = Orientations.width(image.orientation, shownWidth, shownHeight);
+  var height = Orientations.height(image.orientation, shownWidth, shownHeight);
+  var scale = math.min(boxWidth / width, boxHeight / height);
+  if (scale >= 1) {
+    return null;
+  }
+  return (
+    width: math.max(1, (rawWidth * scale).round()),
+    height: math.max(1, (rawHeight * scale).round()),
+    scale: scale,
+  );
 }
 
 /// Whether [error], which a picture of the viewer failed with, says that the
@@ -133,7 +228,9 @@ bool isUndecodable(Object error) {
       error is NetworkImageLoadException ||
       error is VAlbumException ||
       error is TimeoutException ||
-      isTransportError(error)) {
+      isTransportError(error) ||
+      // The viewer's own fetch (issue #343): `package:http`'s failure.
+      VAlbumClient.isTransportFailure(error)) {
     return false;
   }
   return !"$error".contains("Failed to load network image");
@@ -1755,6 +1852,7 @@ class ImageViewState extends State<ImageView>
       _stopSnapBack();
       _transform = null;
       _failureReported = false;
+      _zoomedBeyondScreen = false;
       // The neighbours of the image now shown are two others, see issue #101.
       prefetchNeighbours();
       // What a search answered of it is partial, see issue #243.
@@ -1774,12 +1872,39 @@ class ImageViewState extends State<ImageView>
   /// The preview rendition of a cropped photograph is its cut one (issue
   /// #212), see [cutPicture]; the original and the display rendition are the
   /// whole picture and are cut here, in [pictureLayer].
+  ///
+  /// Decoded for the screen (issue #343, [decodeSizeOf]): the page, the
+  /// prefetch and paging back all ask under that one key.
   ImageProvider pictureOf(ImagePart image) => viewerPicture(
         widget.client,
         "${widget.baseUrl}/${image.name}",
         mayDownload: rights.mayDownload,
         thumbnailUrl: croppedImageUrl("${widget.baseUrl}/${image.name}", image),
+        decodeSize: decodeSizeOf(image),
       );
+
+  /// The size [image] is decoded at for this screen, see [screenDecodeSize].
+  DecodeSize? decodeSizeOf(ImagePart image) => screenDecodeSize(
+        image,
+        MediaQuery.sizeOf(context),
+        MediaQuery.devicePixelRatioOf(context),
+      );
+
+  /// The whole picture of the displayed image, decoded at full size: what a
+  /// zoom beyond the screen's resolution shows (issue #343), `null` where
+  /// [picture] is decoded whole already.
+  ImageProvider? get zoomedPicture {
+    var shown = picture;
+    var whole = wholePicture(shown);
+    return identical(whole, shown) ? null : whole;
+  }
+
+  /// Whether the displayed image was zoomed beyond what its screen-sized
+  /// decode resolves, so that it is decoded at full size (issue #343).
+  ///
+  /// Kept until another image is shown: zoomed out and in again, the whole
+  /// picture is still on the page and nothing is decoded anew.
+  bool _zoomedBeyondScreen = false;
 
   /// Whether the shown picture is already cut to the crop: the preview
   /// rendition of a caller without `download` is (issue #212).
@@ -1808,8 +1933,10 @@ class ImageViewState extends State<ImageView>
   /// regardless of that budget and is handed out by `putIfAbsent`
   /// synchronously, so the [Image] of [buildContent] finds it in its very
   /// first build (`wasSynchronouslyLoaded`) and paints the sharp picture at
-  /// once. Raising the budget instead would cost the memory on every device,
-  /// and decoding at display size would take the detail zooming needs.
+  /// once. Raising the budget instead would cost the memory on every device.
+  /// Since issue #343 the pictures are decoded for the screen
+  /// ([decodeSizeOf]), a tenth of that memory and less; the detail zooming
+  /// needs is decoded for the shown picture alone, when it is zoomed.
   ///
   /// A video is left alone: what the viewer shows of one is the player, whose
   /// poster is the thumbnail the album has anyway. A pin that fails is
@@ -1833,13 +1960,38 @@ class ImageViewState extends State<ImageView>
         _pinned.remove(name)!.release();
       }
     }
+    // The bytes of exactly these pictures are kept, so that a zoom decodes
+    // the whole picture with no second download (issue #343). Held before
+    // anything is fetched, let go of after, so that a picture that stays
+    // wanted is never dropped in between.
+    var providers = {
+      for (var entry in wanted.entries) entry.key: pictureOf(entry.value),
+    };
+    var bytes = {
+      for (var provider in providers.values)
+        if (wholePicture(provider) case ViewerImage whole) whole.bytesKey,
+    };
+    for (var key in bytes.difference(_heldBytes)) {
+      viewerPictureBytes.hold(key);
+    }
+    for (var key in _heldBytes.difference(bytes)) {
+      viewerPictureBytes.release(key);
+    }
+    _heldBytes = bytes;
     var configuration = createLocalImageConfiguration(context);
     for (var entry in wanted.entries) {
+      var provider = providers[entry.key]!;
+      // A screen that changed its size decodes for the new one (issue #343):
+      // what is held under the old size is let go.
+      var held = _pinned[entry.key];
+      if (held != null && held.provider != provider) {
+        _pinned.remove(entry.key)!.release();
+      }
       _pinned.putIfAbsent(
         entry.key,
         () {
-          var provider = pictureOf(entry.value);
           return _PinnedPicture(
+            provider,
             provider.resolve(configuration),
             // A picture that never arrives is simply not held, see above. The
             // pin lets go of itself, so a failure that is answered before the
@@ -1877,8 +2029,10 @@ class ImageViewState extends State<ImageView>
   /// after the current frame, since this is called from a builder.
   bool _fallBackToDisplay(ImagePart image, ImageProvider failed, Object error) {
     var url = "${widget.baseUrl}/${image.name}";
+    // Decoded for the screen or whole, it is the same original (#343).
+    failed = wholePicture(failed);
     if (!rights.mayDownload ||
-        failed is! NetworkImage ||
+        failed is! ViewerImage ||
         failed.url != widget.client.originalUrl(url) ||
         !isUndecodable(error)) {
       return false;
@@ -1897,6 +2051,9 @@ class ImageViewState extends State<ImageView>
         // Only once the page has asked for the display rendition itself: a
         // pin asked first would fetch it on its own, and a failure let go of
         // by the pin would be fetched a second time by the page.
+        // Its bytes are held from here on — before the page's fetch has
+        // answered — so that a zoom decodes it with no second download
+        // (issue #343).
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             prefetchNeighbours();
@@ -1907,12 +2064,20 @@ class ImageViewState extends State<ImageView>
     return true;
   }
 
+  /// The bytes of the pictures this viewer keeps, see [prefetchNeighbours]
+  /// and [ViewerPictureBytes].
+  Set<ViewerBytesKey> _heldBytes = {};
+
   /// Lets go of every picture this viewer held, see [prefetchNeighbours].
   void _releasePictures() {
     for (var pin in _pinned.values) {
       pin.release();
     }
     _pinned.clear();
+    for (var key in _heldBytes) {
+      viewerPictureBytes.release(key);
+    }
+    _heldBytes = {};
   }
 
   /// Says once that the picture could not be delivered, see
@@ -1957,14 +2122,14 @@ class ImageViewState extends State<ImageView>
       return;
     }
     var image = part;
-    var shown = picture;
-    var original = shown is NetworkImage;
+    var shown = wholePicture(picture);
+    var original = shown is ViewerImage;
     // A HEIC, an AVIF, a JPEG XL picture or a raw is shown by its display
     // rendition, never by the original (#186, #191, #193), and so is an
     // original the platform failed to decode (#313).
     var display =
-        shown is NetworkImage && shown.url == client.displayUrl(dataUrl);
-    var url = shown is NetworkImage ? shown.url : client.thumbnailUrl(dataUrl);
+        shown is ViewerImage && shown.url == client.displayUrl(dataUrl);
+    var url = shown is ViewerImage ? shown.url : client.thumbnailUrl(dataUrl);
     var answer = await client.probeSource(url);
     log.add(
       "Picture could not be shown: ${image.name} in "
@@ -2592,7 +2757,7 @@ class ImageViewState extends State<ImageView>
     // The same layer either way: what the caller may have differs, where it
     // is drawn does not, see [pictureLayer] and issue #106.
     var named = namedFaces;
-    var drawn = onCanvas(tx, image, cut: cutPicture);
+    var drawn = onCanvas(tx, buildZoomed(tx, image), cut: cutPicture);
     if (named.isEmpty) {
       return pictureLayer(tx, drawn);
     }
@@ -2614,6 +2779,47 @@ class ImageViewState extends State<ImageView>
         swapsDimensions: PlaneTransform.of(tx.orientation).swapsDimensions,
         child: drawn,
       ),
+    );
+  }
+
+  /// [screenSized], the picture decoded for the screen, and over it the whole
+  /// picture where it is zoomed beyond what that resolves (issue #343).
+  ///
+  /// The whole picture is asked for the first time the zoom needs more device
+  /// pixels than the screen-sized decode has ([DecodeSize.scale]), and kept
+  /// from then on, see [_zoomedBeyondScreen]. Until its first frame it draws
+  /// nothing, so the screen-sized picture stays on the screen — never the
+  /// thumbnail, never a blank. Both are children of one [Stack] whatever the
+  /// zoom, so the screen-sized [Image] is never built anew and keeps its
+  /// frame.
+  Widget buildZoomed(ImageTransform tx, Widget screenSized) {
+    var whole = zoomedPicture;
+    if (whole != null && !_zoomedBeyondScreen) {
+      var decoded = decodeSizeOf(part);
+      var shown = tx.scale * MediaQuery.devicePixelRatioOf(context);
+      _zoomedBeyondScreen = decoded != null && shown > decoded.scale;
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        screenSized,
+        if (whole != null && _zoomedBeyondScreen)
+          Image(
+            key: const Key("image-picture-whole"),
+            image: whole,
+            fit: BoxFit.fill,
+            gaplessPlayback: true,
+            frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+                wasSynchronouslyLoaded || frame != null
+                    ? child
+                    : const SizedBox.expand(),
+            // The same bytes the screen-sized picture was decoded from: what
+            // fails here has been answered there; the screen-sized picture
+            // stays.
+            errorBuilder: (context, error, stackTrace) =>
+                const SizedBox.expand(),
+          ),
+      ],
     );
   }
 
@@ -3619,6 +3825,10 @@ class _FaceRegionsState extends State<FaceRegions> {
 /// says, and hands it to the next [Image] naming the same key without a round
 /// trip. Removing the listener gives the picture back to the budget.
 class _PinnedPicture {
+  /// The picture held, so that one decoded at another size is told apart
+  /// (issue #343).
+  final ImageProvider provider;
+
   final ImageStream _stream;
   late final ImageStreamListener _listener;
 
@@ -3626,7 +3836,8 @@ class _PinnedPicture {
   /// called from both ends — a failure and the page change — exactly once.
   bool _released = false;
 
-  _PinnedPicture(this._stream, {required void Function(Object) onFailed}) {
+  _PinnedPicture(this.provider, this._stream,
+      {required void Function(Object) onFailed}) {
     _listener = ImageStreamListener(
       // Nothing to do: holding the picture *is* the purpose.
       (image, synchronousCall) {},

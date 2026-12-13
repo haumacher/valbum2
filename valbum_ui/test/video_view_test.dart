@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:valbum_ui/image_view.dart';
 import 'package:valbum_ui/resource.dart';
 import 'package:valbum_ui/thumbnails.dart';
+import 'package:valbum_ui/viewer_picture.dart';
 import 'package:valbum_ui/video_view.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -96,6 +97,7 @@ List<String> shownUrls(WidgetTester tester) => tester
 /// The URL a provider of the viewer fetches from.
 String urlOf(ImageProvider provider) => switch (provider) {
       NetworkImage(url: var url) => url,
+      ViewerImage(url: var url) => url,
       _ => thumbnailOf(provider)?.url ?? "$provider",
     };
 

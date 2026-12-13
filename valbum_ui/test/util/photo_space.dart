@@ -186,6 +186,10 @@ class PhotoSpace {
             return http.Response.bytes(transparentPixelPng, 200,
                 headers: {"content-type": "image/png"});
           }
+          if (isPictureRequest(request)) {
+            // The viewer's pictures, see `fakePictureResponse` (issue #343).
+            return fakePictureResponse(request);
+          }
           return answer(request);
         }),
       );

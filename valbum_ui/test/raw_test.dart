@@ -7,6 +7,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valbum_ui/client.dart';
 import 'package:valbum_ui/image_view.dart';
+import 'package:valbum_ui/viewer_picture.dart';
 import 'package:valbum_ui/media_picker.dart';
 import 'package:valbum_ui/thumbnails.dart';
 
@@ -26,8 +27,8 @@ void main() {
       "f.raf"
     ]) {
       var picture = viewerPicture(client, "$base/$name", mayDownload: true);
-      expect(picture, isA<NetworkImage>());
-      expect((picture as NetworkImage).url, "$base/$name?type=display");
+      expect(picture, isA<ViewerImage>());
+      expect((picture as ViewerImage).url, "$base/$name?type=display");
     }
     // Without download a raw is shown by its preview, as a JPEG is.
     expect(viewerPicture(client, "$base/solo.DNG", mayDownload: false),

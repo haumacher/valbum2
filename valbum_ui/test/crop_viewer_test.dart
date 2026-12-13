@@ -41,7 +41,7 @@ VAlbumClient cropClient(
     VAlbumClient(
       dataUrl: viewerDataUrl,
       token: "tok-1",
-      httpClient: MockClient((request) async {
+      httpClient: MockClient(servingPictures((request) async {
         requests.add(request);
         if (isThumbnailRequest(request)) {
           return http.Response.bytes(transparentPixelPng, 200,
@@ -63,7 +63,7 @@ VAlbumClient cropClient(
               headers: {"content-type": "image/jpeg"});
         }
         return http.Response("No such resource: ${request.url.path}", 404);
-      }),
+      })),
     );
 
 /// Shows `a.jpg` in the viewer, cropped where [crop] is given.

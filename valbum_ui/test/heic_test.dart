@@ -2,7 +2,6 @@
 /// (issue #186).
 library;
 
-import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:valbum_ui/app.dart';
@@ -10,6 +9,7 @@ import 'package:valbum_ui/client.dart';
 import 'package:valbum_ui/image_view.dart';
 import 'package:valbum_ui/resource.dart';
 import 'package:valbum_ui/thumbnails.dart';
+import 'package:valbum_ui/viewer_picture.dart';
 
 import 'upload_test.dart' show fileNamed;
 import 'util/fake_image_http.dart';
@@ -25,12 +25,12 @@ void main() {
       for (var name in ["IMG_1.heic", "IMG_2.HEIC", "IMG_3.heif"]) {
         var picture =
             viewerPicture(client, "$base/$name", mayDownload: true);
-        expect(picture, isA<NetworkImage>());
-        expect((picture as NetworkImage).url, "$base/$name?type=display");
+        expect(picture, isA<ViewerImage>());
+        expect((picture as ViewerImage).url, "$base/$name?type=display");
       }
       // A JPEG is still its original.
       var jpeg = viewerPicture(client, "$base/a.jpg", mayDownload: true);
-      expect((jpeg as NetworkImage).url, "$base/a.jpg");
+      expect((jpeg as ViewerImage).url, "$base/a.jpg");
       // Without download, a HEIC is shown by its preview, as a JPEG is.
       expect(viewerPicture(client, "$base/IMG_1.heic", mayDownload: false),
           isA<ThumbnailImage>());
@@ -48,7 +48,7 @@ void main() {
       for (var name in ["x.avif", "X.AVIF", "y.jxl", "Y.JXL"]) {
         expect(needsDisplayRendition(name), isTrue);
         var picture = viewerPicture(client, "$base/$name", mayDownload: true);
-        expect((picture as NetworkImage).url, "$base/$name?type=display");
+        expect((picture as ViewerImage).url, "$base/$name?type=display");
         expect(viewerPicture(client, "$base/$name", mayDownload: false),
             isA<ThumbnailImage>());
       }

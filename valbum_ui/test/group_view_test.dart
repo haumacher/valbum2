@@ -14,7 +14,8 @@ Finder memberTile(String name) => find.byKey(ValueKey("group-tile-$name"));
 /// The URL of the single image the viewer shows.
 String shownUrl(WidgetTester tester) {
   var image = tester.widget<Image>(find.byKey(const Key("image-picture")));
-  return (image.image as NetworkImage).url;
+  // The viewer's own provider, decoded for the screen or whole (#343).
+  return (wholePicture(image.image) as ViewerImage).url;
 }
 
 Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {

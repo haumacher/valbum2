@@ -5,8 +5,9 @@
 /// device token (a server started with `--auth all` refuses those requests,
 /// issue #28) nor anything the offline cache could answer from (issue #31).
 /// Every tile of the app therefore goes through this provider instead; the
-/// full-size image of the viewer stays on `Image.network`, with the token
-/// passed as a header, because caching originals is not what the cache is for.
+/// full-size picture of the viewer has its own, `ViewerImage`, which keeps
+/// the bytes only while the viewer holds the picture, because caching
+/// originals is not what the cache is for (issue #343).
 library;
 
 import 'dart:ui' as ui;

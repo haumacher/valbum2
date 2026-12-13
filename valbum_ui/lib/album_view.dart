@@ -65,6 +65,7 @@ import 'thumbnails.dart';
 import 'tile_keys.dart';
 import 'trash_view.dart' show hasTrashedImages, trashRating;
 import 'video_view.dart';
+import 'viewer_picture.dart' show viewerPictureBytes;
 import 'page_app_bar.dart';
 
 /// The clearance an album is shown with in the edit mode, see issue #46.
@@ -153,6 +154,8 @@ void forgetDecodedThumbnails() {
   cache.clear();
   cache.clearLiveImages();
   forgetThumbnailBytes();
+  // And the bytes of the pictures a viewer holds (issue #343).
+  viewerPictureBytes.clear();
 }
 
 /// The icon the app shows the given privacy level by, `null` for

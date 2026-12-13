@@ -114,7 +114,7 @@ VAlbumClient facesClient(
 }) =>
     VAlbumClient(
       dataUrl: viewerDataUrl,
-      httpClient: MockClient((request) async {
+      httpClient: MockClient(servingPictures((request) async {
         requests?.add(request);
         if (request.url.query.contains("type=people")) {
           return http.Response(
@@ -150,7 +150,7 @@ VAlbumClient facesClient(
           );
         }
         return http.Response("No such resource: ${request.url.path}", 404);
-      }),
+      })),
     );
 
 /// The assignments of the single posted request.

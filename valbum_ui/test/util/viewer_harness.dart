@@ -18,7 +18,8 @@ import 'fake_image_http.dart';
 import 'fixtures.dart';
 import 'l10n.dart';
 
-export 'fake_image_http.dart' show fakeImageRequests, withFakeImageHttp;
+export 'fake_image_http.dart'
+    show fakeImageRequests, servingPictures, withFakeImageHttp;
 
 /// The server the viewer tests talk to.
 const String viewerDataUrl = "http://server/valbum/data";
@@ -105,6 +106,10 @@ VAlbumClient recordingViewerClient(List<http.Request> requests) => VAlbumClient(
       dataUrl: viewerDataUrl,
       httpClient: MockClient((request) async {
         requests.add(request);
+        if (isPictureRequest(request)) {
+          // The viewer's pictures, see `fakePictureResponse` (issue #343).
+          return fakePictureResponse(request);
+        }
         if (isThumbnailRequest(request)) {
           return http.Response.bytes(
             transparentPixelPng,
@@ -125,9 +130,11 @@ void withEmptyImageCache() {
   var cache = PaintingBinding.instance.imageCache;
   cache.clear();
   cache.clearLiveImages();
+  viewerPictureBytes.clear();
   addTearDown(() {
     cache.clear();
     cache.clearLiveImages();
+    viewerPictureBytes.clear();
   });
 }
 
@@ -306,7 +313,12 @@ String shownPictureUrl(WidgetTester tester) =>
     providerUrl(shownPicture(tester));
 
 /// The URL a provider of the viewer fetches from.
+///
+/// A picture decoded for the screen (issue #343) is fetched from the address
+/// of the picture it is decoded from.
 String providerUrl(ImageProvider provider) => switch (provider) {
       NetworkImage(url: var url) => url,
+      ViewerImage(url: var url) => url,
+      ResizeImage(imageProvider: ViewerImage(url: var url)) => url,
       _ => thumbnailOf(provider)?.url ?? "$provider",
     };
