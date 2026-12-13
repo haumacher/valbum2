@@ -3793,6 +3793,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchTo => 'Bis';
 
   @override
+  String get searchDateRange => 'Zeitraum';
+
+  @override
+  String searchDateFromOn(String date) {
+    return 'ab $date';
+  }
+
+  @override
+  String searchDateUntil(String date) {
+    return 'bis $date';
+  }
+
+  @override
+  String get searchMedia => 'Fotos/Videos';
+
+  @override
   String get searchPlaces => 'Orte';
 
   @override

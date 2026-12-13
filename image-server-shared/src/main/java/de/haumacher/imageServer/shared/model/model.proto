@@ -1706,6 +1706,26 @@ message ThumbnailInfo {
 	 * </p>
 	 */
 	VideoPoster poster;
+
+	/**
+	 * The title of the album the picture comes from, on the cover of a folder of folders, see
+	 * issue #338.
+	 *
+	 * <p>
+	 * The album's {@link AlbumInfo#getTitle() title} as its own tile shows it, its folder name where
+	 * it has none, so that the app can name the album over the picture of a year that is shown by
+	 * one of its albums. Set only on the {@link FolderInfo#getIndexPicture() cover} of a
+	 * {@link FolderKind#FOLDER folder of folders}, whatever number of folders lie between it and the
+	 * album; empty on an album's own picture and everywhere else. It travels with the picture: a
+	 * caller who may not see the picture is shown neither.
+	 * </p>
+	 *
+	 * <p>
+	 * <b>Derived</b> by the server where it builds the cover of a listing entry and never stored,
+	 * exactly like {@link #getCrop() crop}.
+	 * </p>
+	 */
+	string album;
 }
 
 /** {@link Resource} that produced a server-side error while loading. */

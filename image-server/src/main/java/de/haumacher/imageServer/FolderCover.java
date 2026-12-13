@@ -102,8 +102,10 @@ public final class FolderCover {
 				// The album names a photograph that is not there any more.
 				return null;
 			}
-			// The region of a cropped photograph rides along, see issue #212.
-			return below(name, Crops.withRegion((AlbumInfo) sidecar, picture));
+			// The region of a cropped photograph rides along, see issue #212; and the album is
+			// named as its own tile names it, see issue #338.
+			return below(name, Crops.withRegion((AlbumInfo) sidecar, picture))
+				.setAlbum(albumTitle((AlbumInfo) sidecar, name));
 		}
 		if (sidecar instanceof ListingInfo) {
 			if (depth <= 0) {
@@ -149,7 +151,19 @@ public final class FolderCover {
 			.setTy(picture.getTy())
 			.setOrientation(picture.getOrientation())
 			.setCrop(picture.getCrop())
-			.setPoster(picture.getPoster());
+			.setPoster(picture.getPoster())
+			// The name of the album further down rides along to every folder above it; where the
+			// picture is the album's own, #of(File, ListingInfo, int) names the album itself.
+			.setAlbum(picture.getAlbum());
+	}
+
+	/**
+	 * The name of the album a folder's picture comes from, as the album's own tile shows it: its
+	 * title, its folder name where it has none, see {@link ThumbnailInfo#getAlbum()}.
+	 */
+	private static String albumTitle(AlbumInfo album, String folderName) {
+		String title = album.getTitle();
+		return title == null || title.isEmpty() ? folderName : title;
 	}
 
 	/**

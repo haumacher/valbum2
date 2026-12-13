@@ -153,17 +153,21 @@ void main() {
     expect(find.descendant(of: albumRow, matching: find.byType(FolderTile)),
         findsOneWidget,
         reason: "The listing's own tile.");
-    expect(find.byKey(const Key("search-photos")), findsOneWidget);
-    expect(find.text(testL10n.labelFilterHeading), findsOneWidget);
+    // The result line is the photos' heading (issue #333): no heading
+    // "Photos" of its own.
+    var line = find.byKey(const Key("search-result-line"));
+    expect(line, findsOneWidget);
+    expect(find.byKey(const Key("search-photos")), findsNothing);
+    expect(find.text(testL10n.labelFilterHeading), findsNothing);
     expect(find.byKey(const ValueKey("2020 Trip/x.jpg")), findsOneWidget,
         reason: "The photos the server found, below.");
     expect(
       tester.getTopLeft(find.byKey(const Key("search-albums-heading"))).dy,
-      lessThan(tester.getTopLeft(find.byKey(const Key("search-photos"))).dy),
+      lessThan(tester.getTopLeft(line).dy),
     );
     expect(
-      tester.getTopLeft(find.byKey(const Key("search-photos"))).dy,
-      lessThan(
+      tester.getBottomLeft(line).dy,
+      lessThanOrEqualTo(
           tester.getTopLeft(find.byKey(const ValueKey("2020 Trip/x.jpg"))).dy),
     );
 

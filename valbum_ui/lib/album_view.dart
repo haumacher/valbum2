@@ -102,20 +102,25 @@ enum ViewAs {
 /// "Refresh previews" and the three "View as" choices, whose text is what the
 /// user reads and may be translated — so they are built here rather than
 /// changing what every menu of the app is built from.
+///
+/// An entry that needs what is not there yet ([enabled] false) stands greyed
+/// out, as the app's [menuItem] does it — the search view's ⋮ (issue #333).
 PopupMenuItem<void Function(BuildContext)> keyedMenuItem(
   Key key,
   IconData icon,
   String text,
-  void Function(BuildContext) action,
-) =>
+  void Function(BuildContext) action, {
+  bool enabled = true,
+}) =>
     PopupMenuItem<void Function(BuildContext)>(
       key: key,
       value: action,
+      enabled: enabled,
       child: Row(
         children: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: Icon(icon, color: Colors.blueAccent),
+            child: Icon(icon, color: enabled ? Colors.blueAccent : Colors.grey),
           ),
           // Wraps instead of overflowing the menu at a long text.
           Flexible(child: Text(text)),
@@ -179,6 +184,70 @@ enum LeaveEdit {
 IconData selectSameCameraIcon(ImagePart image) =>
     image.camera.isEmpty ? Icons.no_photography : Icons.photo_camera;
 
+/// What the page above an [AlbumContent] without a menu of its own
+/// ([AlbumContent.showMenu] false) offers of the photographs shown, in its own
+/// menu: the search view's ⋮ (issue #333) — the select mode and the download
+/// of all the view shows, under the rights of the album.
+///
+/// The album tells it when it is shown and when it is gone; the page listens
+/// and builds its menu anew. It reaches nothing else of the album.
+class AlbumContentController extends ChangeNotifier {
+  AlbumContentState? _shown;
+
+  bool _disposed = false;
+
+  /// Whether the select mode is offered, see [AlbumContentState.maySelect].
+  bool get maySelect => _shown?.maySelect ?? false;
+
+  /// How many originals [download] takes: every photograph the view shows,
+  /// where the album allows the download; none while no album is shown.
+  int get downloadCount => _shown?.viewDownloads.length ?? 0;
+
+  /// Enters the select mode, nothing selected.
+  void selectPhotos() => _shown?.enterSelectMode();
+
+  /// Downloads every photograph the view shows, as the album's own menu
+  /// downloads the view, see [AlbumContentState.downloadSelection].
+  Future<void> download() async {
+    var shown = _shown;
+    if (shown == null) {
+      return;
+    }
+    var images = shown.viewDownloads;
+    if (images.isNotEmpty) {
+      await shown.downloadSelection(images);
+    }
+  }
+
+  void _attach(AlbumContentState state) {
+    _shown = state;
+    _changedLater();
+  }
+
+  void _detach(AlbumContentState state) {
+    if (identical(_shown, state)) {
+      _shown = null;
+      _changedLater();
+    }
+  }
+
+  /// Tells the page after the frame: the album is attached while the tree is
+  /// built, when the page must not be rebuilt.
+  void _changedLater() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) {
+        notifyListeners();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
 class AlbumContent extends StatefulWidget {
   final VAlbumState albumState;
   final AlbumInfo album;
@@ -211,6 +280,16 @@ class AlbumContent extends StatefulWidget {
   /// view (issue #302).
   final bool dimmed;
 
+  /// Whether the album's floating controls stand over the photographs — its
+  /// way up and its ⋮ — and the title row they float in. The search view
+  /// has its own bar with its own ⋮ and turns them off (issue #333): what
+  /// that menu does with the photographs it asks of [controller].
+  final bool showMenu;
+
+  /// What a page with a menu of its own ([showMenu] false) does with the
+  /// photographs shown, see [AlbumContentController]; `null` in an album.
+  final AlbumContentController? controller;
+
   const AlbumContent(
     this.albumState,
     this.album,
@@ -222,6 +301,8 @@ class AlbumContent extends StatefulWidget {
     this.collectSelected,
     this.header,
     this.dimmed = false,
+    this.showMenu = true,
+    this.controller,
   });
 
   @override
@@ -409,6 +490,7 @@ class AlbumContentState extends State<AlbumContent>
     // album's search must not take over the album's guard (issue #265).
     widget.albumState.navigator.delegate
         .registerLeaveGuard(widget.albumState.statePath, _leaveGuard);
+    widget.controller?._attach(this);
   }
 
   @override
@@ -428,6 +510,10 @@ class AlbumContentState extends State<AlbumContent>
   @override
   void didUpdateWidget(AlbumContent oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller, widget.controller)) {
+      oldWidget.controller?._detach(this);
+      widget.controller?._attach(this);
+    }
     if (!identical(oldWidget.album, widget.album)) {
       _layoutOrientation.clear();
       selection.clear();
@@ -622,6 +708,7 @@ class AlbumContentState extends State<AlbumContent>
   void dispose() {
     widget.albumState.navigator.delegate
         .unregisterLeaveGuard(widget.albumState.statePath, _leaveGuard);
+    widget.controller?._detach(this);
     _dragScroller.dispose();
     // The search view hides its bar while the select mode's is shown (issue
     // #243): results gone in the mode give it back, after the frame — the
@@ -1841,6 +1928,13 @@ class AlbumContentState extends State<AlbumContent>
     }
     return shownImages(shownParts(shownAlbum).toSet());
   }
+
+  /// What the download of the whole view takes where the page above offers
+  /// it in its own menu ([AlbumContentController.download], issue #333): as
+  /// [downloadImages], the search view's results included.
+  List<ImagePart> get viewDownloads => rights.mayDownload
+      ? shownImages(shownParts(shownAlbum).toSet())
+      : const [];
 
   /// The images of [parts] the album shows, see [downloadImages]: a group is
   /// its representative, which is what its tile shows (and rates it by).
@@ -3664,7 +3758,10 @@ class AlbumContentState extends State<AlbumContent>
               },
             ),
           ),
-          if (!editMode && !selectMode && widget.albumState.path.isNotEmpty)
+          if (widget.showMenu &&
+              !editMode &&
+              !selectMode &&
+              widget.albumState.path.isNotEmpty)
             Positioned(
               top: insets.top + floatingMargin,
               left: insets.left + floatingMargin,
@@ -3676,7 +3773,7 @@ class AlbumContentState extends State<AlbumContent>
           // (issue #309). The view of an entry of the bell offers the way
           // back to its album (issue #268) and what its menu does with the
           // photographs shown (#295).
-          if (!editMode && !selectMode)
+          if (widget.showMenu && !editMode && !selectMode)
             Positioned(
               top: insets.top + floatingMargin,
               right: insets.right + floatingMargin,
@@ -3835,21 +3932,28 @@ class AlbumContentState extends State<AlbumContent>
     var blockTop = 0.0;
 
     if (!editMode) {
-      result.add(
-        SliverToBoxAdapter(
-          child: Padding(
-            // Between the floating up button and the menu, in the row they
-            // float in: the side padding keeps a long title from running
-            // underneath them, the top padding centres a single line on them.
-            padding: const EdgeInsets.fromLTRB(64, 12, 64, 4),
-            child: Text(
-              self.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 28, color: Colors.white),
+      // Without floating controls (the search view, issue #333) no row is
+      // kept free for them: a title stands only where there is one.
+      if (widget.showMenu || self.title.isNotEmpty) {
+        result.add(
+          SliverToBoxAdapter(
+            child: Padding(
+              // Between the floating up button and the menu, in the row they
+              // float in: the side padding keeps a long title from running
+              // underneath them, the top padding centres a single line on
+              // them.
+              padding: widget.showMenu
+                  ? const EdgeInsets.fromLTRB(64, 12, 64, 4)
+                  : const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                self.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 28, color: Colors.white),
+              ),
             ),
           ),
-        ),
-      );
+        );
+      }
       // When the album is, under its own title and above its subtitle, in the
       // same words the listing tile says it in, see issue #107. The key is
       // `album-heading-date` because `album-date` is the field of the

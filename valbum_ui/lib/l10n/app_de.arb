@@ -1228,5 +1228,9 @@
   "imagePropertiesEdit": "Bearbeiten",
   "imagePropertiesLabels": "Labels",
   "errorHere": "Hier ist etwas schiefgegangen.",
-  "searchAlbumsHeading": "Alben"
+  "searchAlbumsHeading": "Alben",
+  "searchDateRange": "Zeitraum",
+  "searchDateFromOn": "ab {date}",
+  "searchDateUntil": "bis {date}",
+  "searchMedia": "Fotos/Videos"
 }

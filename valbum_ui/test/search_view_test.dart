@@ -14,6 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/resource.dart';
+import 'package:valbum_ui/search_view.dart' show SearchView;
 
 import 'l10n_german_test.dart' show speakGerman;
 import 'util/fake_image_http.dart';
@@ -133,6 +134,19 @@ Future<VAlbumRouterDelegate> pumpRoute(
 Future<void> settle(WidgetTester tester) =>
     withFakeImageHttp(() => tester.pumpAndSettle());
 
+/// Opens the one ⋮ of the search page, in its bar (issue #333).
+Future<void> openSearchMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key("search-menu")));
+  await settle(tester);
+}
+
+/// Taps the entry [key] of the search page's ⋮.
+Future<void> tapSearchMenuEntry(WidgetTester tester, String key) async {
+  await openSearchMenu(tester);
+  await tester.tap(find.byKey(Key(key)));
+  await settle(tester);
+}
+
 /// Chooses Anne in the person chooser.
 Future<void> chooseAnne(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key("search-add-persons")));
@@ -166,7 +180,7 @@ void main() {
     await pumpRoute(tester, space, const SearchRoute([]));
 
     await chooseAnne(tester);
-    await tester.tap(find.byKey(const Key("search-camera")));
+    await tester.tap(find.byKey(const Key("search-add-camera")));
     await settle(tester);
     await tester.tap(find.byKey(const Key("search-camera-Pixel 7")));
     await settle(tester);
@@ -235,8 +249,7 @@ void main() {
     var delegate = await pumpRoute(tester, space, const SearchRoute([]));
     await chooseAnne(tester);
 
-    await tester.tap(find.byKey(const Key("search-save-as-view")));
-    await settle(tester);
+    await tapSearchMenuEntry(tester, "search-save-as-view");
     await tester.tap(find.byKey(const Key("picker-confirm")));
     await settle(tester);
     expect(find.byKey(const Key("save-as-view-title")), findsOneWidget);
@@ -274,10 +287,23 @@ void main() {
     await settle(tester);
 
     expect(delegate.route, const SearchRoute([]));
-    expect(find.text(l10n.editSearch), findsOneWidget);
     expect(find.byKey(const Key("search-person-p1")), findsOneWidget);
+    // The save button stands in the bar, before its ⋮ (issue #333).
+    var bar = find.descendant(
+        of: find.byType(SearchView), matching: find.byType(AppBar));
+    var save = find.byKey(const Key("search-save-edit"));
+    expect(find.descendant(of: bar, matching: save), findsOneWidget);
+    expect(
+        tester.getRect(save).right,
+        lessThanOrEqualTo(
+            tester.getRect(find.byKey(const Key("search-menu"))).left));
+    await openSearchMenu(tester);
+    expect(find.byKey(const Key("search-save-as-view")), findsNothing,
+        reason: "A saved search being edited is saved by its button.");
+    await tester.tapAt(const Offset(4, 590));
+    await settle(tester);
 
-    await tester.tap(find.byKey(const Key("search-camera")));
+    await tester.tap(find.byKey(const Key("search-add-camera")));
     await settle(tester);
     await tester.tap(find.byKey(const Key("search-camera-Pixel 7")));
     await settle(tester);
@@ -359,8 +385,7 @@ void main() {
     await pumpRoute(tester, space, const SearchRoute([]));
     await chooseAnne(tester);
 
-    await tester.tap(find.byKey(const Key("search-create-collection")));
-    await settle(tester);
+    await tapSearchMenuEntry(tester, "search-create-collection");
     await tapPickerRow(tester, "Best");
     await settle(tester);
     await tester.tap(find.byKey(const Key("picker-confirm")));
@@ -381,7 +406,10 @@ void main() {
     var space = Space();
     await pumpRoute(tester, space, const SearchRoute([]));
 
-    expect(find.text(german.searchAction), findsOneWidget);
+    expect(find.text(german.searchText), findsOneWidget,
+        reason: "The field in the bar says what the page is (issue #333).");
+    expect(find.text(german.searchDateRange), findsOneWidget);
+    expect(find.text(german.searchMedia), findsOneWidget);
     expect(find.text(german.searchChooseHint), findsOneWidget);
     expect(german.searchChooseHint, isNot(l10n.searchChooseHint));
     expect(german.saveAsView, isNot(l10n.saveAsView));

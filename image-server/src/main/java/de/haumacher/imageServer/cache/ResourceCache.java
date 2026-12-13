@@ -1386,7 +1386,13 @@ public class ResourceCache {
 					if (chosen != null) {
 						// A cropped photograph is shown cut, and the tile asks for its region, see
 						// ThumbnailInfo#getCrop() and issue #212.
-						folderInfo.setIndexPicture(de.haumacher.imageServer.Crops.withRegion(albumInfo, chosen));
+						ThumbnailInfo cover = de.haumacher.imageServer.Crops.withRegion(albumInfo, chosen);
+						if (!cover.getAlbum().isEmpty()) {
+							// An album's own tile names no album, see issue #338: a name a sidecar
+							// should never have held is dropped by the copy, which carries none.
+							cover = de.haumacher.imageServer.Crops.copy(cover);
+						}
+						folderInfo.setIndexPicture(cover);
 					}
 					if (albumInfo.getKind() != AlbumKind.SEARCH) {
 						// An album and the inbox: the sidecar is the truth for the files it lists,

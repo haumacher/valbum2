@@ -12,7 +12,6 @@ import 'package:valbum_ui/main.dart';
 import 'search_select_test.dart'
     show SelectSpace, listedChoices, markOf, tall, tile;
 import 'search_view_test.dart' show chooseAnne, pumpRoute, settle;
-import 'util/l10n.dart';
 
 String manyLabels() => '{"persons":[{"id":"p1","name":"Anne"}],"places":[],'
     '"labels":[${[
@@ -89,6 +88,7 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key("select-mode-count")), findsNothing);
     expect(find.byKey(const Key("search-criteria")), findsOneWidget);
-    expect(find.text(testL10n.searchAction), findsWidgets);
+    expect(find.byKey(const Key("search-menu")), findsOneWidget,
+        reason: "The page's bar is back.");
   });
 }

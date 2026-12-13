@@ -14,7 +14,8 @@ import 'package:valbum_ui/search_query.dart';
 import 'search_address_test.dart'
     show AlbumSpace, criteriaInLocation, criteriaOf;
 import 'search_view_test.dart'
-    show chooseAnne, json, options, pathOf, pumpRoute, settle;
+    show chooseAnne, json, options, pathOf, pumpRoute, settle,
+        tapSearchMenuEntry;
 import 'util/l10n.dart';
 import 'util/search_entry.dart';
 
@@ -93,8 +94,9 @@ void main() {
     var space = ScopeSpace();
     await pumpRoute(tester, space, const SearchRoute([]));
 
-    expect(find.byKey(const Key("search-any-of")), findsOneWidget);
     expect(scopeChip, findsNothing);
+    expect(find.byKey(const Key("search-chosen")), findsNothing,
+        reason: "Nothing chosen, no row of what is chosen (issue #333).");
   });
 
   testWidgets('removing the scope searches the whole library for the same',
@@ -143,8 +145,7 @@ void main() {
     await settle(tester);
     await chooseAnne(tester);
 
-    await tester.tap(find.byKey(const Key("search-save-as-view")));
-    await settle(tester);
+    await tapSearchMenuEntry(tester, "search-save-as-view");
 
     expect(tester.widget<FolderPicker>(find.byType(FolderPicker)).initialPath,
         ["2024"],

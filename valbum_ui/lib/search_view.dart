@@ -15,6 +15,16 @@
 /// the same search; a change of them replaces the location rather than adding
 /// a step to the history, see `VAlbumRouterDelegate.searchChanged`.
 ///
+/// The page (issue #333): the bar is the search field, with the AI search and
+/// the one ⋮ of the page — "Save as view…", "Add all to album (as
+/// reference)…", "Select photos…", "Download" and "Reload"; the results'
+/// own floating ⋮ is turned off ([AlbumContent.showMenu]) and reached through
+/// an [AlbumContentController]. Below the bar the chosen criteria stand in a
+/// row of their own, shown only where something is chosen, above the row
+/// that adds them (`+ Persons`, `+ Date range`, … `+ Photos/videos`); the
+/// number found and the grouping share the result line above the photos, one
+/// row on a wide screen and two on a narrow one.
+///
 /// The server answers the search as an album of [AlbumKind.search] whose
 /// photographs are named by their path below the folder, so the album grid
 /// shows them as an album of the folder would: every thumbnail and every
@@ -47,7 +57,7 @@
 /// turns into "Any of these", which finds what matches one of them.
 ///
 /// Where the space has content search on ([SearchOptions.content], issue
-/// #257), "AI search" next to the search field takes its text as a
+/// #257), "AI search" in the bar beside the search field takes its text as a
 /// description of what the photos show: the server ranks by it, the most
 /// similar first, a page at a time ("Show more"), and the other chips narrow
 /// what is ranked. The result is shown in the server's order, ungrouped
@@ -78,8 +88,8 @@
 /// Where the criteria hold a text that is not excluded, plain or AI search,
 /// the results start with the albums and folders the text finds (issue
 /// #332), asked of the server's folder search below the folder searched and
-/// shown with the listing's own folder tiles under "Albums", the photos then
-/// under "Photos" ([SearchAlbums]). The row is absent where nothing matches,
+/// shown with the listing's own folder tiles under "Albums", the result line
+/// and the photos then below them ([SearchAlbums]). The row is absent where nothing matches,
 /// inside one album, and where the folder search fails or refuses — silently.
 /// Albums found are a result: "nothing found" only where neither was found.
 ///
@@ -93,6 +103,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'action_guard.dart';
 import 'album_date.dart';
@@ -472,6 +483,8 @@ class SearchViewState extends State<SearchView> {
     _listened = session;
     _listened.resourceAt = widget.albumState.navigator.delegate.resourceAt;
     _listened.addListener(_changed);
+    // The menu of the bar follows what the results offer (issue #333).
+    _content.addListener(_menuChanged);
     // The choosers wait for the options, and say why where they failed.
     _listened.askOptions(client, path);
     _text.text = _listened.criteria.text;
@@ -483,6 +496,8 @@ class SearchViewState extends State<SearchView> {
 
   @override
   void dispose() {
+    _content.removeListener(_menuChanged);
+    _content.dispose();
     _cutTimer?.cancel();
     _listened.removeListener(_changed);
     _text.dispose();
@@ -506,6 +521,13 @@ class SearchViewState extends State<SearchView> {
     }
   }
 
+  /// The results shown changed what the menu of the bar offers.
+  void _menuChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   /// The results entered or left the select mode, see [_selecting].
   void _selectModeChanged(bool on) {
     if (mounted) {
@@ -523,9 +545,17 @@ class SearchViewState extends State<SearchView> {
     widget.albumState.navigator.delegate.searchChanged(context);
   }
 
+  /// What the results offer the menu of the bar (issue #333): the select
+  /// mode and the download of what they show.
+  final AlbumContentController _content = AlbumContentController();
+
+  /// From which width of the screen the AI search is a chip with its label in
+  /// the bar, and the result line one row (issue #333); below it an icon with
+  /// the label as its tooltip, and the line's two parts one above the other.
+  static const double wideFrom = 600;
+
   @override
   Widget build(BuildContext context) {
-    var l10n = _l10n;
     var editing = session.edited != null;
     // The select mode's bar is the results' own (issue #243): it replaces
     // this bar and the criteria while the mode is on, and shows its own line
@@ -533,39 +563,31 @@ class SearchViewState extends State<SearchView> {
     var selecting = _selecting;
     var options = session.options?.value ?? SearchOptions();
     var cut = selecting ? null : _cutOf(options);
+    var aiSearch = _contentToggle(options);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: selecting
           ? null
-          // Black like the results under it (issue #310).
+          // Black like the results under it (issue #310). The bar is the
+          // search field (issue #333): no title, the field says what the
+          // page is.
           : PageAppBar.black(
               leading: WayBackButton(
                 key: const Key("search-up"),
                 onPressed: leave,
               ),
               automaticallyImplyLeading: false,
-              title: Text(editing ? l10n.editSearch : l10n.searchAction),
+              title: searchField(),
               actions: [
+                if (aiSearch != null) aiSearch,
                 if (editing)
                   IconButton(
                     key: const Key("search-save-edit"),
                     icon: const Icon(Icons.save),
-                    tooltip: l10n.save,
+                    tooltip: _l10n.save,
                     onPressed: session.criteria.isEmpty ? null : saveEdit,
-                  )
-                else
-                  IconButton(
-                    key: const Key("search-save-as-view"),
-                    icon: const Icon(Icons.bookmark_add_outlined),
-                    tooltip: l10n.saveAsView,
-                    onPressed: session.criteria.isEmpty ? null : saveAsView,
                   ),
-                IconButton(
-                  key: const Key("search-create-collection"),
-                  icon: const Icon(Icons.add_link),
-                  tooltip: l10n.addAllToAlbumAsReference,
-                  onPressed: session.result == null ? null : addAllAsReferences,
-                ),
+                searchMenu(),
               ],
             ),
       body: Column(
@@ -609,41 +631,195 @@ class SearchViewState extends State<SearchView> {
     widget.albumState.showParent();
   }
 
+  // --- The bar (issue #333). ---
+
+  /// The search field, the bar's title filling the room between the way
+  /// back and the actions; Enter searches.
+  Widget searchField() {
+    var l10n = _l10n;
+    var criteria = session.criteria;
+    return TextField(
+      key: const Key("search-text"),
+      controller: _text,
+      style: const TextStyle(color: Colors.white),
+      textInputAction: TextInputAction.search,
+      // On the centre line of the bar: the underline border puts the text
+      // at the top of the row the 48 px of the prefix button make.
+      textAlignVertical: TextAlignVertical.center,
+      decoration: InputDecoration(
+        isDense: true,
+        // The exclusion of the text: the field has no chip to press long,
+        // its long press selects (issue #242).
+        prefixIcon: IconButton(
+          key: Key(
+            criteria.excludes(SearchKind.text)
+                ? "search-text-exclude-excluded"
+                : "search-text-exclude",
+          ),
+          isSelected: criteria.excludes(SearchKind.text),
+          icon: const Icon(Icons.search, color: Colors.white70),
+          selectedIcon: const Icon(
+            Icons.block,
+            color: Colors.redAccent,
+          ),
+          tooltip: l10n.searchExclude,
+          // A description of what the photos show ranks, and is never
+          // excluded (issue #257).
+          onPressed: criteria.has(SearchKind.text) && !criteria.textRanks
+              ? () => _choose(
+                    session.criteria
+                        .copyWith(text: _text.text)
+                        .toggled(SearchKind.text),
+                  )
+              : null,
+        ),
+        hintText: criteria.textRanks ? l10n.searchContentHint : l10n.searchText,
+        hintStyle: const TextStyle(color: Colors.white54),
+      ),
+      onSubmitted: (value) => _choose(session.criteria.copyWith(text: value)),
+    );
+  }
+
+  /// The AI search in the bar, where the space has it on (issue #257) — or
+  /// where the criteria are one already, so that it can be left; `null`
+  /// elsewhere. A photo as the query is one as well: on, and left by
+  /// removing the photo's chip. A chip with its label on a wide screen, an
+  /// icon with the label as its tooltip on a narrow one (issue #333).
+  Widget? _contentToggle(SearchOptions options) {
+    var l10n = _l10n;
+    var criteria = session.criteria;
+    if (!options.content && !criteria.byWhatTheyShow) {
+      return null;
+    }
+    var on = criteria.byWhatTheyShow;
+    void Function(bool on)? toggle = criteria.similar != null
+        ? null
+        : (on) {
+            session.byContent(on, _text.text, client, path);
+            widget.albumState.navigator.delegate.searchChanged(context);
+          };
+    if (MediaQuery.sizeOf(context).width >= wideFrom) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: FilterChip(
+          key: const Key("search-by-content"),
+          avatar: const Icon(Icons.auto_awesome, size: 18),
+          label: Text(l10n.searchByContent),
+          tooltip: l10n.searchByContentTooltip,
+          selected: on,
+          onSelected: toggle,
+        ),
+      );
+    }
+    return IconButton(
+      key: const Key("search-by-content"),
+      isSelected: on,
+      icon: const Icon(Icons.auto_awesome_outlined),
+      selectedIcon: const Icon(Icons.auto_awesome, color: Colors.amberAccent),
+      tooltip: l10n.searchByContent,
+      onPressed: toggle == null ? null : () => toggle(!on),
+    );
+  }
+
+  /// The one ⋮ of the page (issue #333): what is kept of the search, what
+  /// is done with the photos found, and the reload. An entry that needs a
+  /// result or criteria stands disabled without them.
+  Widget searchMenu() {
+    var l10n = _l10n;
+    var criteria = session.criteria;
+    var editing = session.edited != null;
+    var content = _content;
+    return KeyedSubtree(
+      key: const Key("search-menu"),
+      child: menu(context, [
+        if (!editing)
+          keyedMenuItem(
+            const Key("search-save-as-view"),
+            Icons.bookmark_add_outlined,
+            l10n.saveAsView,
+            (_) => saveAsView(),
+            enabled: !criteria.isEmpty,
+          ),
+        keyedMenuItem(
+          const Key("search-create-collection"),
+          Icons.add_link,
+          l10n.addAllToAlbumAsReference,
+          (_) => addAllAsReferences(),
+          enabled: session.result != null,
+        ),
+        keyedMenuItem(
+          const Key("select-mode"),
+          Icons.check_circle_outline,
+          l10n.selectPhotos,
+          (_) => content.selectPhotos(),
+          enabled: content.maySelect,
+        ),
+        keyedMenuItem(
+          const Key("download-selection"),
+          Icons.download,
+          l10n.rightLabelDownload,
+          (_) => content.download(),
+          enabled: content.downloadCount > 0,
+        ),
+        const PopupMenuDivider(),
+        keyedMenuItem(
+          const Key("search-reload"),
+          Icons.update,
+          l10n.reload,
+          (_) => session.run(client, path),
+          enabled: !criteria.isEmpty,
+        ),
+      ]),
+    );
+  }
+
   // --- The criteria. ---
 
-  /// The chips of the criteria, and the text field.
+  /// The criteria (issue #333): what is chosen above, where anything is,
+  /// and what can be added below.
   Widget criteriaBar(SearchOptions options) {
+    var chosen = chosenRow(options);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      child: Column(
+        key: const Key("search-criteria"),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (chosen != null) ...[chosen, const SizedBox(height: 8)],
+          addRow(),
+        ],
+      ),
+    );
+  }
+
+  /// How many criteria are chosen: each a row of the query.
+  static int _chosenCount(SearchCriteria criteria) =>
+      criteria.persons.length +
+      criteria.excludedPersons.length +
+      criteria.places.length +
+      criteria.excludedPlaces.length +
+      criteria.labels.length +
+      criteria.excludedLabels.length +
+      (criteria.has(SearchKind.date) ? 1 : 0) +
+      (criteria.has(SearchKind.rating) ? 1 : 0) +
+      (criteria.has(SearchKind.camera) ? 1 : 0) +
+      (criteria.has(SearchKind.text) ? 1 : 0) +
+      (criteria.media != SearchMediaKind.all ? 1 : 0) +
+      (criteria.similar != null ? 1 : 0);
+
+  /// The chips of what is chosen, each with its ✕; `null` where nothing is.
+  /// A tap opens its chooser again, a long press or a secondary click turns
+  /// it into "Not: …" (issue #242).
+  Widget? chosenRow(SearchOptions options) {
     var l10n = _l10n;
     var criteria = session.criteria;
     var personNames = {for (var p in options.persons) p.id: p.name};
     var placeNames = {for (var p in options.places) p.geonameId: p.name};
     var ratingNames = _ratingNames(l10n);
     var anyOf = criteria.anyOf && !criteria.ranks;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-      child: _chips(options, l10n, criteria, personNames, placeNames,
-          ratingNames, anyOf, _cutOf(options)),
-    );
-  }
-
-  /// The chips and the field of [criteriaBar].
-  Widget _chips(
-    SearchOptions options,
-    AppLocalizations l10n,
-    SearchCriteria criteria,
-    Map<String, String> personNames,
-    Map<int, String> placeNames,
-    Map<int, String> ratingNames,
-    bool anyOf,
-    _Cut? cut,
-  ) {
-    return Wrap(
-      key: const Key("search-criteria"),
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ..._scopeChip(),
+    var chips = <Widget>[
+      ..._scopeChip(),
+      if (_chosenCount(criteria) >= 2)
         ActionChip(
           key: const Key("search-any-of"),
           avatar: Icon(
@@ -656,243 +832,244 @@ class SearchViewState extends State<SearchView> {
               ? null
               : () => _choose(criteria.copyWith(anyOf: !criteria.anyOf)),
         ),
-        if (criteria.similar != null) _similarChip(criteria.similar!),
-        for (var (person, excluded) in _rows(
-          criteria.persons,
-          criteria.excludedPersons,
-        ))
-          _valueChip<String>(
-            key: "search-person-$person",
-            icon: Icons.person,
-            name: personNames[person] ?? person,
-            value: person,
-            excluded: excluded,
-            included: criteria.persons,
-            excludedValues: criteria.excludedPersons,
-            choose: (included, excludedValues) => _choose(
-              criteria.copyWith(
-                persons: included,
-                excludedPersons: excludedValues,
-              ),
-            ),
-          ),
-        ActionChip(
-          key: const Key("search-add-persons"),
-          avatar: const Icon(Icons.person_add_alt, size: 18),
-          label: Text(l10n.searchPersons),
+      for (var (person, excluded) in _rows(
+        criteria.persons,
+        criteria.excludedPersons,
+      ))
+        _valueChip<String>(
+          key: "search-person-$person",
+          icon: Icons.person,
+          name: personNames[person] ?? person,
+          value: person,
+          excluded: excluded,
+          included: criteria.persons,
+          excludedValues: criteria.excludedPersons,
           onPressed: choosePersons,
-        ),
-        _dateChip(
-          key: "search-from",
-          label: l10n.searchFrom,
-          value: criteria.from,
-          onPicked: (day) => _choose(criteria.copyWith(from: day)),
-          onCleared: () => _choose(criteria.copyWith(clearFrom: true)),
-        ),
-        _dateChip(
-          key: "search-to",
-          label: l10n.searchTo,
-          value: criteria.to,
-          onPicked: (day) => _choose(criteria.copyWith(to: day)),
-          onCleared: () => _choose(criteria.copyWith(clearTo: true)),
-        ),
-        for (var (place, excluded) in _rows(
-          criteria.places,
-          criteria.excludedPlaces,
-        ))
-          _valueChip<int>(
-            key: "search-place-$place",
-            icon: Icons.place,
-            name: placeNames[place] ?? "$place",
-            value: place,
-            excluded: excluded,
-            included: criteria.places,
-            excludedValues: criteria.excludedPlaces,
-            choose: (included, excludedValues) => _choose(
-              criteria.copyWith(
-                places: included,
-                excludedPlaces: excludedValues,
-              ),
+          choose: (included, excludedValues) => _choose(
+            criteria.copyWith(
+              persons: included,
+              excludedPersons: excludedValues,
             ),
           ),
-        ActionChip(
-          key: const Key("search-add-places"),
-          avatar: const Icon(Icons.add_location_alt_outlined, size: 18),
-          label: Text(l10n.searchPlaces),
+        ),
+      for (var (place, excluded) in _rows(
+        criteria.places,
+        criteria.excludedPlaces,
+      ))
+        _valueChip<int>(
+          key: "search-place-$place",
+          icon: Icons.place,
+          name: placeNames[place] ?? "$place",
+          value: place,
+          excluded: excluded,
+          included: criteria.places,
+          excludedValues: criteria.excludedPlaces,
           onPressed: choosePlaces,
-        ),
-        for (var (label, excluded) in _rows(
-          criteria.labels,
-          criteria.excludedLabels,
-        ))
-          _valueChip<String>(
-            key: "search-label-$label",
-            icon: Icons.label_outline,
-            name: label,
-            value: label,
-            excluded: excluded,
-            included: criteria.labels,
-            excludedValues: criteria.excludedLabels,
-            choose: (included, excludedValues) => _choose(
-              criteria.copyWith(
-                labels: included,
-                excludedLabels: excludedValues,
-              ),
+          choose: (included, excludedValues) => _choose(
+            criteria.copyWith(
+              places: included,
+              excludedPlaces: excludedValues,
             ),
           ),
-        ActionChip(
-          key: const Key("search-add-labels"),
-          avatar: const Icon(Icons.new_label_outlined, size: 18),
-          label: Text(l10n.searchLabels),
+        ),
+      for (var (label, excluded) in _rows(
+        criteria.labels,
+        criteria.excludedLabels,
+      ))
+        _valueChip<String>(
+          key: "search-label-$label",
+          icon: Icons.label_outline,
+          name: label,
+          value: label,
+          excluded: excluded,
+          included: criteria.labels,
+          excludedValues: criteria.excludedLabels,
           onPressed: chooseLabels,
-        ),
-        criteria.minRating == null
-            ? ActionChip(
-                key: const Key("search-rating"),
-                avatar: const Icon(Icons.star_border, size: 18),
-                label: Text(l10n.searchRating),
-                onPressed: chooseRating,
-              )
-            : _kindChip(
-                key: "search-rating",
-                kind: SearchKind.rating,
-                icon: Icons.star,
-                name: l10n.searchRatingAtLeast(
-                  ratingNames[criteria.minRating] ?? "",
-                ),
-                onPressed: chooseRating,
-                onDeleted: () =>
-                    _choose(criteria.copyWith(clearMinRating: true)),
-              ),
-        criteria.camera == null
-            ? ActionChip(
-                key: const Key("search-camera"),
-                avatar: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: Text(l10n.searchCamera),
-                onPressed: chooseCamera,
-              )
-            : _kindChip(
-                key: "search-camera",
-                kind: SearchKind.camera,
-                icon: Icons.photo_camera,
-                name: criteria.camera!,
-                onPressed: chooseCamera,
-                onDeleted: () => _choose(criteria.copyWith(clearCamera: true)),
-              ),
-        criteria.groupBy.isEmpty
-            ? ActionChip(
-                key: const Key("search-group-by"),
-                avatar: const Icon(Icons.segment, size: 18),
-                label: Text(l10n.groupByTitle),
-                onPressed: chooseGrouping,
-              )
-            : InputChip(
-                key: const Key("search-group-by"),
-                avatar: const Icon(Icons.segment, size: 18),
-                label: Text(
-                  l10n.searchGroupedBy(
-                    criteria.groupBy
-                        .map((key) => searchGroupName(l10n, key))
-                        .join(" › "),
-                  ),
-                ),
-                onPressed: chooseGrouping,
-                onDeleted: () => _choose(criteria.copyWith(groupBy: const [])),
-              ),
-        DropdownButton<SearchMediaKind>(
-          key: const Key("search-media"),
-          value: criteria.media,
-          dropdownColor: Colors.grey.shade900,
-          style: const TextStyle(color: Colors.white),
-          underline: const SizedBox.shrink(),
-          items: [
-            DropdownMenuItem(
-              value: SearchMediaKind.all,
-              child: Text(l10n.searchMediaAll),
+          choose: (included, excludedValues) => _choose(
+            criteria.copyWith(
+              labels: included,
+              excludedLabels: excludedValues,
             ),
-            DropdownMenuItem(
-              value: SearchMediaKind.photos,
-              child: Text(l10n.searchMediaPhotos),
-            ),
-            DropdownMenuItem(
-              value: SearchMediaKind.videos,
-              child: Text(l10n.searchMediaVideos),
-            ),
-          ],
-          onChanged: (value) {
-            if (value != null) {
-              _choose(criteria.copyWith(media: value));
-            }
-          },
-        ),
-        SizedBox(
-          width: 280,
-          child: TextField(
-            key: const Key("search-text"),
-            controller: _text,
-            style: const TextStyle(color: Colors.white),
-            textInputAction: TextInputAction.search,
-            // On the centre line of the chips beside it: the underline
-            // border puts the text at the top of the row the 48 px of the
-            // prefix button make, high above the chips' labels.
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              isDense: true,
-              // The exclusion of the text: the field has no chip to press
-              // long, its long press selects (issue #242).
-              prefixIcon: IconButton(
-                key: Key(
-                  criteria.excludes(SearchKind.text)
-                      ? "search-text-exclude-excluded"
-                      : "search-text-exclude",
-                ),
-                isSelected: criteria.excludes(SearchKind.text),
-                icon: const Icon(Icons.search, color: Colors.white70),
-                selectedIcon: const Icon(
-                  Icons.block,
-                  color: Colors.redAccent,
-                ),
-                tooltip: l10n.searchExclude,
-                // A description of what the photos show ranks, and is
-                // never excluded (issue #257).
-                onPressed: criteria.has(SearchKind.text) && !criteria.textRanks
-                    ? () => _choose(
-                          session.criteria
-                              .copyWith(text: _text.text)
-                              .toggled(SearchKind.text),
-                        )
-                    : null,
-              ),
-              hintText:
-                  criteria.textRanks ? l10n.searchContentHint : l10n.searchText,
-              hintStyle: const TextStyle(color: Colors.white54),
-            ),
-            onSubmitted: (value) =>
-                _choose(session.criteria.copyWith(text: value)),
           ),
         ),
-        // The AI search, where the space has it on (issue #257) — or
-        // where the criteria are one already, so that it can be left. A
-        // photo as the query is one as well: on, and left by removing the
-        // photo's chip.
-        if (options.content || criteria.byWhatTheyShow)
-          FilterChip(
-            key: const Key("search-by-content"),
-            avatar: const Icon(Icons.auto_awesome, size: 18),
-            label: Text(l10n.searchByContent),
-            tooltip: l10n.searchByContentTooltip,
-            selected: criteria.byWhatTheyShow,
-            onSelected: criteria.similar != null
-                ? null
-                : (on) {
-                    session.byContent(on, _text.text, client, path);
-                    widget.albumState.navigator.delegate.searchChanged(context);
-                  },
+      // Both ends are one row: excluding the range excludes both.
+      if (criteria.has(SearchKind.date))
+        _kindChip(
+          key: "search-date",
+          kind: SearchKind.date,
+          icon: Icons.event,
+          name: dateRangeName(criteria),
+          onPressed: chooseDates,
+          onDeleted: () =>
+              _choose(criteria.copyWith(clearFrom: true, clearTo: true)),
+        ),
+      if (criteria.minRating != null)
+        _kindChip(
+          key: "search-rating",
+          kind: SearchKind.rating,
+          icon: Icons.star,
+          name: l10n.searchRatingAtLeast(
+            ratingNames[criteria.minRating] ?? "",
           ),
-        if (cut != null) _similarityChip(cut),
-        _count(),
+          onPressed: chooseRating,
+          onDeleted: () => _choose(criteria.copyWith(clearMinRating: true)),
+        ),
+      if (criteria.camera != null)
+        _kindChip(
+          key: "search-camera",
+          kind: SearchKind.camera,
+          icon: Icons.photo_camera,
+          name: criteria.camera!,
+          onPressed: chooseCamera,
+          onDeleted: () => _choose(criteria.copyWith(clearCamera: true)),
+        ),
+      if (criteria.media != SearchMediaKind.all)
+        Builder(
+          builder: (anchor) => InputChip(
+            key: const Key("search-media"),
+            avatar: Icon(
+              criteria.media == SearchMediaKind.videos
+                  ? Icons.videocam_outlined
+                  : Icons.photo_outlined,
+              size: 18,
+            ),
+            label: Text(_mediaName(l10n, criteria.media)),
+            onPressed: () => chooseMedia(anchor),
+            onDeleted: () =>
+                _choose(criteria.copyWith(media: SearchMediaKind.all)),
+          ),
+        ),
+      if (criteria.similar != null) _similarChip(criteria.similar!),
+    ];
+    if (chips.isEmpty) {
+      return null;
+    }
+    return Wrap(
+      key: const Key("search-chosen"),
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: chips,
+    );
+  }
+
+  /// What can be added, always the same seven: each opens its chooser, and
+  /// stays where something of its kind is chosen — a second person is added
+  /// the way the first was (issue #333).
+  Widget addRow() {
+    var l10n = _l10n;
+    Widget add(String key, String label, VoidCallback onPressed) => ActionChip(
+          key: Key(key),
+          avatar: const Icon(Icons.add, size: 18),
+          label: Text(label),
+          onPressed: onPressed,
+        );
+    return Wrap(
+      key: const Key("search-add"),
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        add("search-add-persons", l10n.searchPersons, choosePersons),
+        add("search-add-date", l10n.searchDateRange, chooseDateRange),
+        add("search-add-places", l10n.searchPlaces, choosePlaces),
+        add("search-add-labels", l10n.searchLabels, chooseLabels),
+        add("search-add-rating", l10n.searchRating, chooseRating),
+        add("search-add-camera", l10n.searchCamera, chooseCamera),
+        Builder(
+          builder: (anchor) => add(
+            "search-add-media",
+            l10n.searchMedia,
+            () => chooseMedia(anchor),
+          ),
+        ),
       ],
     );
+  }
+
+  /// The line above the photos found (issue #333): their number, and "Show
+  /// more" where the AI search may have more, at the left; the cut and the
+  /// grouping at the right — one below the other on a narrow screen. `null`
+  /// where it has nothing to say: the grouping only where photos were found.
+  Widget? resultLine(AlbumInfo album, {required bool photos}) {
+    var cut = _cutOf(session.options?.value ?? SearchOptions());
+    var count = photos ? _count(album) : null;
+    var right = [
+      if (cut != null) _similarityChip(cut),
+      if (photos) _groupingChip(),
+    ];
+    if (count == null && right.isEmpty) {
+      return null;
+    }
+    var tools = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: right,
+    );
+    return Column(
+      key: const Key("search-result-line"),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 1, thickness: 1, color: Colors.white24),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= wideFrom) {
+                return Row(
+                  children: [
+                    if (count != null) count,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: tools,
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (count != null) count,
+                  if (count != null && right.isNotEmpty)
+                    const SizedBox(height: 4),
+                  if (right.isNotEmpty) tools,
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The chip of the grouping (issue #244), "Group by: …" with its chooser.
+  Widget _groupingChip() {
+    var l10n = _l10n;
+    var criteria = session.criteria;
+    return criteria.groupBy.isEmpty
+        ? ActionChip(
+            key: const Key("search-group-by"),
+            avatar: const Icon(Icons.segment, size: 18),
+            label: Text(l10n.groupByTitle),
+            onPressed: chooseGrouping,
+          )
+        : InputChip(
+            key: const Key("search-group-by"),
+            avatar: const Icon(Icons.segment, size: 18),
+            label: Text(
+              l10n.searchGroupedBy(
+                criteria.groupBy
+                    .map((key) => searchGroupName(l10n, key))
+                    .join(" › "),
+              ),
+            ),
+            onPressed: chooseGrouping,
+            onDeleted: () => _choose(criteria.copyWith(groupBy: const [])),
+          );
   }
 
   // --- The cut of a search by what the photos show (issue #302). ---
@@ -1132,44 +1309,40 @@ class SearchViewState extends State<SearchView> {
     navigator.go(SearchRoute(const [], query: query));
   }
 
-  /// How many photographs the search found, once its result is in; nothing
-  /// before, and nothing for a result of none, which the results say in a
+  /// How many photographs [album] holds, and "Show more" where the AI
+  /// search may have more; `null` for none, which the results say in a
   /// sentence of their own.
-  Widget _count() => FutureBuilder<AlbumInfo>(
-        future: session.result,
-        builder: (context, snapshot) {
-          var count = 0;
-          for (var part in snapshot.data?.parts ?? const <AlbumPart>[]) {
-            count += part is ImageGroup
-                ? part.images.length
-                : (part is ImagePart ? 1 : 0);
-          }
-          if (count == 0) {
-            return const SizedBox.shrink();
-          }
-          var counted = Text(
-            _l10n.searchCount(count),
-            key: const Key("search-count"),
-            style: const TextStyle(color: Colors.white70),
-          );
-          // An AI search answers the most similar a page at a time: a page
-          // that came back full may have more (issue #257).
-          if (!session.criteria.ranks || count < session.contentCount) {
-            return counted;
-          }
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              counted,
-              TextButton(
-                key: const Key("search-more"),
-                onPressed: () => session.more(client, path),
-                child: Text(_l10n.searchShowMore),
-              ),
-            ],
-          );
-        },
-      );
+  Widget? _count(AlbumInfo album) {
+    var count = 0;
+    for (var part in album.parts) {
+      count +=
+          part is ImageGroup ? part.images.length : (part is ImagePart ? 1 : 0);
+    }
+    if (count == 0) {
+      return null;
+    }
+    var counted = Text(
+      _l10n.searchCount(count),
+      key: const Key("search-count"),
+      style: const TextStyle(color: Colors.white70),
+    );
+    // An AI search answers the most similar a page at a time: a page that
+    // came back full may have more (issue #257).
+    if (!session.criteria.ranks || count < session.contentCount) {
+      return counted;
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        counted,
+        TextButton(
+          key: const Key("search-more"),
+          onPressed: () => session.more(client, path),
+          child: Text(_l10n.searchShowMore),
+        ),
+      ],
+    );
+  }
 
   /// The rows of a kind of several values: the included ones, then the
   /// excluded ones, each with whether it is excluded.
@@ -1189,6 +1362,7 @@ class SearchViewState extends State<SearchView> {
     required bool excluded,
     required List<T> included,
     required List<T> excludedValues,
+    required VoidCallback onPressed,
     required void Function(List<T> included, List<T> excluded) choose,
   }) =>
       _excludable(
@@ -1205,6 +1379,7 @@ class SearchViewState extends State<SearchView> {
           key: Key(excluded ? "$key-excluded" : key),
           avatar: Icon(icon, size: 18),
           label: Text(excluded ? _l10n.searchExcluded(name) : name),
+          onPressed: onPressed,
           onDeleted: () => choose(
             [...included]..remove(value),
             [...excludedValues]..remove(value),
@@ -1255,47 +1430,121 @@ class SearchViewState extends State<SearchView> {
         child: child,
       );
 
-  Widget _dateChip({
-    required String key,
-    required String label,
-    required DateTime? value,
-    required void Function(DateTime day) onPicked,
-    required VoidCallback onCleared,
-  }) {
-    Future<void> pick() async {
-      var now = DateTime.now();
-      var picked = await showDatePicker(
-        context: context,
-        initialDate: value ?? now,
-        firstDate: DateTime(1800),
-        lastDate: DateTime(now.year + 1, 12, 31),
-      );
-      if (picked != null) {
-        onPicked(picked);
-      }
+  /// The range chosen as its chip says it: "5/1/2024 – 5/31/2024", "from
+  /// 5/1/2024" or "until 5/31/2024", in the date format of the language.
+  String dateRangeName(SearchCriteria criteria) {
+    var format = DateFormat.yMd(_l10n.localeName);
+    var from = criteria.from;
+    var to = criteria.to;
+    if (from != null && to != null) {
+      return "${format.format(from)} – ${format.format(to)}";
     }
-
-    if (value == null) {
-      return ActionChip(
-        key: Key(key),
-        avatar: const Icon(Icons.event, size: 18),
-        label: Text(label),
-        onPressed: pick,
-      );
+    if (from != null) {
+      return _l10n.searchDateFromOn(format.format(from));
     }
-    // Both ends are one row: excluding one excludes the range.
-    return _kindChip(
-      key: key,
-      kind: SearchKind.date,
-      icon: Icons.event,
-      name: "$label ${dayLabel(value)}",
-      onPressed: pick,
-      onDeleted: onCleared,
-    );
+    return _l10n.searchDateUntil(format.format(to!));
   }
 
-  /// A day as the search view shows it, `yyyy-MM-dd`.
-  static String dayLabel(DateTime day) => albumFolderName(day, "").trim();
+  /// The last day a date can be chosen for.
+  static DateTime get _lastDay => DateTime(DateTime.now().year + 1, 12, 31);
+
+  /// The first day a date can be chosen for.
+  static final DateTime _firstDay = DateTime(1800);
+
+  /// Asks for the range of days, both ends, and searches for it (issue
+  /// #333); one end is left open in the chooser of its chip, see
+  /// [chooseDates].
+  Future<void> chooseDateRange() async {
+    var criteria = session.criteria;
+    var from = criteria.from;
+    var to = criteria.to;
+    var picked = await showDateRangePicker(
+      context: context,
+      firstDate: _firstDay,
+      lastDate: _lastDay,
+      initialDateRange: from != null && to != null && !to.isBefore(from)
+          ? DateTimeRange(start: from, end: to)
+          : null,
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    _choose(session.criteria.copyWith(from: picked.start, to: picked.end));
+  }
+
+  /// The chooser of the chip of the range: the two ends, each changed or
+  /// cleared on its own, so that either may stay open.
+  Future<void> chooseDates() async {
+    var criteria = session.criteria;
+    var picked = await showAppDialog<({DateTime? from, DateTime? to})>(
+      context: context,
+      builder: (context) => _DatesDialog(
+        from: criteria.from,
+        to: criteria.to,
+        firstDay: _firstDay,
+        lastDay: _lastDay,
+      ),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    var from = picked.from;
+    var to = picked.to;
+    _choose(session.criteria.copyWith(
+      from: from,
+      clearFrom: from == null,
+      to: to,
+      clearTo: to == null,
+    ));
+  }
+
+  /// The name of [media] as its menu and its chip say it.
+  static String _mediaName(AppLocalizations l10n, SearchMediaKind media) =>
+      switch (media) {
+        SearchMediaKind.photos => l10n.searchMediaPhotos,
+        SearchMediaKind.videos => l10n.searchMediaVideos,
+        _ => l10n.searchMediaAll,
+      };
+
+  /// The menu of photos and videos under the chip [anchor] (issue #333):
+  /// photos and videos, photos only, videos only.
+  Future<void> chooseMedia(BuildContext anchor) async {
+    var l10n = _l10n;
+    var box = anchor.findRenderObject() as RenderBox?;
+    var overlay = Overlay.of(anchor).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) {
+      return;
+    }
+    var position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        box.localToGlobal(box.size.bottomLeft(Offset.zero), ancestor: overlay),
+        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+      ),
+      Offset.zero & overlay.size,
+    );
+    var current = session.criteria.media;
+    var picked = await showMenu<SearchMediaKind>(
+      context: anchor,
+      position: position,
+      items: [
+        for (var media in [
+          SearchMediaKind.all,
+          SearchMediaKind.photos,
+          SearchMediaKind.videos,
+        ])
+          CheckedPopupMenuItem<SearchMediaKind>(
+            key: Key("search-media-${media.name}"),
+            value: media,
+            checked: media == current,
+            child: Text(_mediaName(l10n, media)),
+          ),
+      ],
+    );
+    if (picked == null || !mounted || picked == session.criteria.media) {
+      return;
+    }
+    _choose(session.criteria.copyWith(media: picked));
+  }
 
   static Map<int, String> _ratingNames(AppLocalizations l10n) => {
         -1: l10n.ratingPoor,
@@ -1543,6 +1792,7 @@ class SearchViewState extends State<SearchView> {
           // only where neither was found.
           return _withAlbums(
             criteria,
+            album,
             (header, albums) => _page(
               header,
               albums == null
@@ -1557,6 +1807,7 @@ class SearchViewState extends State<SearchView> {
         }
         return _withAlbums(
           criteria,
+          album,
           (header, _) => AlbumContent(
             widget.albumState,
             album,
@@ -1570,6 +1821,9 @@ class SearchViewState extends State<SearchView> {
             collectSelected: collectFound,
             header: header,
             dimmed: waiting,
+            // The bar's ⋮ is the page's one (issue #333).
+            showMenu: false,
+            controller: _content,
           ),
         );
       },
@@ -1577,24 +1831,25 @@ class SearchViewState extends State<SearchView> {
   }
 
   /// What [build] makes with the albums the text finds (issue #332) below
-  /// [criteria]: the header of the results — the criteria, and the row of
-  /// albums under them where there are any — and the albums, `null` while
-  /// they are on their way.
+  /// [criteria]: the header of the results — the criteria, the row of albums
+  /// under them where there are any, and the result line of [album] (issue
+  /// #333), which is the photos' heading — and the albums, `null` while they
+  /// are on their way.
   ///
   /// The row is part of the criteria's page: it scrolls away with them, and
   /// the select mode hides it with them. An answer to an earlier text is
   /// never shown: the row follows [SearchSession.albums] of the search shown,
-  /// as the photos follow [SearchSession.result]. The photos found get their
-  /// heading while albums stand above them, unless [photos] says there are
-  /// none.
+  /// as the photos follow [SearchSession.result]. [photos] says whether
+  /// photos were found.
   Widget _withAlbums(
     Widget? criteria,
+    AlbumInfo album,
     Widget Function(Widget? header, List<FolderMatch>? albums) builder, {
     bool photos = true,
   }) {
     // The builder always stands in the tree, row or not, and the criteria
     // always first in the same column: the results keep their state (their
-    // select mode) and the field its focus whatever the row does.
+    // select mode) whatever the row does.
     var albums = criteria == null ? null : session.albums;
     return FutureBuilder<List<FolderMatch>>(
       future: albums,
@@ -1607,19 +1862,19 @@ class SearchViewState extends State<SearchView> {
             : snapshot.connectionState == ConnectionState.done
                 ? snapshot.data ?? const <FolderMatch>[]
                 : null;
+        var line = resultLine(album, photos: photos);
         return builder(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               criteria,
-              if (found != null && found.isNotEmpty) ...[
+              if (found != null && found.isNotEmpty)
                 SearchAlbums(
                   key: const Key("search-albums"),
                   albumState: widget.albumState,
                   albums: found,
                 ),
-                if (photos) _heading(_l10n.labelFilterHeading, "search-photos"),
-              ],
+              if (line != null) line,
             ],
           ),
           found,
@@ -1627,9 +1882,6 @@ class SearchViewState extends State<SearchView> {
       },
     );
   }
-
-  static Widget _heading(String text, String key) =>
-      searchResultHeading(text, Key(key));
 
   /// One scrolling page of [criteria] and, below them, [content] filling
   /// what is left of the screen (issue #248).
@@ -2108,6 +2360,105 @@ class _ExcludableChoiceDialogState<T>
   }
 }
 
+/// The chooser of the chip of the range (issue #333): the two ends "From"
+/// and "To", each set by the date picker and cleared on its own, so that
+/// either end may stay open; both cleared take the range away.
+class _DatesDialog extends StatefulWidget {
+  final DateTime? from;
+  final DateTime? to;
+  final DateTime firstDay;
+  final DateTime lastDay;
+
+  const _DatesDialog({
+    required this.from,
+    required this.to,
+    required this.firstDay,
+    required this.lastDay,
+  });
+
+  @override
+  State<_DatesDialog> createState() => _DatesDialogState();
+}
+
+class _DatesDialogState extends State<_DatesDialog> {
+  late DateTime? _from = widget.from;
+  late DateTime? _to = widget.to;
+
+  Widget _end({
+    required String key,
+    required String label,
+    required DateTime? value,
+    required ValueChanged<DateTime?> onChanged,
+  }) {
+    var l10n = AppLocalizations.of(context)!;
+    return ListTile(
+      key: Key(key),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.event),
+      title: Text(label),
+      subtitle: value == null
+          ? null
+          : Text(DateFormat.yMd(l10n.localeName).format(value)),
+      trailing: value == null
+          ? null
+          : IconButton(
+              key: Key("$key-clear"),
+              icon: const Icon(Icons.close),
+              tooltip: l10n.clearDate,
+              onPressed: () => onChanged(null),
+            ),
+      onTap: () async {
+        var picked = await showDatePicker(
+          context: context,
+          initialDate: value ?? DateTime.now(),
+          firstDate: widget.firstDay,
+          lastDate: widget.lastDay,
+        );
+        if (picked != null && mounted) {
+          onChanged(picked);
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var l10n = AppLocalizations.of(context)!;
+    return AppAlertDialog(
+      key: const Key("search-dates-dialog"),
+      title: Text(l10n.searchDateRange),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _end(
+            key: "search-date-from",
+            label: l10n.searchFrom,
+            value: _from,
+            onChanged: (day) => setState(() => _from = day),
+          ),
+          _end(
+            key: "search-date-to",
+            label: l10n.searchTo,
+            value: _to,
+            onChanged: (day) => setState(() => _to = day),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        ElevatedButton(
+          key: const Key("search-dates-apply"),
+          onPressed: () => Navigator.of(context).pop((from: _from, to: _to)),
+          child: Text(l10n.apply),
+        ),
+      ],
+    );
+  }
+}
+
 /// The name of [key] in the search view (issue #244).
 String searchGroupName(AppLocalizations l10n, SearchGroup key) => switch (key) {
       SearchGroup.album => l10n.searchGroupByAlbum,
@@ -2359,8 +2710,8 @@ class _SearchProgressState extends State<SearchProgress> {
 }
 
 /// A heading of the results of the search (issue #332): "Albums" above the
-/// albums the text finds, "Photos" above the photos while albums stand above
-/// them; set as the headings of the photos found are.
+/// albums the text finds — the photos' heading is the result line (issue
+/// #333); set as the headings of the photos found are.
 Widget searchResultHeading(String text, Key key) => Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 8, left: 16, right: 16),
       child: Text(

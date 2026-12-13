@@ -3581,6 +3581,24 @@ class ThumbnailInfo extends _JsonObject {
 	///  </p>
 	VideoPoster? poster;
 
+	///  The title of the album the picture comes from, on the cover of a folder of folders, see
+	///  issue #338.
+	/// 
+	///  <p>
+	///  The album's {@link AlbumInfo#getTitle() title} as its own tile shows it, its folder name where
+	///  it has none, so that the app can name the album over the picture of a year that is shown by
+	///  one of its albums. Set only on the {@link FolderInfo#getIndexPicture() cover} of a
+	///  {@link FolderKind#FOLDER folder of folders}, whatever number of folders lie between it and the
+	///  album; empty on an album's own picture and everywhere else. It travels with the picture: a
+	///  caller who may not see the picture is shown neither.
+	///  </p>
+	/// 
+	///  <p>
+	///  <b>Derived</b> by the server where it builds the cover of a listing entry and never stored,
+	///  exactly like {@link #getCrop() crop}.
+	///  </p>
+	String album;
+
 	/// Creates a ThumbnailInfo.
 	ThumbnailInfo({
 			this.image = "", 
@@ -3590,6 +3608,7 @@ class ThumbnailInfo extends _JsonObject {
 			this.orientation = Orientation.identity, 
 			this.crop, 
 			this.poster, 
+			this.album = "", 
 	});
 
 	/// Parses a ThumbnailInfo from a string source.
@@ -3638,6 +3657,10 @@ class ThumbnailInfo extends _JsonObject {
 				poster = json.tryNull() ? null : VideoPoster.read(json);
 				break;
 			}
+			case "album": {
+				album = json.expectString();
+				break;
+			}
 			default: super._readProperty(key, json);
 		}
 	}
@@ -3672,6 +3695,9 @@ class ThumbnailInfo extends _JsonObject {
 			json.addKey("poster");
 			_poster.writeContent(json);
 		}
+
+		json.addKey("album");
+		json.addString(album);
 	}
 
 }
