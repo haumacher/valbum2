@@ -3032,10 +3032,8 @@ class ImageViewState extends State<ImageView>
     );
     return [
       ...entries,
-      if (ShareSession.of(context) != null) ...[
-        if (entries.isNotEmpty) const PopupMenuDivider(),
-        aboutMenuItem(l10n),
-      ],
+      if (entries.isNotEmpty) const PopupMenuDivider(),
+      aboutMenuItem(l10n),
     ];
   }
 

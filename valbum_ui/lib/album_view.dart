@@ -3330,9 +3330,8 @@ class AlbumContentState extends State<AlbumContent>
         // Who a personal link's visitor is, and the way to be somebody else
         // (issue #202).
         ...switchPersonEntries(context),
-        // What this app is: in the settings for a member (issue #322), here
-        // for a visitor of a link, who has none (#187).
-        if (share != null) aboutMenuItem(_l10n),
+        // What this app is, the last entry of the menu (#187).
+        aboutMenuItem(_l10n),
       ],
     ];
     return [

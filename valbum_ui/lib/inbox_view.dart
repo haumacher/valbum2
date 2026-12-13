@@ -1540,9 +1540,8 @@ class InboxContentState extends State<InboxContent>
       menuItem(Icons.update, _l10n.reload, (_) => widget.albumState.reload()),
       if (share == null)
         menuItem(Icons.settings, _l10n.serverMenuEntry, openServerSettings),
-      // What this app is: in the settings for a member (issue #322), here
-      // for a visitor of a link, who has none (#187).
-      if (share != null) aboutMenuItem(_l10n),
+      // What this app is, the last entry of the menu (#187).
+      aboutMenuItem(_l10n),
     ];
   }
 

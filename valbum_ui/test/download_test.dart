@@ -360,12 +360,12 @@ void main() {
     testWidgets('offers nothing to a caller who may only look', (tester) async {
       await pumpViewer(tester, viewerClient([]), rights: const ["view"]);
 
-      // The menu holds nothing but the properties (#294) for a looker; About
-      // is in the settings (#322).
+      // The menu holds nothing but the properties (#294) and the About entry
+      // (#187) for a looker.
       await tester.tap(find.byKey(const Key("viewer-menu")));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("viewer-download")), findsNothing);
-      expect(menuKeys(tester), ["viewer-properties"]);
+      expect(menuKeys(tester), ["viewer-properties", "about"]);
     });
 
     testWidgets('offers the original inside a share link made with download',

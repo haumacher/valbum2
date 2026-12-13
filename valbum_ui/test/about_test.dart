@@ -2,9 +2,9 @@
 /// and especially for the share link view) telling about the app and linking
 /// to the github page."
 ///
-/// The entry stands last in the settings (issue #322) and, for a visitor of
-/// a share link, who has none, last in the menus — the album floats the menu
-/// a visitor has — and on the bare page a dead link ends on. The dialog names
+/// The entry stands last in every main menu — the listing, the album, the
+/// inbox, the viewer — and inside a share link, whose album floats the menu
+/// a visitor has, and on the bare page a dead link ends on. The dialog names
 /// the app, says what it is, shows the version the release build was given
 /// (none where it was given none) and opens the GitHub page.
 library;
@@ -83,50 +83,50 @@ void main() {
 
   setUp(withEmptyImageCache);
 
-  // Issue #322: About is the last entry of the settings for a member, and
-  // out of the menus of the listing, the album, the inbox and the viewer;
-  // a visitor of a link, who has no settings, keeps it in the menus.
-  testWidgets('the listing menu of a member has no About', (tester) async {
+  // About is the last entry of every main menu, for a member as for a
+  // visitor of a link (#187).
+  testWidgets('the listing menu ends with About', (tester) async {
+    withVersion("2.10.0");
     await withFakeImageHttp(() async {
       await pumpAlbum(tester, treeAnswer, route: const []);
       await openAlbumMenu(tester);
-      expect(menuKeys(tester), isNot(contains("about")));
+      await expectAboutFromOpenMenu(tester);
     });
   });
 
-  testWidgets('the album menu of a member has no About', (tester) async {
+  testWidgets('the album menu ends with About', (tester) async {
+    withVersion("2.10.0");
     await withFakeImageHttp(() async {
       await pumpAlbum(tester, treeAnswer);
       expect(find.byType(AlbumContent), findsOneWidget);
       await openAlbumMenu(tester);
-      expect(menuKeys(tester), isNot(contains("about")));
+      await expectAboutFromOpenMenu(tester);
     });
   });
 
-  testWidgets('the inbox menu of a member has no About', (tester) async {
+  testWidgets('the inbox menu ends with About', (tester) async {
+    withVersion("2.10.0");
     await pumpInbox(tester, inboxTree);
     await withFakeImageHttp(() async {
       await openMenu(tester);
-      expect(menuKeys(tester), isNot(contains("about")));
+      await expectAboutFromOpenMenu(tester);
     });
   });
 
-  testWidgets('the viewer menu of a member has no About', (tester) async {
+  testWidgets('the viewer has a menu with About even for a mere viewer',
+      (tester) async {
+    withVersion("2.10.0");
     await pumpViewer(tester, viewerClient([]), rights: const ["view"]);
     await tester.tap(find.byKey(const Key("viewer-menu")));
     await tester.pumpAndSettle();
-    // What the photograph is, everybody is shown (#294).
-    expect(menuKeys(tester), ["viewer-properties"]);
+    // What the photograph is, everybody is shown (#294); About is last.
+    expect(menuKeys(tester), ["viewer-properties", "about"]);
+    await expectAboutFromOpenMenu(tester);
   });
 
-  testWidgets('the settings end with About', (tester) async {
-    withVersion("2.10.0");
+  testWidgets('the settings have no About', (tester) async {
     await settings.pumpSettings(tester, isWeb: true);
-    await tester.scrollUntilVisible(find.byKey(const Key("about")), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byKey(const Key("about")));
-    await tester.pumpAndSettle();
-    expectAboutDialog();
+    expect(find.byKey(const Key("about"), skipOffstage: false), findsNothing);
   });
 
   group('a share link', () {
