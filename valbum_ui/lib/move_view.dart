@@ -21,8 +21,10 @@ import 'l10n/app_localizations.dart';
 import 'listing_view.dart';
 import 'loadable.dart';
 import 'offline.dart';
+import 'photo_actions.dart' show PhotoSource, showPhotoInAlbum;
 import 'resource.dart';
 import 'rights.dart';
+import 'routes.dart';
 import 'selectable.dart';
 
 export 'loadable.dart' show reasonOf;
@@ -245,13 +247,16 @@ Future<void> moveWithPicker({
     // An album that was filed away says so, here as in the listing.
     summary = "$summary $placement";
   }
+  // Where what arrived can be looked at, see issue #324: an album or a folder
+  // at its new place, a photo in the album it went to.
+  var onOpen = subject.livesInAlbum
+      ? openArrivedPhoto(delegate, target, result)
+      : openArrivedEntry(delegate, target, result);
 
   if (!context.mounted) {
     // The view the move was started from is gone: the summary still reaches
     // the messenger, the dialog listing the refusals has nowhere to open.
-    messenger.showSnackBar(
-      SnackBar(content: Text(summary), duration: const Duration(seconds: 6)),
-    );
+    messenger.showSnackBar(outcomeSnackBar(l10n, summary, onOpen));
     return;
   }
   await reportOutcomes(
@@ -260,8 +265,81 @@ Future<void> moveWithPicker({
     title: l10n.moveTitle,
     summary: summary,
     result: result,
+    onOpen: onOpen,
   );
 }
+
+/// The first entry of [result] that arrived in the target: no message, see
+/// [refusedOutcomes]. `null` where nothing arrived.
+MoveOutcome? firstArrived(MoveResult result) {
+  for (var outcome in result.outcomes) {
+    if (outcome.message.isEmpty) {
+      return outcome;
+    }
+  }
+  return null;
+}
+
+/// The name [outcome] has in the target now: the server's answer, the name
+/// asked for where the server answered none.
+String arrivedName(MoveOutcome outcome) =>
+    outcome.newName.isEmpty ? outcome.name : outcome.newName;
+
+/// Opens the album at [target] with the first photo of [result] that arrived
+/// there brought into view and marked, see [showPhotoInAlbum] (issue #324);
+/// `null` where nothing arrived or there is no router to open it with.
+VoidCallback? openArrivedPhoto(
+  VAlbumRouterDelegate? delegate,
+  List<String> target,
+  MoveResult result,
+) {
+  var arrived = firstArrived(result);
+  if (delegate == null || arrived == null) {
+    return null;
+  }
+  var source = PhotoSource(List.of(target), arrivedName(arrived));
+  return () => showPhotoInAlbum(delegate, source);
+}
+
+/// Opens the album or folder of [result] that arrived below [target] at its
+/// new place: the path the server answered, which is where a placement rule
+/// filed it (issue #48), see issue #324; `null` where nothing arrived or
+/// there is no router to open it with.
+VoidCallback? openArrivedEntry(
+  VAlbumRouterDelegate? delegate,
+  List<String> target,
+  MoveResult result,
+) {
+  var arrived = firstArrived(result);
+  if (delegate == null || arrived == null) {
+    return null;
+  }
+  var path = [...target, ...splitPath(arrivedName(arrived))];
+  return () => delegate.go(ListingOrAlbumRoute(path));
+}
+
+/// The snack bar that reads out [summary] of a move or a link: with
+/// [onOpen] the action „Open“ that goes there, shown a little longer to give
+/// time to reach it (issue #324).
+SnackBar outcomeSnackBar(
+  AppLocalizations l10n,
+  String summary,
+  VoidCallback? onOpen,
+) =>
+    SnackBar(
+      content: Text(summary),
+      duration: Duration(seconds: onOpen == null ? 6 : 8),
+      // Gone after its time, as every other message: an action alone would
+      // keep it on the screen until it is tapped.
+      persist: false,
+      action: onOpen == null
+          ? null
+          : SnackBarAction(
+              key: const Key("move-open-target"),
+              label: l10n.open,
+              onPressed: onOpen,
+            ),
+    );
 
 /// Asks for an album and adds [names] of the folder at [source] to it as
 /// references, see issues #221 and #307.
@@ -344,10 +422,10 @@ Future<void> collectWithPicker({
       if (outcome.newName.isNotEmpty && outcome.message.isEmpty) outcome,
   ];
   var summary = l10n.addedToCollection(added.length, targetLabel(l10n, target));
+  // The album the photos were added to, opened on the first of them (#324).
+  var onOpen = openArrivedPhoto(delegate, target, result);
   if (!context.mounted) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(summary), duration: const Duration(seconds: 6)),
-    );
+    messenger.showSnackBar(outcomeSnackBar(l10n, summary, onOpen));
     return;
   }
   await reportOutcomes(
@@ -356,6 +434,7 @@ Future<void> collectWithPicker({
     title: l10n.addAsReferenceTitle,
     summary: summary,
     result: result,
+    onOpen: onOpen,
   );
 }
 
@@ -482,27 +561,36 @@ List<MoveOutcome> refusedOutcomes(MoveResult result) => [
 ///
 /// [messenger] is the messenger of the view that started the action, taken
 /// before it was left; it defaults to the one of [context].
+///
+/// [onOpen] goes where the entries arrived, see issue #324: the action of the
+/// snack bar, and a second button of the dialog, which closes it first.
+/// `null` where there is nowhere to go — nothing arrived, or "Apply rule",
+/// which files into several folders.
 Future<void> reportOutcomes({
   required BuildContext context,
   required String title,
   required String summary,
   required MoveResult result,
   ScaffoldMessengerState? messenger,
+  VoidCallback? onOpen,
 }) async {
   var target = messenger ?? ScaffoldMessenger.of(context);
   var refused = refusedOutcomes(result);
 
   if (refused.isEmpty) {
-    target.showSnackBar(
-      SnackBar(content: Text(summary), duration: const Duration(seconds: 6)),
-    );
+    // The texts of the action need the view; the summary alone reaches the
+    // messenger also where the view is gone.
+    target.showSnackBar(context.mounted
+        ? outcomeSnackBar(AppLocalizations.of(context)!, summary, onOpen)
+        : SnackBar(
+            content: Text(summary), duration: const Duration(seconds: 6)));
     return;
   }
 
   if (!context.mounted) {
     return;
   }
-  await showAppDialog<void>(
+  var open = await showAppDialog<bool>(
     context: context,
     builder: (context) => AppAlertDialog(
       key: const Key("move-outcome"),
@@ -525,12 +613,23 @@ Future<void> reportOutcomes({
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).pop(false),
           child: Text(AppLocalizations.of(context)!.ok),
         ),
+        if (onOpen != null)
+          TextButton(
+            key: const Key("move-outcome-open"),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(AppLocalizations.of(context)!.open),
+          ),
       ],
     ),
   );
+  // Gone where the dialog was closed: an ordinary navigation, which asks
+  // about unsaved edits where the view left has any.
+  if (open == true) {
+    onOpen?.call();
+  }
 }
 
 /// What is said when the album of issue #114 was created but the move into it
