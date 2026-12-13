@@ -1578,13 +1578,20 @@ class VAlbumClient {
   /// A server that answers with an empty body (or with something that is no
   /// [CreateResult]) is one from before issue #48: it created the album
   /// exactly where it was asked to, so that is what is answered.
+  ///
+  /// With [fileByDate] (`?file=date`, issue #330) the album is filed by its
+  /// own date: the server looks from [folderPath] upwards for the nearest
+  /// folder with a placement rule and files the album there. The folder
+  /// picker asks for it, which opens wherever the album nearest in time lies;
+  /// an older server ignores the parameter and creates where it was asked.
   Future<CreateResult> createAlbum(
     List<String> folderPath,
-    AlbumInfo album,
-  ) async {
+    AlbumInfo album, {
+    bool fileByDate = false,
+  }) async {
     var path = [...folderPath, album.path];
     var asked = path.join("/");
-    var url = folderUrl(path);
+    var url = folderUrl(path) + (fileByDate ? "?file=date" : "");
 
     var response = await _http.put(
       Uri.parse(url),

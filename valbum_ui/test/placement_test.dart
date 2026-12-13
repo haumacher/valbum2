@@ -110,6 +110,23 @@ void main() {
       expect(result.message, "filed in 2026/");
     });
 
+    test('createAlbum filed by date asks for it, issue #330', () async {
+      var requests = <http.Request>[];
+      var client = recordingClient(
+        (request) => json('{"path":"2026/Lake","message":"filed in 2026/"}'),
+        requests,
+      );
+
+      var result = await client.createAlbum(
+          const ["2019"], AlbumInfo(path: "Lake"),
+          fileByDate: true);
+
+      expect(requests.single.method, "PUT");
+      expect(requests.single.url.toString(),
+          "http://server/valbum/data/2019/Lake/?file=date");
+      expect(result.path, "2026/Lake");
+    });
+
     test('createAlbum takes an empty answer for the asked path', () async {
       var client = recordingClient((request) => http.Response("", 200), []);
 
@@ -171,6 +188,9 @@ void main() {
 
       var put = requests.singleWhere((request) => request.method == "PUT");
       expect(put.body, contains('"title":"Lake"'));
+      // The folder's own "Create album" creates where the user stands, by
+      // the rule of that folder alone (issue #330).
+      expect(put.url.queryParameters, isNot(contains("file")));
       // The album is filed by the date the request carries.
       expect(put.body, isNot(contains('"date":0')));
 

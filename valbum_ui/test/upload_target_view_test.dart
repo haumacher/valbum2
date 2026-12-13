@@ -124,14 +124,17 @@ void main() {
       // it is refused.
       await tapKey(tester, const Key("picker-folder-Rome"));
       expect(
-          tester.widget<Text>(find.byKey(const Key("picker-refused-Rome"))).data,
+          tester
+              .widget<Text>(find.byKey(const Key("picker-refused-Rome")))
+              .data,
           testL10n.uploadTargetNoContribute);
       expect(find.byKey(const Key("picker-selected")), findsNothing);
       expect(confirm(tester).onPressed, isNull,
           reason: "an album that refuses the upload is no target");
 
       await tapKey(tester, const Key("picker-folder-Mallorca 2026"));
-      expect(find.byKey(const Key("picker-refused-Mallorca 2026")), findsNothing);
+      expect(
+          find.byKey(const Key("picker-refused-Mallorca 2026")), findsNothing);
       expect(find.byKey(const Key("picker-selected")), findsOneWidget);
       expect(confirm(tester).onPressed, isNotNull);
     });
@@ -162,6 +165,40 @@ void main() {
         find.text(testL10n.uploadTargetLineUntil("Mallorca 2026", week)),
         findsOneWidget,
       );
+    });
+
+    testWidgets(
+        'a new album is filed by its date, and the target is where the '
+        'server filed it (#330)', (tester) async {
+      var requests = <http.Request>[];
+      var targets = await pumpSection(tester,
+          client: VAlbumClient(
+            dataUrl: serverDataUrl,
+            httpClient: MockClient((request) async {
+              requests.add(request);
+              if (request.method == "PUT") {
+                return json('{"path":"2026/2026-10-07 Ski",'
+                    '"message":"Filed in \'2026\'."}');
+              }
+              return tree(request);
+            }),
+          ));
+
+      // "New album" on the top level the picker opens at.
+      await tapKey(tester, uploadTargetChooseKey);
+      await tapKey(tester, const Key("picker-create-album"));
+      await tester.enterText(find.byType(TextFormField).first, "Ski");
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(testL10n.create));
+      await tester.pumpAndSettle();
+      await tapKey(tester, uploadTargetSaveKey);
+
+      var put = requests.singleWhere((r) => r.method == "PUT");
+      expect(Uri.decodeFull(put.url.path), "/valbum/data/2026-10-07 Ski/");
+      expect(put.url.queryParameters["file"], "date");
+      expect(targets.targetOf(serverDataUrl)?.path,
+          const ["2026", "2026-10-07 Ski"],
+          reason: "the target is the path the server answered");
     });
 
     testWidgets('may have no end date', (tester) async {

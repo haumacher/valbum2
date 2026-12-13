@@ -265,6 +265,7 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **One menu per photo (#322):** the ⋮ on a photo — on the tile while editing, in the full view, or by a right-click — offers everything for that photo or the selection, with buttons for rating, visibility and turning; in the full view you can now rate, turn, label, move and delete. A right-click on a photo offers the same as the full view (#327), Crop… included, and changes the photo at once. The album's ⋮ is shorter; "About VAlbum" is in the settings.
   - **Open where it went (#324):** after moving photos or adding them to an album, the message offers "Open" and shows the album at the first photo that arrived.
   - **Crop (#326):** the corners and edges of the frame around the whole picture can be pulled inwards with the mouse; the cursor shows what a press does.
+  - **New albums in the right year (#330):** an album created with "New album" while moving photos is filed by its own date, into its year folder, wherever the dialog happens to stand.
 
 - **2026-11-06** — 2.18.0 released (tag `valbum-2.18.0` on the commit recording it).
   - **Photos from a closed app (#300):** a new photo is uploaded by a job Android lets use the network, also on a low battery; the 15-minute check becomes a nightly catch-up while charging.

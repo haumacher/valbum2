@@ -316,8 +316,9 @@ Future<void> chooseUploadTarget(BuildContext context) async {
   var title = picked.title;
   var newAlbum = picked.newAlbum;
   if (newAlbum != null) {
+    // Filed by its own date, not by the level the picker shows (#330).
     var done = await writeAction(
-        context, () => client.createAlbum(path, newAlbum));
+        context, () => client.createAlbum(path, newAlbum, fileByDate: true));
     if (done == null) {
       return;
     }
