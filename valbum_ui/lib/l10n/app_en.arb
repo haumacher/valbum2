@@ -1975,6 +1975,11 @@
     "description": "Menu entry fetching the current view from the server again",
     "x-translated": "a514cb63"
   },
+  "errorHere": "Something went wrong here.",
+  "@errorHere": {
+    "description": "Shown in place of a part of the page that failed to show, above the Reload button; on a small part (a tile) the tooltip of a warning icon",
+    "x-translated": "3f300b47"
+  },
   "up": "Up",
   "@up": {
     "description": "Tooltip of the control leading to the folder above",

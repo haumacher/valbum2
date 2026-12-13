@@ -1199,6 +1199,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reload => 'Neu laden';
 
   @override
+  String get errorHere => 'Hier ist etwas schiefgegangen.';
+
+  @override
   String get up => 'Nach oben';
 
   @override

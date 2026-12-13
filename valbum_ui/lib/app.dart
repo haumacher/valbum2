@@ -16,6 +16,7 @@ import 'album_model.dart';
 import 'album_stacks.dart'
     show isStackGroup, setAlbumStacking, storeStack, syncStacks;
 import 'album_view.dart';
+import 'app_errors.dart';
 import 'background.dart';
 import 'caller.dart';
 import 'camera_roll.dart';
@@ -2830,8 +2831,11 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
         key: ValueKey(_pageKey(level)),
         level: level,
         // Every page's text can be selected, see [SelectableArea]; the
-        // gesture surfaces of a page exclude themselves.
-        child: SelectableArea(child: VAlbumView(route: level)),
+        // gesture surfaces of a page exclude themselves. The boundary is what
+        // "Reload" of a failed part replaces, see [restartPage].
+        child: AppRestartBoundary(
+          child: SelectableArea(child: VAlbumView(route: level)),
+        ),
       );
 
   /// What makes the page of [level] the same page across a step, see
@@ -2883,17 +2887,34 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
     notifyListeners();
   }
 
+  /// Forgets what the session has loaded for the route shown — the
+  /// resources of its levels and the edit of their album — before the
+  /// [AppRestart] builds the pages anew (issue #337): "Reload" of a part of
+  /// the page that failed. The sign-in, held above the router, stays.
+  void restartPage() {
+    for (var level in _levels(_route)) {
+      forget(level.albumPath);
+      _editSessions.remove(_pathKey(statePathOf(level)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return VAlbumNavigator(
-      route: _route,
-      version: _version,
-      delegate: this,
-      child: Navigator(
-        key: navigatorKey,
-        observers: [_imperative, ..._observers],
-        pages: [for (var level in _levels(_route)) _pageOf(level)],
-        onDidRemovePage: _pageRemoved,
+    return AppRestart(
+      onRestart: restartPage,
+      // Where an uncaught error of the app is written, see `app_errors.dart`.
+      log: _client.log,
+      route: () => routeToUri(currentConfiguration).toString(),
+      child: VAlbumNavigator(
+        route: _route,
+        version: _version,
+        delegate: this,
+        child: Navigator(
+          key: navigatorKey,
+          observers: [_imperative, ..._observers],
+          pages: [for (var level in _levels(_route)) _pageOf(level)],
+          onDidRemovePage: _pageRemoved,
+        ),
       ),
     );
   }

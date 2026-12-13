@@ -81,6 +81,7 @@ import de.haumacher.imageServer.shared.model.FaceInfo;
 import de.haumacher.imageServer.shared.model.FaceState;
 import de.haumacher.imageServer.shared.model.FaceTag;
 import de.haumacher.imageServer.shared.model.FolderInfo;
+import de.haumacher.imageServer.shared.model.FolderMatches;
 import de.haumacher.imageServer.shared.model.FolderResource;
 import de.haumacher.imageServer.shared.model.ImageCount;
 import de.haumacher.imageServer.shared.model.ImageGroup;
@@ -1024,6 +1025,9 @@ public class ImageServlet extends HttpServlet {
 		// recorded, see issue #253.
 		_cache.setBackground(true);
 		_index.start();
+		// The background's watches tell the folder picker's search from now on, and its first walk
+		// starts with the server, not with the first user, see issue #329.
+		_folderFinder.start(_basePath.toFile());
 	}
 
 	/** Whether {@link #startIndexing()} added the steps of issue #236. */
@@ -1054,6 +1058,11 @@ public class ImageServlet extends HttpServlet {
 	 */
 	ResourceCache cache() {
 		return _cache;
+	}
+
+	/** The search of the folder picker, see {@link #FOLDERS_TYPE}; for the tests. */
+	FolderFinder folderFinder() {
+		return _folderFinder;
 	}
 
 	/** What this servlet hides on the way out, shared with the share preview of issue #104. */
@@ -1131,6 +1140,9 @@ public class ImageServlet extends HttpServlet {
 		// photograph that does not say its own is dated in it, see issue #183.
 		_faceImport = new FaceImport(_people, facesEnabled);
 		_cache = new ResourceCache(_faceImport::read, config == null ? null : config.getZone());
+		// The folder picker's search answers from memory what it is not told has changed, see
+		// issue #329.
+		_cache.listen(_folderFinder);
 		_privacy = new PrivacyFilter(_cache);
 		_auth = auth;
 		_spaceIndex = SpaceIndex.open(_basePath);
@@ -1372,6 +1384,7 @@ public class ImageServlet extends HttpServlet {
 	@Override
 	public void destroy() {
 		Inboxes.unregister(_basePath);
+		_folderFinder.close();
 		_videos.shutdown();
 		_index.shutdown();
 		_faces.shutdown();
@@ -1640,7 +1653,7 @@ public class ImageServlet extends HttpServlet {
 			return;
 		}
 		if (FOLDERS_TYPE.equals(type)) {
-			serveFolderMatches(context, caller, resourcePath);
+			serveFolderMatches(context, caller, resourcePath, viewAs);
 			return;
 		}
 
@@ -8254,6 +8267,25 @@ public class ImageServlet extends HttpServlet {
 	 */
 	private void serveFolder(Context context, PathInfo pathInfo, int clearance, int viewAs, Caller caller)
 			throws IOException {
+		Resource answer = openedFolder(context, pathInfo, clearance, viewAs, caller, jsonRequested(context), true);
+		if (answer != null) {
+			serveJson(context.response(), answer);
+		}
+	}
+
+	/**
+	 * What opening the folder answers the caller, see
+	 * {@link #serveFolder(Context, PathInfo, int, int, Caller)}: the one way to it, for the listing
+	 * request and for the level the suggestion of a move carries (issue #329).
+	 *
+	 * @param json
+	 *        Whether the folder is asked for as JSON; otherwise it is refused as not found.
+	 * @param respond
+	 *        Whether a refusal is answered on the context; otherwise only <code>null</code> says it.
+	 * @return The answer, <code>null</code> where it is refused.
+	 */
+	private Resource openedFolder(Context context, PathInfo pathInfo, int clearance, int viewAs, Caller caller,
+			boolean json, boolean respond) throws IOException {
 		Resource resource = _cache.lookup(pathInfo);
 
 		// What this caller may see of an inbox -- of this folder, if it is one, and of the inboxes
@@ -8263,29 +8295,35 @@ public class ImageServlet extends HttpServlet {
 		if (shown == null) {
 			// An inbox this caller may not see is not there for them, and a refusal naming it
 			// would say that there is something to be refused.
-			LOG.warning("Hiding the inbox at '" + context.request().getPathInfo() + "'.");
-			errorInfo(context, HttpServletResponse.SC_NOT_FOUND, Inboxes.NOT_FOUND);
-			return;
+			if (respond) {
+				LOG.warning("Hiding the inbox at '" + context.request().getPathInfo() + "'.");
+				errorInfo(context, HttpServletResponse.SC_NOT_FOUND, Inboxes.NOT_FOUND);
+			}
+			return null;
 		}
 		resource = shown;
 
-		if (jsonRequested(context)) {
-			if (PhotoSearch.isSearch(resource)) {
-				String refusal = PhotoSearch.refusal(((AlbumInfo) resource).getQuery());
-				if (refusal != null) {
-					// Never a silently narrower (or wider) answer than its author meant, see #227.
+		if (!json) {
+			if (respond) {
+				error404(context);
+			}
+			return null;
+		}
+		if (PhotoSearch.isSearch(resource)) {
+			String refusal = PhotoSearch.refusal(((AlbumInfo) resource).getQuery());
+			if (refusal != null) {
+				// Never a silently narrower (or wider) answer than its author meant, see #227.
+				if (respond) {
 					LOG.warning("Refusing the saved search '" + context.request().getPathInfo() + "': " + refusal);
 					errorInfo(context, HttpServletResponse.SC_NOT_IMPLEMENTED, refusal);
-					return;
 				}
+				return null;
 			}
-			Resource answer = folderAnswer(resource, pathInfo, caller, clearance, viewAs);
-			// A saved search answers its photographs slim, see ImagePart#isPartial().
-			serveJson(context.response(), stacked(
-				PhotoSearch.partial(localized(withRights(answer, _auth.rights(caller, pathInfo)), context)), pathInfo));
-		} else {
-			error404(context);
 		}
+		Resource answer = folderAnswer(resource, pathInfo, caller, clearance, viewAs);
+		// A saved search answers its photographs slim, see ImagePart#isPartial().
+		return stacked(PhotoSearch.partial(localized(withRights(answer, _auth.rights(caller, pathInfo)), context)),
+			pathInfo);
 	}
 
 
@@ -11360,8 +11398,14 @@ public class ImageServlet extends HttpServlet {
 	 * members' business. Only folders the caller may see are answered, the inbox never (it is no
 	 * tile of any listing). No picture is answered, so no photograph's privacy is touched.
 	 * </p>
+	 *
+	 * <p>
+	 * With <code>near</code> the answer carries the listing of the folder the first album lies in,
+	 * as the listing request answers it the caller, see {@link FolderMatches#getListing()} and
+	 * issue #329.
+	 * </p>
 	 */
-	private void serveFolderMatches(Context context, Caller caller, PathInfo folder) throws IOException {
+	private void serveFolderMatches(Context context, Caller caller, PathInfo folder, int viewAs) throws IOException {
 		if (!maySearch(caller)) {
 			refuseSearch(context, caller);
 			return;
@@ -11394,13 +11438,48 @@ public class ImageServlet extends HttpServlet {
 				errorInfo(context, HttpServletResponse.SC_BAD_REQUEST, FOLDERS_BAD_NEAR);
 				return;
 			}
-			serveJsonObject(context.response(),
-				_folderFinder.nearest(folder, near, context.getParameter(FOLDERS_SOURCE_PARAMETER), limit,
-					path -> _auth.mayView(caller, path), path -> _auth.mayContribute(caller, path)));
+			FolderMatches found = _folderFinder.nearest(folder, near, context.getParameter(FOLDERS_SOURCE_PARAMETER),
+				limit, path -> _auth.mayView(caller, path), path -> _auth.mayContribute(caller, path));
+			if (!found.getFolders().isEmpty()) {
+				// The level the suggestion lies in, so that the picker shows it after this one
+				// request, see issue #329.
+				ListingInfo level = levelOf(context, caller, folder, found.getFolders().get(0).getPath(), viewAs);
+				if (level != null) {
+					found.setListing(level);
+				}
+			}
+			serveJsonObject(context.response(), found);
 			return;
 		}
 		serveJsonObject(context.response(), _folderFinder.find(folder, context.getParameter(FOLDERS_TEXT_PARAMETER),
 			limit, path -> _auth.mayView(caller, path)));
+	}
+
+	/**
+	 * The listing of the folder the given match below the given folder lies in, exactly as the
+	 * listing request (<code>&lt;level&gt;/?type=json</code>) answers it the given caller: after the
+	 * same checks and by the same way, see {@link #openedFolder}.
+	 *
+	 * @return <code>null</code> where that request would refuse the folder, or answers no listing.
+	 */
+	private ListingInfo levelOf(Context context, Caller caller, PathInfo scope, String match, int viewAs)
+			throws IOException {
+		PathInfo level = scope;
+		String[] names = match.split("/");
+		for (int n = 0; n < names.length - 1; n++) {
+			level = level.child(names[n]);
+		}
+		// The checks the listing request makes before it opens a folder, see doGet(...).
+		if (!_auth.readAllowed(caller) && _auth.rights(caller, level).isEmpty()) {
+			return null;
+		}
+		if (!level.toFile().isDirectory() || !_auth.mayView(caller, level)) {
+			return null;
+		}
+		// "View as" only ever lowers, see Privacy#viewAs(String).
+		int clearance = Math.min(_auth.clearance(caller, level), viewAs);
+		Resource answer = openedFolder(context, level, clearance, viewAs, caller, true, false);
+		return answer instanceof ListingInfo ? (ListingInfo) answer : null;
 	}
 
 	/**

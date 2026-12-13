@@ -270,10 +270,12 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **Description and labels together (#323):** "Image properties" in a photo's menu now shows its description and labels; "Edit" changes both in the same dialog, and you can add a new label there.
   - **New albums in the right year (#330):** an album created with "New album" while moving photos is filed by its own date, into its year folder, wherever the dialog happens to stand.
   - **Folder dialog (#328):** the line under its search field names the folder you are looking at, no longer the album chosen below.
+  - **Faster folder dialog (#329):** "Move to…" lists its folders at once, without waking a sleeping disk.
   - **Old portrait videos (#334):** if an old video filmed upright stands sideways with black bars in the overview, choose "Re-read photo details" in the album's menu.
   - **Videos (#335):** the clip that plays under the mouse is turned like the video.
   - **Right-click in the browser (#331):** the app's own menu opens reliably instead of the browser's.
   - **Sorting by keyboard (#325):** while editing an album, R, L and F turn the marked photo or the selection, + and - rate one step better or worse, 2, 1, 0 and 9 give very good, good, unrated and poor, and Delete moves to the trash after a question; the same keys work in the full view. Turning a group turns all of its photos. Escape now goes one level up on every page.
+  - **No more grey page (#337):** if a part of the page fails, it says so and offers "Reload"; what went wrong is kept in the diagnostics log for a bug report.
 
 - **2026-11-06** — 2.18.0 released (tag `valbum-2.18.0` on the commit recording it).
   - **Photos from a closed app (#300):** a new photo is uploaded by a job Android lets use the network, also on a low battery; the 15-minute check becomes a nightly catch-up while charging.

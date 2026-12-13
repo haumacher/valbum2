@@ -28,9 +28,14 @@ public class FolderMatches extends de.haumacher.msgbuf.data.AbstractDataObject {
 	/** @see #isMore() */
 	private static final String MORE__PROP = "more";
 
+	/** @see #getListing() */
+	private static final String LISTING__PROP = "listing";
+
 	private final java.util.List<de.haumacher.imageServer.shared.model.FolderMatch> _folders = new java.util.ArrayList<>();
 
 	private boolean _more = false;
+
+	private de.haumacher.imageServer.shared.model.ListingInfo _listing = null;
 
 	/**
 	 * Creates a {@link FolderMatches} instance.
@@ -103,6 +108,41 @@ public class FolderMatches extends de.haumacher.msgbuf.data.AbstractDataObject {
 		_more = value;
 	}
 
+	/**
+	 * The listing of the folder the first of {@link #getFolders()} lies in, exactly as
+	 * <code>&lt;that folder&gt;/?type=json</code> answers it the caller: only with
+	 * <code>&amp;near=</code>, so that the picker of a move shows the album it suggests after one
+	 * request, see issue #329.
+	 *
+	 * <p>
+	 * Missing where nothing was found, where that request would refuse the folder or answer no
+	 * listing, and from a server before issue #329: the app then asks for the folder itself.
+	 * </p>
+	 */
+	public final de.haumacher.imageServer.shared.model.ListingInfo getListing() {
+		return _listing;
+	}
+
+	/**
+	 * @see #getListing()
+	 */
+	public de.haumacher.imageServer.shared.model.FolderMatches setListing(de.haumacher.imageServer.shared.model.ListingInfo value) {
+		internalSetListing(value);
+		return this;
+	}
+
+	/** Internal setter for {@link #getListing()} without chain call utility. */
+	protected final void internalSetListing(de.haumacher.imageServer.shared.model.ListingInfo value) {
+		_listing = value;
+	}
+
+	/**
+	 * Checks, whether {@link #getListing()} has a value.
+	 */
+	public final boolean hasListing() {
+		return _listing != null;
+	}
+
 	/** Reads a new instance from the given reader. */
 	public static de.haumacher.imageServer.shared.model.FolderMatches readFolderMatches(de.haumacher.msgbuf.json.JsonReader in) throws java.io.IOException {
 		de.haumacher.imageServer.shared.model.FolderMatches result = new de.haumacher.imageServer.shared.model.FolderMatches();
@@ -126,6 +166,10 @@ public class FolderMatches extends de.haumacher.msgbuf.data.AbstractDataObject {
 		out.endArray();
 		out.name(MORE__PROP);
 		out.value(isMore());
+		if (hasListing()) {
+			out.name(LISTING__PROP);
+			getListing().writeContent(out);
+		}
 	}
 
 	@Override
@@ -140,6 +184,7 @@ public class FolderMatches extends de.haumacher.msgbuf.data.AbstractDataObject {
 			}
 			break;
 			case MORE__PROP: setMore(in.nextBoolean()); break;
+			case LISTING__PROP: setListing(de.haumacher.imageServer.shared.model.ListingInfo.readListingInfo(in)); break;
 			default: super.readField(in, field);
 		}
 	}
