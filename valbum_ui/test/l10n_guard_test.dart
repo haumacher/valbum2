@@ -45,6 +45,7 @@ const List<String> convertedFiles = [
   "lib/album_stacks.dart",
   "lib/album_view.dart",
   "lib/app.dart",
+  "lib/app_errors.dart",
   "lib/attribution.dart",
   "lib/broken.dart",
   "lib/background.dart",
@@ -478,6 +479,24 @@ const Map<String, String> allowedLiterals = {
   r"Uploads: ${} batches, ${} photos (${} bytes)": "diagnostics log",
   r"Time: scan ${}, hash ${}, check ${}, upload ${}": "diagnostics log",
   r"Outcome: ${}": "diagnostics log",
+  // An uncaught error of the app, issue #337, see `app_errors.dart`.
+  "The app ran into an error": "diagnostics log",
+  "outside the widget tree (a timer, a future, a callback)": "diagnostics log",
+  r"(could not be read: ${})": "diagnostics log",
+  "(could not be read)": "diagnostics log",
+  r"Exception: ${}": "diagnostics log",
+  "Message: (none)": "diagnostics log",
+  r"Message: ${}": "diagnostics log",
+  r"Library: ${}": "diagnostics log",
+  r"Context: ${}": "diagnostics log",
+  r"Widget: ${}": "diagnostics log",
+  r"Route: ${}": "diagnostics log",
+  "Stack: (none)": "diagnostics log",
+  r"app error | ${} | ${} | ${}": "merge key of the diagnostics log",
+  r"Could not record an app error: ${}": "debug output",
+  // The English of `errorHere` for an error box above the localizations: the
+  // part that failed may be the one that provides them.
+  "Something went wrong here.": "fallback where no AppLocalizations exist",
   // The hash cache's own debug output and file header, issue #299: printed
   // in a debug build only, or written into a file nobody reads but the app.
   "valbum-hashes 1": "file format header",

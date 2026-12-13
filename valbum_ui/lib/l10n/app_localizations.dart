@@ -2042,6 +2042,12 @@ abstract class AppLocalizations {
   /// **'Reload'**
   String get reload;
 
+  /// Shown in place of a part of the page that failed to show, above the Reload button; on a small part (a tile) the tooltip of a warning icon
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong here.'**
+  String get errorHere;
+
   /// Tooltip of the control leading to the folder above
   ///
   /// In en, this message translates to:

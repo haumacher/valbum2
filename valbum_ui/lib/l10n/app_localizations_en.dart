@@ -1185,6 +1185,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reload => 'Reload';
 
   @override
+  String get errorHere => 'Something went wrong here.';
+
+  @override
   String get up => 'Up';
 
   @override
