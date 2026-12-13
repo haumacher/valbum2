@@ -179,4 +179,31 @@ void main() {
       });
     }
   });
+
+  group('the view mode writes from the menu, the gestures stay (#327)', () {
+    testWidgets(
+        'an editor\'s secondary click offers the writes, the long press '
+        'still enters the edit mode, the tap still opens the viewer',
+        (tester) async {
+      await openSpace(tester, editor(), const ListingOrAlbumRoute(["trip"]));
+      await rightClick(tester, "b.jpg");
+      for (var key in ["rate", "turn", "crop", "move", "delete", "open"]) {
+        expect(find.byKey(Key("tile-context-$key")), findsOneWidget,
+            reason: key);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(shownOf(tester).$1, "view", reason: "the menu changed no mode");
+
+      await longPressOn(tester, "b.jpg");
+      expect(shownOf(tester).$1, "edit");
+      expect(shownOf(tester).$2, {"b.jpg"});
+      await tester.tap(find.byKey(const Key("edit-cancel")));
+      await settle(tester);
+
+      await tester.tap(tileOf("b.jpg"));
+      await settle(tester);
+      expect(routeOf(tester), const ImageRoute(["trip"], "b.jpg"));
+    });
+  });
 }

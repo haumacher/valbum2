@@ -182,8 +182,9 @@ void main() {
     expect(requests.where((r) => r.method == "POST"), isEmpty);
   });
 
-  testWidgets('the view mode has a menu of its own, without the edits',
-      (tester) async {
+  testWidgets(
+      'the view mode has a menu of its own, which writes at once without '
+      'entering the edit mode', (tester) async {
     await withFakeImageHttp(() async {
       await pumpAlbum(tester);
       var image = tester.getCenter(find.byType(Image).first);
@@ -192,10 +193,19 @@ void main() {
       await tester.pumpAndSettle();
     });
     // Issue #290: every tile has a menu; the view mode's opens the viewer
-    // and the edit mode, and moves nothing.
+    // and the edit mode — and since #327 offers what the viewer offers for
+    // the one photo, written at once, the album staying in its view mode.
     expect(find.byKey(const Key("tile-context-open")), findsOneWidget);
     expect(find.byKey(const Key("tile-context-edit")), findsOneWidget);
-    expect(moveEntry, findsNothing);
+    expect(moveEntry, findsOneWidget);
+    expect(
+      find.descendant(
+          of: moveEntry,
+          matching: find.text(
+              testL10n.moveSubjectTo(const ImageSubject(1).asked(testL10n)))),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key("edit-cancel")), findsNothing);
   });
 
   testWidgets("the browser's menu is away while the album's tiles have one",

@@ -43,7 +43,17 @@ const double _mouseHandleReach = 12;
 
 /// How close to a handle a finger has to come, in logical pixels: a finger
 /// is larger than the handle it means.
-const double _touchHandleReach = 24;
+const double _touchHandleReach = 32;
+
+/// How far the area taking the pointer reaches beyond the picture on every
+/// side: the farthest reach of a handle, so a handle at the picture's edge is
+/// taken from outside as from inside (#326).
+const double _inset = _touchHandleReach > _mouseHandleReach
+    ? _touchHandleReach
+    : _mouseHandleReach;
+
+/// The room around the picture; the area beyond the picture fits into it.
+const double _margin = 32;
 
 /// How large the handle squares are drawn, in logical pixels.
 const double _handleSquare = 10;
@@ -192,6 +202,17 @@ class CropEditorState extends State<CropEditor> {
   /// The size the picture is drawn at on the screen, set by every layout.
   Size _drawn = Size.zero;
 
+  /// The mouse cursor over the picture: what a press there would do. Set on
+  /// hover without rebuilding the picture.
+  final ValueNotifier<MouseCursor> _cursor =
+      ValueNotifier<MouseCursor>(SystemMouseCursors.basic);
+
+  @override
+  void dispose() {
+    _cursor.dispose();
+    super.dispose();
+  }
+
   /// The width-to-height ratio of the whole picture, in pixels.
   double get pictureRatio => shownWidth / shownHeight;
 
@@ -271,6 +292,22 @@ class CropEditorState extends State<CropEditor> {
     });
   }
 
+  /// The point in the picture's coordinates of [local], a position in the
+  /// area taking the pointer, which reaches [_inset] beyond the picture.
+  static Offset _inPicture(Offset local) =>
+      local - const Offset(_inset, _inset);
+
+  /// Whether [local], in the picture's coordinates, lies on the picture.
+  bool _onPicture(Offset local) =>
+      local.dx >= 0 &&
+      local.dy >= 0 &&
+      local.dx <= _drawn.width &&
+      local.dy <= _drawn.height;
+
+  /// Whether the frame is the whole picture, which has nowhere to move.
+  bool get _whole => isWholeCrop(
+      Crop(x: rect.left, y: rect.top, w: rect.width, h: rect.height));
+
   /// The point of the picture under [local], normalised (unclamped).
   Offset _normalised(Offset local) => Offset(
         _drawn.width > 0 ? local.dx / _drawn.width : 0,
@@ -285,7 +322,8 @@ class CropEditorState extends State<CropEditor> {
         rect.bottom * _drawn.height,
       );
 
-  /// The handle under [local], `null` where there is none.
+  /// The handle under [local], in the picture's coordinates, `null` where
+  /// there is none; a finger reaches farther than a mouse.
   CropHandle? handleAt(Offset local, PointerDeviceKind? kind) {
     var reach =
         kind == PointerDeviceKind.touch ? _touchHandleReach : _mouseHandleReach;
@@ -309,15 +347,16 @@ class CropEditorState extends State<CropEditor> {
   }
 
   void _panStart(DragStartDetails details) {
-    var local = details.localPosition;
+    var local = _inPicture(details.localPosition);
     _startRect = rect;
     _startPoint = _normalised(local);
     _handle = handleAt(local, details.kind);
     if (_handle != null) {
       _gesture = _Gesture.resize;
-    } else if (_screenRect.contains(local) &&
-        !isWholeCrop(
-            Crop(x: rect.left, y: rect.top, w: rect.width, h: rect.height))) {
+    } else if (!_onPicture(local)) {
+      // Beside the picture and out of reach of a handle: nothing.
+      _gesture = null;
+    } else if (_screenRect.contains(local) && !_whole) {
       // A frame of the whole picture has nowhere to move: a drag inside it
       // draws a new one, as a drag outside a smaller frame does.
       _gesture = _Gesture.move;
@@ -326,13 +365,32 @@ class CropEditorState extends State<CropEditor> {
     }
   }
 
+  /// Shows over [event]'s position what a press there would do.
+  void _hover(PointerHoverEvent event) {
+    var local = _inPicture(event.localPosition);
+    _cursor.value = switch (handleAt(local, event.kind)) {
+      CropHandle.topLeft ||
+      CropHandle.bottomRight =>
+        SystemMouseCursors.resizeUpLeftDownRight,
+      CropHandle.topRight ||
+      CropHandle.bottomLeft =>
+        SystemMouseCursors.resizeUpRightDownLeft,
+      CropHandle.top || CropHandle.bottom => SystemMouseCursors.resizeUpDown,
+      CropHandle.left || CropHandle.right => SystemMouseCursors.resizeLeftRight,
+      null when !_onPicture(local) => SystemMouseCursors.basic,
+      null when _screenRect.contains(local) && !_whole =>
+        SystemMouseCursors.move,
+      null => SystemMouseCursors.precise,
+    };
+  }
+
   void _panUpdate(DragUpdateDetails details) {
     var start = _startRect;
     var from = _startPoint;
     if (start == null || from == null) {
       return;
     }
-    var point = _normalised(details.localPosition);
+    var point = _normalised(_inPicture(details.localPosition));
     setState(() {
       switch (_gesture) {
         case _Gesture.move:
@@ -415,57 +473,78 @@ class CropEditorState extends State<CropEditor> {
     );
   }
 
-  /// The picture, fitted, with the rectangle over it.
+  /// The picture, fitted, with the rectangle over it. The area taking the
+  /// pointer reaches [_inset] beyond the picture on every side, so a handle
+  /// at the picture's edge is drawn whole and taken from outside as well.
   Widget buildPicture(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          const margin = 24.0;
-          var width = math.max(1.0, constraints.maxWidth - 2 * margin);
-          var height = math.max(1.0, constraints.maxHeight - 2 * margin);
+          var width = math.max(1.0, constraints.maxWidth - 2 * _margin);
+          var height = math.max(1.0, constraints.maxHeight - 2 * _margin);
           var scale = math.min(width / shownWidth, height / shownHeight);
           _drawn = Size(shownWidth * scale, shownHeight * scale);
           var image = widget.image;
+          const origin = Offset(_inset, _inset);
           return Center(
             child: SizedBox(
-              width: _drawn.width,
-              height: _drawn.height,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: orientedThumbnail(
-                      widget.client,
-                      widget.imageUrl,
-                      key: const Key("crop-picture"),
-                      orientation: image.orientation,
-                      rawWidth: image.width.toDouble(),
-                      rawHeight: image.height.toDouble(),
+              width: _drawn.width + 2 * _inset,
+              height: _drawn.height + 2 * _inset,
+              child: ValueListenableBuilder<MouseCursor>(
+                valueListenable: _cursor,
+                builder: (context, cursor, child) => MouseRegion(
+                  cursor: cursor,
+                  onHover: _hover,
+                  child: child,
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: _inset,
+                      top: _inset,
                       width: _drawn.width,
                       height: _drawn.height,
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Semantics(
-                      label: AppLocalizations.of(context)!.cropAreaHint,
-                      child: GestureDetector(
+                      child: SizedBox(
                         key: const Key("crop-area"),
-                        behavior: HitTestBehavior.opaque,
-                        dragStartBehavior: DragStartBehavior.down,
-                        onPanStart: _panStart,
-                        onPanUpdate: _panUpdate,
-                        onPanEnd: (_) => _panEnd(),
-                        onPanCancel: _panEnd,
-                        onTapUp: (details) {
-                          if (_screenRect.contains(details.localPosition)) {
-                            apply();
-                          }
-                        },
-                        child: CustomPaint(
-                          painter: CropPainter(_screenRect),
-                          child: const SizedBox.expand(),
+                        child: orientedThumbnail(
+                          widget.client,
+                          widget.imageUrl,
+                          key: const Key("crop-picture"),
+                          orientation: image.orientation,
+                          rawWidth: image.width.toDouble(),
+                          rawHeight: image.height.toDouble(),
+                          width: _drawn.width,
+                          height: _drawn.height,
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    Positioned.fill(
+                      child: Semantics(
+                        label: AppLocalizations.of(context)!.cropAreaHint,
+                        child: GestureDetector(
+                          key: const Key("crop-gestures"),
+                          behavior: HitTestBehavior.opaque,
+                          dragStartBehavior: DragStartBehavior.down,
+                          onPanStart: _panStart,
+                          onPanUpdate: _panUpdate,
+                          onPanEnd: (_) => _panEnd(),
+                          onPanCancel: _panEnd,
+                          onTapUp: (details) {
+                            if (_screenRect
+                                .contains(_inPicture(details.localPosition))) {
+                              apply();
+                            }
+                          },
+                          child: CustomPaint(
+                            painter: CropPainter(
+                              _screenRect.shift(origin),
+                              picture: origin & _drawn,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -539,13 +618,17 @@ class CropPainter extends CustomPainter {
   /// The rectangle in the painter's coordinates.
   final Rect rect;
 
-  CropPainter(this.rect);
+  /// The picture in the painter's coordinates, the whole canvas where it is
+  /// not given; what of it lies outside [rect] is dimmed.
+  final Rect? picture;
+
+  CropPainter(this.rect, {this.picture});
 
   @override
   void paint(Canvas canvas, Size size) {
     var outside = Path()
       ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & size)
+      ..addRect(picture ?? Offset.zero & size)
       ..addRect(rect);
     canvas.drawPath(outside, Paint()..color = Colors.black54);
 
@@ -601,5 +684,6 @@ class CropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CropPainter oldDelegate) => oldDelegate.rect != rect;
+  bool shouldRepaint(CropPainter oldDelegate) =>
+      oldDelegate.rect != rect || oldDelegate.picture != picture;
 }

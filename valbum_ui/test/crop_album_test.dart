@@ -91,7 +91,9 @@ Future<void> cropTo(WidgetTester tester, Rect frame) async {
       Offset(rect.left + p.dx * rect.width, rect.top + p.dy * rect.height);
   var from = at(frame.topLeft);
   var to = at(frame.bottomRight);
-  var gesture = await tester.startGesture(from);
+  // With the mouse: a finger this near the corner of a small picture takes
+  // the handle of the whole frame instead of drawing (issue #326).
+  var gesture = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
   for (var i = 1; i <= 4; i++) {
     await gesture.moveTo(Offset.lerp(from, to, i / 4)!);
     await tester.pump();

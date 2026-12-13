@@ -118,6 +118,7 @@ const List<String> convertedFiles = [
   "lib/photo_actions.dart",
   "lib/photo_library.dart",
   "lib/photo_library_manager.dart",
+  "lib/photo_writer.dart",
   "lib/persons_view.dart",
   "lib/photo_picker_view.dart",
   "lib/platform.dart",

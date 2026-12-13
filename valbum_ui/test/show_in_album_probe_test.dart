@@ -41,6 +41,10 @@ void main() {
     addTearDown(tester.view.reset);
     await openSpace(tester, SpacedSpace(), const ListingOrAlbumRoute(["Best"]));
     await rightClick(tester, "pick.jpg");
+    // The editor's menu is long since #327: scrolled to the entry.
+    await tester
+        .ensureVisible(find.byKey(const Key("tile-context-show-in-album")));
+    await settle(tester);
     await tester.tap(find.byKey(const Key("tile-context-show-in-album")));
     await settle(tester);
 
