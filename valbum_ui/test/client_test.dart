@@ -75,7 +75,7 @@ void main() {
               .having(
                 (e) => e.message,
                 'message',
-                contains("did not answer with album data"),
+                contains("is not an album server"),
               )
               .having(
                 (e) => e.message,
@@ -93,7 +93,7 @@ void main() {
           isA<VAlbumException>().having(
             (e) => e.message,
             'message',
-            contains("did not answer with album data"),
+            contains("is not an album server"),
           ),
         ),
       );
@@ -124,7 +124,7 @@ void main() {
           isA<VAlbumException>().having(
             (e) => e.message,
             'message',
-            contains("did not answer with album data"),
+            contains("is not an album server"),
           ),
         ),
       );

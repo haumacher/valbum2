@@ -76,7 +76,7 @@ void main() {
       await tester.pumpAndSettle();
       await chooseViewAs(tester, ViewAs.members);
     });
-    expect(find.textContaining("nothing to preview"), findsOneWidget);
+    expect(find.textContaining("cannot be reached"), findsOneWidget);
     expect(tile("secret.jpg"), findsOneWidget);
     expect(albumState(tester).viewAs, ViewAs.owner);
   });

@@ -1031,8 +1031,7 @@ void main() {
           DateTime.utc(2026, 3, 1, 12, 3));
       expect(
         cameraRollLine(harness.sync.status, testL10n),
-        contains("One item was skipped, its format is not supported by the "
-            "server: x.bmp."),
+        contains("One file with an unsupported format was skipped: x.bmp."),
       );
 
       // The next run does not offer it again.

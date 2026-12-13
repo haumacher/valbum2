@@ -88,7 +88,7 @@ void main() {
 
       expect(
         tester.widget<Text>(find.byKey(serverLineKey)).data,
-        "This browser talks to http://server/valbum/",
+        "Connected to http://server/valbum/",
       );
     });
 

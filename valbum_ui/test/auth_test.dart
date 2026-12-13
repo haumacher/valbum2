@@ -396,7 +396,7 @@ void main() {
       expect(find.text("Signed in as haui"), findsOneWidget);
       expect(find.text("Device: Kamera"), findsOneWidget);
       // The space and the permission come from the auth answer, at once.
-      expect(find.text("Space: haui"), findsOneWidget);
+      expect(find.text("Library: haui"), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(permissionLineKey)).data,
         "Sees: all photos · May share links",
@@ -524,7 +524,7 @@ void main() {
       await tapVisible(tester, find.text("Test connection"));
 
       expect(
-        find.text("Not signed in - changes need a sign-in"),
+        find.text("Sign in to change something"),
         findsOneWidget,
       );
     });
@@ -622,7 +622,7 @@ void main() {
       });
 
       expect(
-        find.textContaining("did not answer with album data"),
+        find.textContaining("is not an album server"),
         findsOneWidget,
       );
       expect(find.textContaining("FormatException"), findsNothing);

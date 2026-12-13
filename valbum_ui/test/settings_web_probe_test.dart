@@ -62,7 +62,7 @@ void main() {
     // The browser talks to what is stored, not to where the page came from.
     expect(
       tester.widget<Text>(find.byKey(serverLineKey)).data,
-      "This browser talks to http://family.example/albums/",
+      "Connected to http://family.example/albums/",
     );
     expect(find.byKey(serverUrlFieldKey), findsNothing);
     expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(serverLineKey)).data,
-      "This browser talks to no server yet.",
+      "Not connected to a server yet.",
     );
     expect(find.byKey(serverUrlFieldKey), findsNothing);
     expect(find.byType(CameraRollSection), findsNothing);

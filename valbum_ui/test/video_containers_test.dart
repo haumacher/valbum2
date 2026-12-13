@@ -224,8 +224,8 @@ void main() {
         tester
             .widget<Text>(find.byKey(const Key("video-needs-rendition")))
             .data,
-        "This browser cannot play the original of this video; it plays as "
-        "soon as the server has converted it.",
+        "This video is still being prepared. It plays as soon as it is "
+        "ready.",
       );
       expect(
         tester

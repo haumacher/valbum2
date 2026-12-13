@@ -200,7 +200,7 @@ void main() {
       expect(harness.sync.status.notice, const NoNetworkForSync());
       expect(
         cameraRollLine(harness.sync.status, testL10n),
-        contains("No network"),
+        contains("The sync waits for Wi-Fi."),
       );
     });
 

@@ -110,7 +110,7 @@ void main() {
 
       await tapWayUp(tester);
       expect(leaveDialog, findsOneWidget);
-      expect(find.text("Save the changes to this album?"), findsOneWidget);
+      expect(find.text("Save the changes?"), findsOneWidget);
       expect(routeOf(tester), const ListingOrAlbumRoute(["Inbox"]),
           reason: "nothing moves while the question is open");
 

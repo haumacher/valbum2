@@ -98,7 +98,7 @@ Future<void> expectWayOnAndDetails(
 }
 
 void main() {
-  testWidgets('a listing that is not there names itself and the server',
+  testWidgets('a listing that is not there names itself',
       (tester) async {
     await pumpAt(
       tester,
@@ -108,7 +108,7 @@ void main() {
 
     expect(
       headline(tester),
-      "The album or folder 'valbum' was not found on the server $appBase.",
+      "The album or folder 'valbum' was not found.",
     );
     // The server's own reason, verbatim.
     expect(find.text("There is no album, folder or file 'valbum' here."),
@@ -130,8 +130,7 @@ void main() {
 
     expect(
       headline(tester),
-      "The album or folder '2020-05-01 Trip' was not found on the server "
-      "$appBase.",
+      "The album or folder '2020-05-01 Trip' was not found.",
     );
     await expectWayOnAndDetails(
       tester,
@@ -151,7 +150,7 @@ void main() {
     // The viewer is a level of the album, and it is the album that failed.
     expect(
       headline(tester),
-      "The album 'Trip' was not found on the server $appBase.",
+      "The album 'Trip' was not found.",
     );
     await expectWayOnAndDetails(
       tester,
@@ -171,7 +170,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await pumpAt(tester, route, serverKnowingOnlyTheRoot());
       expect(
-        find.text("The album 'Trip' was not found on the server $appBase."),
+        find.text("The album 'Trip' was not found."),
         findsWidgets,
         reason: "$route",
       );
@@ -189,7 +188,7 @@ void main() {
 
     expect(
       headline(tester),
-      "The album or folder 'Trip' could not be opened on the server $appBase.",
+      "The album or folder 'Trip' could not be opened.",
     );
   });
 
@@ -202,7 +201,7 @@ void main() {
     );
 
     expect(headline(tester),
-        "The start page was not found on the server $appBase.");
+        "The start page was not found.");
     expect(find.byKey(loadFailureUpKey), findsNothing);
     // No ErrorInfo: nothing but the headline quotes the server, and the
     // status lives in the details.

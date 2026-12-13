@@ -114,7 +114,6 @@ void main() {
             "message",
             allOf(
               contains("cannot be reached"),
-              contains("nothing is cached"),
               // The transport's own reason is kept, not swallowed.
               contains("Connection refused"),
             ),
@@ -483,7 +482,7 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text("Currently cached: 4.0 kB"), findsOneWidget);
+      expect(find.text("Used: 4.0 kB"), findsOneWidget);
 
       // The screen grows as sections are added to it (the device code of
       // issue #65 was the last); centre the button rather than trusting that
@@ -501,8 +500,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text("Currently cached: 0 B"), findsOneWidget);
-      expect(find.textContaining("Cache cleared"), findsOneWidget);
+      expect(find.text("Used: 0 B"), findsOneWidget);
+      expect(find.textContaining("Freed "), findsOneWidget);
     });
   });
 }

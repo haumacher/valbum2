@@ -3115,7 +3115,6 @@ class VAlbumState extends State<VAlbumView>
     return LoadFailureView(
       route: route,
       error: error,
-      server: appBaseOf(client.dataUrl),
       onUp: navigator.up,
       onRetry: reload,
       onSettings: () => openServerSettings(context),

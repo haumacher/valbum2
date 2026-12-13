@@ -545,7 +545,7 @@ void main() {
           },
         ),
       );
-      expect(find.text(testL10n.identifyGroupIntro), findsOneWidget);
+      expect(find.text(testL10n.identifyIntro), findsOneWidget);
       expect(find.byKey(const Key("identify-name")), findsNothing);
       expect(offeredWays(tester),
           ["identify-address", "identify-send-code", "identify-oidc-google"]);
@@ -578,7 +578,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text(testL10n.identifyOpenIntro), findsOneWidget);
+      expect(find.text(testL10n.identifyIntro), findsOneWidget);
       expect(find.byKey(const Key("identify-name")), findsOneWidget);
       expect(find.byKey(const Key("identify-address")), findsOneWidget);
     });

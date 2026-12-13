@@ -871,9 +871,7 @@ class SearchViewState extends State<SearchView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l10n.searchSimilarityLead(
-                  formatSimilarity(l10n.localeName, cut.space),
-                ),
+                l10n.searchSimilarityLead,
                 style: const TextStyle(color: Colors.white70),
               ),
               Row(
@@ -916,7 +914,9 @@ class SearchViewState extends State<SearchView> {
                             _applyCut(0);
                           }
                         : null,
-                    child: Text(l10n.searchSimilarityReset),
+                    child: Text(l10n.searchSimilarityReset(
+                      formatSimilarity(l10n.localeName, cut.space),
+                    )),
                   ),
                   TextButton(
                     key: const Key("search-similarity-close"),

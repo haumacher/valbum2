@@ -233,8 +233,7 @@ void main() {
       expect(find.byKey(const Key("remove-user-confirm")), findsOneWidget);
       expect(find.text("Remove carol?"), findsOneWidget);
       expect(
-        find.text("Their devices are signed out; their photos and their name "
-            "on them stay."),
+        find.text("Their devices are signed out. Their photos stay."),
         findsOneWidget,
       );
       expect(
@@ -300,14 +299,13 @@ void main() {
 
       var help = tester.widget<Text>(find.byKey(serverUrlHelpKey)).data!;
       expect(help, contains("http://nas.local:8080/valbum/"));
-      expect(help, contains("https://host/valbum/<space>/"));
     });
 
     testWidgets('is named in the signed-in block where the server names one',
         (tester) async {
       await pumpSettings(tester);
 
-      expect(find.text("Space: haui"), findsOneWidget);
+      expect(find.text("Library: haui"), findsOneWidget);
     });
 
     testWidgets('is said nothing about on a server with one library',

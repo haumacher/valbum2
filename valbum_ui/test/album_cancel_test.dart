@@ -99,7 +99,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(discardDialog, findsOneWidget);
-      expect(find.text("Discard the changes to this album?"), findsOneWidget);
+      expect(find.text("Discard the changes?"), findsOneWidget);
 
       await tester.tap(find.byKey(const Key("discard-changes")));
       await tester.pumpAndSettle();

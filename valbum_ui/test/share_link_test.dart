@@ -616,7 +616,7 @@ void main() {
       expect(find.byKey(const Key("share-link-url")), findsOneWidget);
       expect(find.text("http://server/valbum/s/tok/"), findsOneWidget);
       expect(find.byKey(const Key("copy-link")), findsOneWidget);
-      expect(find.textContaining("can never show it again"), findsOneWidget);
+      expect(find.textContaining("It is shown only once."), findsOneWidget);
     });
 
     testWidgets('shows the server reason for a refused link', (tester) async {

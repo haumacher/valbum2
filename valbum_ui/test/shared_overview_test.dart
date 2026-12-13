@@ -299,7 +299,7 @@ void main() {
     expect(find.byKey(const Key("identify-screen")), findsOneWidget);
     var heading = tester.widget<Text>(find.byKey(const Key("identify-label")));
     expect(heading.data, testL10n.sharedWithYouTitle);
-    expect(find.text(testL10n.identifySharedIntro), findsOneWidget);
+    expect(find.text(testL10n.identifyIntro), findsOneWidget);
     expect(find.byKey(const Key("identify-cover")), findsNothing,
         reason: "the overview is no album and has no cover");
     expect(find.byKey(const Key("identify-name")), findsNothing,

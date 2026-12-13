@@ -132,7 +132,7 @@ void main() {
 
     expect(
       find.textContaining(
-        "a restart of the server, which prints a new sign-in code",
+        "a restart of the server",
       ),
       findsOneWidget,
     );
@@ -208,7 +208,7 @@ void main() {
       lastDeviceWarning(testL10n, isAdmin: true, hasBackupCode: true),
       "This is your only signed-in device. To sign in again you need your "
       "backup code, a recovery code from another administrator, or a restart "
-      "of the server, which prints a new sign-in code.",
+      "of the server.",
     );
   });
 }

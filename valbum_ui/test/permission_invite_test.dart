@@ -118,8 +118,8 @@ void main() {
       expect(find.text("Editor"), findsOneWidget);
       expect(find.text("Contributor"), findsOneWidget);
       expect(find.text("Viewer"), findsOneWidget);
-      expect(find.text("May add photos to the albums, but change nothing."),
-          findsOneWidget);
+      expect(
+          find.text("May look at the albums and add photos."), findsOneWidget);
       // The three clearances, short.
       expect(find.text("All photos"), findsOneWidget);
       expect(find.text("Public and members' photos"), findsOneWidget);

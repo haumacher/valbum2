@@ -5,12 +5,10 @@
 /// group, the persons page and the trash page — is a `VAlbumView` loading the
 /// listing or album its route lives in, and every one of them shows a failed
 /// load through [LoadFailureView]. The page names what the reader asked for —
-/// the album or folder the route's path names — and the server they asked, as
-/// they know it (the app base, `http://host/valbum/`), and quotes the server's
-/// own reason where it gave one. The address of the JSON API is an internal
-/// affair of the app: it stands in the expandable [detailsKey] line and in the
-/// diagnostics log, never in the headline, because a reader who typed
-/// `…/valbum/` does not recognise `…/data/valbum/?type=json` as theirs.
+/// the album or folder the route's path names — and quotes the server's own
+/// reason where it gave one. The server and the address of the JSON API are
+/// technical details: they stand in the expandable [detailsKey] line and in
+/// the diagnostics log, never in the headline (issue #321).
 ///
 /// Only an *answer* of the server gets that headline. Where no answer came —
 /// the server could not be reached and nothing is cached, or what answered is
@@ -38,7 +36,7 @@ const Key headlineKey = Key("load-failure-headline");
 
 /// What a failed load of [route] says as its headline.
 ///
-/// [server] is the app base the reader knows the server by. An album-only
+/// An album-only
 /// level (the viewer, a group, the persons and the trash page) names an
 /// album; a listing-or-album route cannot know which of the two its path
 /// named, so it says both; the root is the start page.
@@ -46,7 +44,6 @@ String loadFailureHeadline(
   AppLocalizations l10n,
   VAlbumRoute route,
   Object? error,
-  String server,
 ) {
   var refusal = error is VAlbumException ? error : null;
   if (refusal?.status == null) {
@@ -55,19 +52,13 @@ String loadFailureHeadline(
   var notFound = refusal!.status == 404;
   var path = route.albumPath;
   if (path.isEmpty) {
-    return notFound
-        ? l10n.loadNotFoundStart(server)
-        : l10n.loadFailedStart(server);
+    return notFound ? l10n.loadNotFoundStart : l10n.loadFailedStart;
   }
   var name = path.last;
   if (route is ListingOrAlbumRoute) {
-    return notFound
-        ? l10n.loadNotFoundEntry(server, name)
-        : l10n.loadFailedEntry(server, name);
+    return notFound ? l10n.loadNotFoundEntry(name) : l10n.loadFailedEntry(name);
   }
-  return notFound
-      ? l10n.loadNotFoundAlbum(server, name)
-      : l10n.loadFailedAlbum(server, name);
+  return notFound ? l10n.loadNotFoundAlbum(name) : l10n.loadFailedAlbum(name);
 }
 
 /// The page of a failed load, see the library comment.
@@ -77,9 +68,6 @@ class LoadFailureView extends StatelessWidget {
 
   /// What went wrong: normally a [VAlbumException].
   final Object? error;
-
-  /// The app base the reader knows the server by, see `appBaseOf`.
-  final String server;
 
   /// Goes up from the view that failed, see [loadFailureUpKey]; not offered
   /// where the root is what failed.
@@ -95,7 +83,6 @@ class LoadFailureView extends StatelessWidget {
     super.key,
     required this.route,
     required this.error,
-    required this.server,
     required this.onUp,
     required this.onRetry,
     required this.onSettings,
@@ -126,7 +113,7 @@ class LoadFailureView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  loadFailureHeadline(l10n, route, error, server),
+                  loadFailureHeadline(l10n, route, error),
                   key: headlineKey,
                   textAlign: TextAlign.center,
                   style:

@@ -417,8 +417,8 @@ void main() {
       expect(
         tester.widget<Text>(find.byKey(cameraRollBackgroundKey)).data,
         allOf(
-          contains("Open the app once so it may read where the photos were "
-              "taken; until then the background sync uploads nothing."),
+          contains("Open the app once so that it may read where the photos "
+              "were taken. Then the background sync starts."),
           contains("failed"),
         ),
       );

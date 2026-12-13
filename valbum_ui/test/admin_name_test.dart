@@ -244,7 +244,7 @@ void main() {
       expect(find.text("Signed in as haui"), findsOneWidget);
       expect(find.text("Device: Desk"), findsOneWidget);
       // The two the pairing answer does not carry.
-      expect(find.text("Space: haui"), findsOneWidget);
+      expect(find.text("Library: haui"), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(permissionLineKey)).data,
         "Sees: all photos · May share links",
@@ -275,10 +275,10 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, signInButton);
 
-      expect(find.text("Sign-in succeeded."), findsOneWidget);
+      expect(find.text("Signed in."), findsOneWidget);
       expect(find.text("Signed in as haui"), findsOneWidget);
       expect(find.text("Device: Desk"), findsOneWidget);
-      expect(find.text("Space: haui"), findsOneWidget);
+      expect(find.text("Library: haui"), findsOneWidget);
     });
   });
 }

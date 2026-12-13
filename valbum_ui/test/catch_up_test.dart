@@ -153,8 +153,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(catchUpDetailsKey), findsOneWidget);
     expect(find.text("Now: Faces in 2024/2024-05-01 Zoo"), findsOneWidget);
-    expect(find.text("Paused while photos are being shown to somebody."),
-        findsOneWidget);
+    expect(find.text("Paused while somebody looks at photos."), findsOneWidget);
     expect(find.text("3 videos waiting"), findsOneWidget);
     expect(
         find.text(
@@ -190,10 +189,8 @@ void main() {
                 '"videosRemaining": 0, "contentRemaining": 7'))));
     await tester.tap(find.byKey(catchUpLineKey));
     await tester.pumpAndSettle();
-    expect(find.text("Now: Content search in 2024/2024-05-01 Zoo"),
-        findsOneWidget);
-    expect(
-        find.text("7 photos waiting for the content search"), findsOneWidget);
+    expect(find.text("Now: AI search in 2024/2024-05-01 Zoo"), findsOneWidget);
+    expect(find.text("7 photos waiting for the AI search"), findsOneWidget);
     expect(find.text("All 40 albums are prepared"), findsNothing,
         reason: "Photos still wait to be described.");
   });
@@ -215,18 +212,16 @@ void main() {
             waiting: reason,
             retryAt: retryAt))));
     expect(find.text("All 40 albums are prepared"), findsNothing);
-    expect(find.text("Content search: 0 of 18000 photos and videos described"),
+    expect(find.text("AI search: 0 of 18000 photos and videos analysed"),
         findsOneWidget);
     await tester.tap(find.byKey(catchUpLineKey));
     await tester.pumpAndSettle();
     expect(find.text("Nothing to do right now."), findsNothing);
-    expect(
-        find.text("Nothing runs right now; work is waiting."), findsOneWidget);
-    expect(find.text("Content search: 0 of 18000 photos and videos described"),
+    expect(find.text("Work is waiting."), findsOneWidget);
+    expect(find.text("AI search: 0 of 18000 photos and videos analysed"),
         findsNWidgets(2));
-    expect(find.text("18000 photos waiting for the content search"),
-        findsOneWidget);
-    expect(find.text("The content search waits: $reason"), findsOneWidget);
+    expect(find.text("18000 photos waiting for the AI search"), findsOneWidget);
+    expect(find.text("The AI search waits: $reason"), findsOneWidget);
     expect(
         find.text("The embedder is asked again in 4 minutes."), findsOneWidget);
   });
@@ -242,14 +237,11 @@ void main() {
             remaining: 16766))));
     await tester.tap(find.byKey(catchUpLineKey));
     await tester.pumpAndSettle();
-    expect(find.text("Now: Content search in 2024/2024-05-01 Zoo"),
-        findsOneWidget);
-    expect(
-        find.text("Content search: 1234 of 18000 photos and videos described"),
+    expect(find.text("Now: AI search in 2024/2024-05-01 Zoo"), findsOneWidget);
+    expect(find.text("AI search: 1234 of 18000 photos and videos analysed"),
         findsWidgets);
-    expect(find.text("16766 photos waiting for the content search"),
-        findsOneWidget);
-    expect(find.textContaining("The content search waits"), findsNothing);
+    expect(find.text("16766 photos waiting for the AI search"), findsOneWidget);
+    expect(find.textContaining("The AI search waits"), findsNothing);
     expect(find.textContaining("asked again"), findsNothing);
   });
 
@@ -263,9 +255,9 @@ void main() {
     await tester.tap(find.byKey(catchUpLineKey));
     await tester.pumpAndSettle();
     expect(find.text("Nothing to do right now."), findsOneWidget);
-    expect(find.text("Content search: 5 of 5 photos and videos described"),
+    expect(find.text("AI search: 5 of 5 photos and videos analysed"),
         findsOneWidget);
-    expect(find.textContaining("waiting for the content search"), findsNothing);
+    expect(find.textContaining("waiting for the AI search"), findsNothing);
   });
 
   testWidgets('says the server\'s refusal', (tester) async {

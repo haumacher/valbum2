@@ -297,7 +297,7 @@ void main() {
         expect(find.byIcon(Icons.cloud_upload), findsNothing);
 
         expect(
-          find.text("Viewing as members - this is what members see"),
+          find.text("This is what members see"),
           findsOneWidget,
         );
 

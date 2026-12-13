@@ -250,7 +250,7 @@ void main() {
         (_) async => http.Response("<html>Hello</html>", 200),
       );
 
-      expect(find.textContaining("not a VAlbum server"), findsOneWidget);
+      expect(find.textContaining("not an album server"), findsOneWidget);
     });
 
     testWidgets('reports JSON that is no album resource', (tester) async {
@@ -259,7 +259,7 @@ void main() {
         (_) async => http.Response('["Nonsense", {}]', 200),
       );
 
-      expect(find.textContaining("not a VAlbum server"), findsOneWidget);
+      expect(find.textContaining("not an album server"), findsOneWidget);
     });
   });
 

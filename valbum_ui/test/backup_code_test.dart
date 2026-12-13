@@ -121,7 +121,7 @@ void main() {
     expect(isDeviceCode(theCode), isTrue);
     // It does not run out, and it says so instead of counting down.
     expect(find.byKey(deviceCodeRemainingKey), findsOneWidget);
-    expect(find.text("This code does not expire. It works once."),
+    expect(find.text("Works once, at any time."),
         findsOneWidget);
     expect(find.text(backupCodeAdvice(testL10n)), findsOneWidget);
 

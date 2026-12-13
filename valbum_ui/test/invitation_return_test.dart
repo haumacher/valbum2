@@ -119,8 +119,7 @@ void main() {
       expect(find.text("Zoo"), findsOneWidget);
       expect(notice, findsOneWidget);
       expect(
-        find.text("This invitation was already used — you are signed in "
-            "here as carol."),
+        find.text("You are signed in here as carol."),
         findsOneWidget,
       );
       // The reason is said once; the location does not carry it any more.
@@ -153,8 +152,7 @@ void main() {
       );
 
       expect(
-        find.text("This invitation was already used — you are already "
-            "signed in here."),
+        find.text("You are already signed in here."),
         findsOneWidget,
       );
     });
@@ -172,9 +170,8 @@ void main() {
       expect(find.byType(FirstScreen), findsOneWidget);
       expect(notice, findsOneWidget);
       expect(
-        find.text("This invitation was already used. If you accepted it on "
-            "another device, sign in here with a device code from that "
-            "device; otherwise ask for a new invitation."),
+        find.text("This invitation was already used. Sign in with a code from "
+            "your other device, or ask for a new invitation."),
         findsOneWidget,
       );
       expect(app.rewritten, [Uri.parse(serverUrl)]);
@@ -199,7 +196,7 @@ void main() {
       await pumpStart(tester, "${serverUrl}?invitation=unknown",
           token: "dev-9", userName: "carol");
 
-      expect(find.text("This is not an invitation of this server."),
+      expect(find.text("This invitation belongs to another server."),
           findsOneWidget);
     });
 

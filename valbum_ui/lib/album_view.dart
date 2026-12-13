@@ -3279,11 +3279,10 @@ class AlbumContentState extends State<AlbumContent>
     if (done == null || !mounted) {
       return;
     }
-    var answer = done.value;
 
     // Said before the album is thrown away and fetched again, so that the
-    // count survives the rebuild that follows it.
-    showMessage(_l10n.previewsRefreshed(answer.removed));
+    // message survives the rebuild that follows it.
+    showMessage(_l10n.previewsRefreshed);
     forgetDecodedThumbnails();
     // The album itself is asked for again: the server may now answer other
     // dimensions for a part whose preview it regenerates.

@@ -84,7 +84,7 @@ void main() {
     await tester.enterText(find.byKey(userNameFieldKey), "haui");
     await tapVisible(tester, signInButton);
     expect(find.textContaining("already in use"), findsNothing);
-    expect(find.textContaining("Sign-in succeeded"), findsOneWidget);
+    expect(find.textContaining("Signed in."), findsOneWidget);
     expect(pairBodies, hasLength(3));
     expect(pairBodies.last, contains('"userName":"haui"'));
     // The code goes as typed; the server accepts the dashed spelling as well.

@@ -117,7 +117,7 @@ void main() {
     expect(store.token, "tok-2");
     expect(store.deviceName, "Tablet");
     expect(store.userName, "haui");
-    expect(find.text("Sign-in succeeded."), findsOneWidget);
+    expect(find.text("Signed in."), findsOneWidget);
   });
 
   testWidgets('clears the code once it has been used', (tester) async {

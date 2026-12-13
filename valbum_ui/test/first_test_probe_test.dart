@@ -170,8 +170,7 @@ void main() {
 
     expect(find.textContaining("FormatException"), findsNothing);
     expect(find.textContaining("<!DOCTYPE"), findsNothing);
-    expect(
-        find.textContaining("did not answer with album data"), findsOneWidget);
+    expect(find.textContaining("is not an album server"), findsOneWidget);
     expect(find.textContaining("http://wrong/place/data"), findsOneWidget);
     expect(find.text("Server settings..."), findsOneWidget);
   });

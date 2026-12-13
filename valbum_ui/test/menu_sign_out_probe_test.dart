@@ -45,7 +45,7 @@ void main() {
       }
       var button = tester.widget<TextButton>(find.byKey(signOutButtonKey));
       expect(button.onPressed, isNull, reason: "nothing to sign out of");
-      expect(find.text(testL10n.signInHeading), findsOneWidget);
+      expect(find.text(testL10n.signInHeading), findsWidgets);
     });
   });
 }

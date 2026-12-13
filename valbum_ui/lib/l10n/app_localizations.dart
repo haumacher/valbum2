@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// Shown while a section waits for the server to answer
   ///
   /// In en, this message translates to:
-  /// **'Asking the server...'**
+  /// **'Loading…'**
   String get askingServer;
 
   /// Button opening the server settings screen
@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// Shown on the sign-in page when no server is configured
   ///
   /// In en, this message translates to:
-  /// **'This app talks to no server yet.'**
+  /// **'Connect this app to a server first.'**
   String get signInRequiredNoServer;
 
   /// Title of the server settings screen
@@ -173,19 +173,19 @@ abstract class AppLocalizations {
   /// Explains what belongs in the server address field
   ///
   /// In en, this message translates to:
-  /// **'The address the album server is reached at, as you would open it in a browser, e.g. \'http://nas.local:8080/valbum/\'. Where the server holds several spaces, the address carries the space: \'https://host/valbum/<space>/\'.'**
+  /// **'The address of your album server, as in the browser, e.g. \'http://nas.local:8080/valbum/\'.'**
   String get serverUrlHelp;
 
   /// Shown in the web build when no server is known
   ///
   /// In en, this message translates to:
-  /// **'This browser talks to no server yet.'**
+  /// **'Not connected to a server yet.'**
   String get serverLineNoServer;
 
   /// Names the server the web build talks to
   ///
   /// In en, this message translates to:
-  /// **'This browser talks to {server}'**
+  /// **'Connected to {server}'**
   String serverLineTalksTo(String server);
 
   /// Label of the server address field
@@ -227,13 +227,13 @@ abstract class AppLocalizations {
   /// Explains where a sign-in code comes from
   ///
   /// In en, this message translates to:
-  /// **'Enter the code the server printed at start-up, or a code from one of your devices, or a recovery code your administrator gave you.'**
+  /// **'Enter your sign-in code.'**
   String get signInCodeExplanation;
 
   /// Shown instead of the sign-in form while no server is named
   ///
   /// In en, this message translates to:
-  /// **'Name a server above before signing in.'**
+  /// **'Enter a server above first.'**
   String get signInNoServer;
 
   /// Button making this device forget its sign-in
@@ -251,19 +251,19 @@ abstract class AppLocalizations {
   /// Explains what the user name field is for
   ///
   /// In en, this message translates to:
-  /// **'Your name in this space; it is what the others see and what your photos are attributed to.'**
+  /// **'The others see this name, also with your photos.'**
   String get userNameHelp;
 
   /// Shown when the sign-in button is pressed with an empty code field
   ///
   /// In en, this message translates to:
-  /// **'Enter the code that signs this device in.'**
+  /// **'Enter your sign-in code.'**
   String get codeRequiredRefusal;
 
   /// Shown after the server accepted a sign-in
   ///
   /// In en, this message translates to:
-  /// **'Sign-in succeeded.'**
+  /// **'Signed in.'**
   String get signInSucceeded;
 
   /// Shown while the sign-in request runs
@@ -281,7 +281,7 @@ abstract class AppLocalizations {
   /// Explains the name field of an invitation
   ///
   /// In en, this message translates to:
-  /// **'How the others on this server see you.'**
+  /// **'The others see this name.'**
   String get yourNameHelp;
 
   /// Label of the name field when a code signs in a user who has no name yet
@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// Shown when a scanned code names a different server than this page talks to
   ///
   /// In en, this message translates to:
-  /// **'This code is for {server}, not for the server this page came from. Open that server and sign in there.'**
+  /// **'This code is for {server}. Open that server and sign in there.'**
   String otherServerRefusal(String server);
 
   /// Shown when something scanned is no device code
@@ -341,19 +341,19 @@ abstract class AppLocalizations {
   /// Shown while the server is asked what an invitation offers
   ///
   /// In en, this message translates to:
-  /// **'Asking the server about this invitation...'**
+  /// **'Checking the invitation…'**
   String get askingAboutInvitation;
 
   /// Shown when the server does not know the pasted invitation
   ///
   /// In en, this message translates to:
-  /// **'This server does not know this invitation. Ask for a new one.'**
+  /// **'This invitation is no longer valid. Ask for a new one.'**
   String get invitationUnknown;
 
   /// The same, on the first screen, where a plain address is the alternative
   ///
   /// In en, this message translates to:
-  /// **'This server does not know this invitation. Ask for a new one, or type the plain server address.'**
+  /// **'This invitation is no longer valid. Ask for a new one, or type the server address.'**
   String get invitationUnknownHere;
 
   /// Who invited, and in which role (a short role name such as 'Editor'). Address the reader formally (German: 'Sie', never 'du').
@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// Explanation at the top of the invite dialog. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'A single-use link that creates one account in this space. Send it only to the person it is for.'**
+  /// **'A link for one person to create their account. Send it only to them.'**
   String get inviteExplanation;
 
   /// Button opening the invitation dialog
@@ -413,7 +413,7 @@ abstract class AppLocalizations {
   /// Names the space this device's requests are resolved against
   ///
   /// In en, this message translates to:
-  /// **'Space: {space}'**
+  /// **'Library: {space}'**
   String spaceLine(String space);
 
   /// Shown while this device holds no token
@@ -425,7 +425,7 @@ abstract class AppLocalizations {
   /// Shown when the server answers this device as an anonymous caller
   ///
   /// In en, this message translates to:
-  /// **'This server does not know this device. Sign in again.'**
+  /// **'Please sign in again.'**
   String get deviceUnknownToServer;
 
   /// Shown when the server could not be asked who this device is
@@ -449,49 +449,49 @@ abstract class AppLocalizations {
   /// Tells a guest what their own root holds
   ///
   /// In en, this message translates to:
-  /// **'Guest: your library is what others share with you.'**
+  /// **'As a guest you see what others share with you.'**
   String get guestLibraryNotice;
 
   /// Heading of the offline cache section
   ///
   /// In en, this message translates to:
-  /// **'Cache'**
+  /// **'Offline storage'**
   String get cacheHeading;
 
   /// Explains what the offline cache is
   ///
   /// In en, this message translates to:
-  /// **'Albums and thumbnails already seen are kept on this device, so that the library can be browsed while the server is away.'**
+  /// **'Albums you have seen are kept on this device, so that you can browse them offline.'**
   String get cacheExplanation;
 
   /// How much the offline cache holds
   ///
   /// In en, this message translates to:
-  /// **'Currently cached: {size}'**
+  /// **'Used: {size}'**
   String currentlyCached(String size);
 
   /// Shown while the cache size is being read
   ///
   /// In en, this message translates to:
-  /// **'Currently cached: ...'**
+  /// **'Used: ...'**
   String get currentlyCachedUnknown;
 
   /// Button emptying the offline cache
   ///
   /// In en, this message translates to:
-  /// **'Clear cache'**
+  /// **'Clear offline storage'**
   String get clearCache;
 
   /// Title of the question before the cache is emptied
   ///
   /// In en, this message translates to:
-  /// **'Clear the cache?'**
+  /// **'Clear the offline storage?'**
   String get clearCacheTitle;
 
   /// What emptying the cache does
   ///
   /// In en, this message translates to:
-  /// **'Everything kept for offline browsing is forgotten. It is fetched again the next time the server is reached.'**
+  /// **'The albums are loaded again the next time you open them.'**
   String get clearCacheQuestion;
 
   /// Button confirming that the cache is emptied
@@ -503,7 +503,7 @@ abstract class AppLocalizations {
   /// Says how much emptying the cache freed
   ///
   /// In en, this message translates to:
-  /// **'Cache cleared, {size} freed.'**
+  /// **'Freed {size}.'**
   String cacheCleared(String size);
 
   /// Heading of the diagnostics section
@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// Explains what the diagnostics log is for
   ///
   /// In en, this message translates to:
-  /// **'The problems this app ran into - copy them into a bug report.'**
+  /// **'Copy this into a bug report.'**
   String get diagnosticsLead;
 
   /// Shown while the diagnostics log holds nothing
@@ -527,7 +527,7 @@ abstract class AppLocalizations {
   /// Shown after the log was copied
   ///
   /// In en, this message translates to:
-  /// **'The diagnostics log is on the clipboard.'**
+  /// **'Log copied.'**
   String get diagnosticsCopied;
 
   /// Button putting the diagnostics log on the clipboard
@@ -551,19 +551,19 @@ abstract class AppLocalizations {
   /// What the connection test says about a server that refuses anonymous callers
   ///
   /// In en, this message translates to:
-  /// **'Not signed in - this server shows nothing without a sign-in'**
+  /// **'Sign in to see the photos'**
   String get connectionSignInForEverything;
 
   /// What the connection test says about a server that lets anonymous callers read
   ///
   /// In en, this message translates to:
-  /// **'Not signed in - changes need a sign-in'**
+  /// **'Sign in to change something'**
   String get connectionSignInForChanges;
 
   /// What the connection test says when the answer is no album resource
   ///
   /// In en, this message translates to:
-  /// **'The answer is not album data — not a VAlbum server?'**
+  /// **'This is not an album server.'**
   String get notAlbumData;
 
   /// What the connection test says about a server whose root has no title
@@ -575,13 +575,13 @@ abstract class AppLocalizations {
   /// What the connection test says about a server answering 401
   ///
   /// In en, this message translates to:
-  /// **'Album server reached - it needs a sign-in before it shows anything'**
+  /// **'Album server reached. Sign in to see the photos.'**
   String get albumServerNeedsSignIn;
 
   /// What the connection test says about a server answering 403
   ///
   /// In en, this message translates to:
-  /// **'Album server reached - it refuses what this device is signed in as'**
+  /// **'Album server reached. Please sign in again.'**
   String get albumServerRefusesThisDevice;
 
   /// Suggested device name in a browser
@@ -635,13 +635,13 @@ abstract class AppLocalizations {
   /// Explains the one field of the first screen
   ///
   /// In en, this message translates to:
-  /// **'Type the address of your album server, or paste the invitation link you were sent. If somebody showed you a QR code, scan it.'**
+  /// **'Type the address of your album server, paste your invitation link, or scan a QR code.'**
   String get firstScreenLead;
 
   /// Shown when what was entered is no server address
   ///
   /// In en, this message translates to:
-  /// **'That is not a server address. It looks like \'http://nas.local:8080/valbum/\'.'**
+  /// **'A server address looks like \'http://nas.local:8080/valbum/\'.'**
   String get firstScreenNoServer;
 
   /// Label of the one field of the first screen
@@ -683,7 +683,7 @@ abstract class AppLocalizations {
   /// Explains what the devices section lists
   ///
   /// In en, this message translates to:
-  /// **'Every device you signed in on holds a token of its own. Removing one here makes that token worthless; the device has to sign in again.'**
+  /// **'The devices you are signed in on. A device you remove has to sign in again.'**
   String get devicesLead;
 
   /// Shown when the device list is empty
@@ -725,13 +725,13 @@ abstract class AppLocalizations {
   /// Shown while the caller has no backup code
   ///
   /// In en, this message translates to:
-  /// **'Backup code: none. Without one, signing out of your last device leaves you dependent on your administrator.'**
+  /// **'Backup code: none. With one, you can always sign in again by yourself.'**
   String get noBackupCode;
 
   /// Shown once a backup code exists
   ///
   /// In en, this message translates to:
-  /// **'Backup code: made on {day}. Keep it safe; making a new one withdraws it.'**
+  /// **'Backup code: made on {day}. A new one replaces it.'**
   String backupCodeMade(String day);
 
   /// Button making the first backup code
@@ -767,13 +767,13 @@ abstract class AppLocalizations {
   /// What a backup code is, said where it is shown
   ///
   /// In en, this message translates to:
-  /// **'Write this down and keep it somewhere safe — a password manager, a drawer. It never expires, it works once, and it signs a device in as you, so give it to nobody. This is the only time it is shown.'**
+  /// **'Write this code down and keep it safe. It signs a device in as you, once. It is shown only now.'**
   String get backupCodeAdvice;
 
   /// Shown in place of the countdown for a backup code
   ///
   /// In en, this message translates to:
-  /// **'This code does not expire. It works once.'**
+  /// **'Works once, at any time.'**
   String get backupCodeNoExpiry;
 
   /// Title of the dialog showing a device code
@@ -791,13 +791,13 @@ abstract class AppLocalizations {
   /// What a device code is, said where it is shown
   ///
   /// In en, this message translates to:
-  /// **'Type this on the other device within 10 minutes. It signs that device in as you — never give it to anyone else.'**
+  /// **'Type this on the other device within 10 minutes. It signs that device in as you. Keep it to yourself.'**
   String get deviceCodeAdvice;
 
   /// What a recovery code is, said where it is shown
   ///
   /// In en, this message translates to:
-  /// **'Give this to {user} within 10 minutes; it signs one of their devices in as them. It works once — give it to nobody else.'**
+  /// **'Give this code only to {user}, within 10 minutes. It signs one of their devices in, once.'**
   String recoveryCodeAdvice(String user);
 
   /// What the QR code beside a device code is for
@@ -827,7 +827,7 @@ abstract class AppLocalizations {
   /// Shown after the device-code link was copied
   ///
   /// In en, this message translates to:
-  /// **'The link is on the clipboard.'**
+  /// **'Link copied.'**
   String get linkOnClipboard;
 
   /// Shown once a device code has run out
@@ -863,7 +863,7 @@ abstract class AppLocalizations {
   /// What signing this device out does while another device stays
   ///
   /// In en, this message translates to:
-  /// **'This device forgets its sign-in and talks to the server anonymously again. You can sign in again at any time.'**
+  /// **'You can sign in again at any time.'**
   String get signOutThisDeviceMessage;
 
   /// Title of the question before another device is removed
@@ -875,7 +875,7 @@ abstract class AppLocalizations {
   /// What removing another device does
   ///
   /// In en, this message translates to:
-  /// **'\'{name}\' stops being signed in. It has to sign in again before it can change anything.'**
+  /// **'The device \'{name}\' is signed out.'**
   String removeDeviceMessage(String name);
 
   /// Warns before the last signed-in device is signed out
@@ -911,13 +911,13 @@ abstract class AppLocalizations {
   /// One way back into an administrator's account
   ///
   /// In en, this message translates to:
-  /// **'a restart of the server, which prints a new sign-in code'**
+  /// **'a restart of the server'**
   String get wayServerRestart;
 
   /// Warns before a sign-out when the device list could not be read
   ///
   /// In en, this message translates to:
-  /// **'This may be your only signed-in device, and the server could not be asked. If it is, you need a recovery code from your administrator, your backup code, or a restart of the server to get back in.'**
+  /// **'This may be your only signed-in device. To sign in again you would need your backup code or a recovery code from your administrator.'**
   String get maybeLastDeviceWarning;
 
   /// Heading of the role choices of a permission (issue #218): which role the person has. A noun, German 'Rolle'.
@@ -953,13 +953,13 @@ abstract class AppLocalizations {
   /// What the contribute role allows
   ///
   /// In en, this message translates to:
-  /// **'May add photos to the albums, but change nothing.'**
+  /// **'May look at the albums and add photos.'**
   String get roleExplanationContribute;
 
   /// What the view role allows
   ///
   /// In en, this message translates to:
-  /// **'May look at the albums, and nothing more.'**
+  /// **'May look at the albums.'**
   String get roleExplanationView;
 
   /// Title of the dialog changing a user's permission
@@ -971,7 +971,7 @@ abstract class AppLocalizations {
   /// Explains what the users section lists
   ///
   /// In en, this message translates to:
-  /// **'Everybody with an account in this space, and the invitations nobody has accepted yet.'**
+  /// **'Everybody with an account, and the open invitations.'**
   String get usersLead;
 
   /// Tooltip of the button making a recovery code
@@ -995,7 +995,7 @@ abstract class AppLocalizations {
   /// What removing a user does
   ///
   /// In en, this message translates to:
-  /// **'Their devices are signed out; their photos and their name on them stay.'**
+  /// **'Their devices are signed out. Their photos stay.'**
   String get removeUserMessage;
 
   /// Names a pending user the inviter wrote no memento for
@@ -1055,7 +1055,7 @@ abstract class AppLocalizations {
   /// Shown when no invitation is open
   ///
   /// In en, this message translates to:
-  /// **'No invitation is waiting to be accepted.'**
+  /// **'No open invitations.'**
   String get noOpenInvitations;
 
   /// Shown for an invitation without an expiry
@@ -1163,13 +1163,13 @@ abstract class AppLocalizations {
   /// Shown when what was entered cannot be read as a server address
   ///
   /// In en, this message translates to:
-  /// **'That is not a server address. It looks like \'http://nas.local:8080/valbum/\'.'**
+  /// **'A server address looks like \'http://nas.local:8080/valbum/\'.'**
   String get serverUrlInvalid;
 
   /// Shown when a share link is pasted where a server is asked for
   ///
   /// In en, this message translates to:
-  /// **'This is a link to a shared album, not a sign-in. Open it in a browser to see what was shared with you.'**
+  /// **'This link shows a shared album. Open it in a browser.'**
   String get shareLinkRefusal;
 
   /// The page a visitor sees who opens a share link this server does not know — deleted, or never made (issue #217). Address the reader formally (German 'Sie').
@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// How a link covering the root of a space names its folder
   ///
   /// In en, this message translates to:
-  /// **'the whole space'**
+  /// **'the whole library'**
   String get shareWholeSpace;
 
   /// Entry opening the form of a new share link
@@ -1445,7 +1445,7 @@ abstract class AppLocalizations {
   /// Explains the label field of a new share link
   ///
   /// In en, this message translates to:
-  /// **'What this link is, for your own list.'**
+  /// **'Only you see this.'**
   String get linkLabelHelp;
 
   /// Heading above the choices of how long a link or invitation lives
@@ -1475,7 +1475,7 @@ abstract class AppLocalizations {
   /// Explains the ceiling of what any share link can show
   ///
   /// In en, this message translates to:
-  /// **'A private photo is never shown through a link.'**
+  /// **'Private photos stay private.'**
   String get privacyMembersNote;
 
   /// Heading above the rating floor of a new share link
@@ -1517,13 +1517,13 @@ abstract class AppLocalizations {
   /// Warns that the share link URL is shown exactly once
   ///
   /// In en, this message translates to:
-  /// **'Copy it now: the server keeps only its fingerprint and can never show it again. A lost link is deleted and made anew.'**
+  /// **'Copy it now. It is shown only once.'**
   String get shareLinkOnce;
 
   /// Said after the share link URL went to the clipboard
   ///
   /// In en, this message translates to:
-  /// **'The link was copied.'**
+  /// **'Link copied.'**
   String get linkCopied;
 
   /// Title of the dialog confirming that a share link is deleted (issue #217). German 'Link löschen'.
@@ -1553,7 +1553,7 @@ abstract class AppLocalizations {
   /// Explains the retired guest role on the welcome screen of an invitation
   ///
   /// In en, this message translates to:
-  /// **'A guest has no albums of their own: their library is what others share with them.'**
+  /// **'A guest sees what others share with them.'**
   String get invitationGuestNote;
 
   /// Explains the device name field
@@ -1595,7 +1595,7 @@ abstract class AppLocalizations {
   /// Refusal shown where the invited person named nobody
   ///
   /// In en, this message translates to:
-  /// **'Choose the name you want to be known by.'**
+  /// **'Choose your name.'**
   String get invitationChooseName;
 
   /// Title of the dialog issuing an invitation
@@ -1613,7 +1613,7 @@ abstract class AppLocalizations {
   /// Explains the recipient field of an invitation
   ///
   /// In en, this message translates to:
-  /// **'A note to yourself: whom this invitation is for. Optional.'**
+  /// **'Only you see this. Optional.'**
   String get inviteRecipientHelp;
 
   /// Field holding what the invited person reads
@@ -1625,7 +1625,7 @@ abstract class AppLocalizations {
   /// Explains the note field of an invitation
   ///
   /// In en, this message translates to:
-  /// **'What the invited person reads when they open the link.'**
+  /// **'Shown to the invited person.'**
   String get inviteNoteHelp;
 
   /// Button issuing the invitation the form describes
@@ -1649,13 +1649,13 @@ abstract class AppLocalizations {
   /// Warns that the invitation URL is shown exactly once
   ///
   /// In en, this message translates to:
-  /// **'Send it now: the server keeps only its fingerprint and can never show it again. A lost invitation is withdrawn and made anew.'**
+  /// **'Send it now. It is shown only once.'**
   String get invitationOnce;
 
   /// Said after the invitation URL went to the clipboard
   ///
   /// In en, this message translates to:
-  /// **'The invitation was copied.'**
+  /// **'Invitation copied.'**
   String get invitationCopied;
 
   /// Heading of the camera-roll section of the server settings
@@ -1667,7 +1667,7 @@ abstract class AppLocalizations {
   /// Explains what the camera-roll sync does
   ///
   /// In en, this message translates to:
-  /// **'New photos taken on this device are uploaded into an album of the library. Nothing is uploaded twice: the server is asked for the content of every photo before it is transferred.'**
+  /// **'New photos taken on this device are uploaded to the library, each one once.'**
   String get cameraRollExplanation;
 
   /// Switch enabling the camera-roll sync
@@ -1691,7 +1691,7 @@ abstract class AppLocalizations {
   /// Explains the Wi-Fi-only switch
   ///
   /// In en, this message translates to:
-  /// **'New photos wait for a Wi-Fi or a wired connection, so that the upload does not eat into a mobile data plan.'**
+  /// **'Saves your mobile data.'**
   String get onlyOverWifiExplanation;
 
   /// Button starting a camera-roll sync at once
@@ -1751,7 +1751,7 @@ abstract class AppLocalizations {
   /// Said while the server is still making the video rendition
   ///
   /// In en, this message translates to:
-  /// **'The playable version of this video is still being made.'**
+  /// **'This video is still being prepared.'**
   String get videoPreparing;
 
   /// Button playing the original file instead of waiting
@@ -1763,7 +1763,7 @@ abstract class AppLocalizations {
   /// Said under videoPreparing where the browser cannot play the original (a QuickTime or 3GPP video), so there is no button to play it
   ///
   /// In en, this message translates to:
-  /// **'This browser cannot play the original of this video; it plays as soon as the server has converted it.'**
+  /// **'This video is still being prepared. It plays as soon as it is ready.'**
   String get videoNeedsRendition;
 
   /// Headline shown where a video cannot be played
@@ -1799,7 +1799,7 @@ abstract class AppLocalizations {
   /// Shown where the app stopped asking for a video rendition the server is still making
   ///
   /// In en, this message translates to:
-  /// **'The playable version is still being made — try again in a minute.'**
+  /// **'The video is still being prepared. Try again in a minute.'**
   String get videoPendingGaveUp;
 
   /// Button asking the server again for a video that is still being made
@@ -1943,7 +1943,7 @@ abstract class AppLocalizations {
   /// Said where the device refused access to its photos
   ///
   /// In en, this message translates to:
-  /// **'No access to the photo library of this device.'**
+  /// **'Allow access to your photos in the system settings.'**
   String get photoLibraryNoAccess;
 
   /// Said where the photo library answered with a failure
@@ -1961,13 +1961,13 @@ abstract class AppLocalizations {
   /// Said where the device names no album at all
   ///
   /// In en, this message translates to:
-  /// **'The photo library of this device holds no albums.'**
+  /// **'No albums on this device.'**
   String get photoLibraryNoAlbums;
 
   /// Said where an album of the device holds nothing
   ///
   /// In en, this message translates to:
-  /// **'This album holds no photos.'**
+  /// **'This album is empty.'**
   String get photoAlbumEmpty;
 
   /// Says how many photos of the device are selected
@@ -1997,25 +1997,25 @@ abstract class AppLocalizations {
   /// Says what to point the camera at while scanning a device code
   ///
   /// In en, this message translates to:
-  /// **'Point the camera at the code shown under My devices on the device you are already signed in on.'**
+  /// **'Point the camera at the code your other device shows under My devices.'**
   String get scanCodeAdvice;
 
   /// Said where the camera permission was refused
   ///
   /// In en, this message translates to:
-  /// **'This app is not allowed to use the camera. Allow it in the system settings, or type the code instead.'**
+  /// **'Allow the camera in the system settings, or type the code.'**
   String get cameraNotAllowed;
 
   /// Said where the device has no camera to scan with
   ///
   /// In en, this message translates to:
-  /// **'This device cannot scan a code. Type it instead.'**
+  /// **'Please type the code.'**
   String get cameraUnsupported;
 
   /// Said where the camera failed for a reason the plugin does not name
   ///
   /// In en, this message translates to:
-  /// **'The camera could not be opened. Type the code instead.'**
+  /// **'The camera did not open. Please type the code.'**
   String get cameraNotOpened;
 
   /// Button closing a dialog that only showed something
@@ -2201,13 +2201,13 @@ abstract class AppLocalizations {
   /// Banner over an album shown as a member of the space sees it
   ///
   /// In en, this message translates to:
-  /// **'Viewing as members - this is what members see'**
+  /// **'This is what members see'**
   String get previewAsMembers;
 
   /// Banner over an album shown as the public sees it
   ///
   /// In en, this message translates to:
-  /// **'Viewing as public - this is what the public sees'**
+  /// **'This is what the public sees'**
   String get previewAsPublic;
 
   /// Title of the dialog editing the text of a heading inside an album
@@ -2285,25 +2285,25 @@ abstract class AppLocalizations {
   /// Title of the question asked when an edit is cancelled
   ///
   /// In en, this message translates to:
-  /// **'Discard the changes to this album?'**
+  /// **'Discard the changes?'**
   String get discardChangesTitle;
 
   /// Explains what discarding the changes to an album does
   ///
   /// In en, this message translates to:
-  /// **'The changes made here have not been saved. Discarding them shows the album again as the server has it.'**
+  /// **'Your changes are lost.'**
   String get discardChangesMessage;
 
   /// Title of the question asked when an album with unsaved changes is left
   ///
   /// In en, this message translates to:
-  /// **'Save the changes to this album?'**
+  /// **'Save the changes?'**
   String get saveChangesTitle;
 
   /// Explains what leaving an album with unsaved changes does
   ///
   /// In en, this message translates to:
-  /// **'Leaving the album ends the edit. Unsaved changes are lost unless they are saved now.'**
+  /// **'Without saving, your changes are lost.'**
   String get saveChangesMessage;
 
   /// Refuses an action that would throw unsaved changes away
@@ -2393,7 +2393,7 @@ abstract class AppLocalizations {
   /// Explains what re-reading the photo details of an album does
   ///
   /// In en, this message translates to:
-  /// **'Reads the camera and the position from the files again and fills what is missing. It also corrects the recording times that an older version read in the wrong time zone. Apart from that, nothing already stored is changed.'**
+  /// **'Reads camera, position and recording time from the files again and fills in what is missing.'**
   String get reanalyzeExplanation;
 
   /// Says what re-reading the photo details did, with the number of photos looked at and the number that gained something
@@ -2423,14 +2423,14 @@ abstract class AppLocalizations {
   /// Explains what refreshing the previews of an album does
   ///
   /// In en, this message translates to:
-  /// **'The thumbnails and video renditions of this album are thrown away and made anew when they are next shown. The photos themselves are not touched.'**
+  /// **'The previews of this album are made anew. Your photos stay unchanged.'**
   String get refreshPreviewsMessage;
 
-  /// Says how many generated files the server deleted
+  /// Says that the server threw away the generated previews of the album; they are made anew
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 cached file thrown away; the previews are made anew.} other{{count} cached files thrown away; the previews are made anew.}}'**
-  String previewsRefreshed(int count);
+  /// **'The previews are made anew.'**
+  String get previewsRefreshed;
 
   /// Said when the preview of another clearance is not an album
   ///
@@ -2441,7 +2441,7 @@ abstract class AppLocalizations {
   /// Said where the rating filter hides every image of the album
   ///
   /// In en, this message translates to:
-  /// **'No image is rated {rating} or better - press + (or the + button) to show more.'**
+  /// **'No image is rated {rating} or better. Press + to show more.'**
   String ratingFilterHidesAll(int rating);
 
   /// Tooltip of the tool turning an image a quarter to the right
@@ -2585,7 +2585,7 @@ abstract class AppLocalizations {
   /// Says what a recording time correction does not touch
   ///
   /// In en, this message translates to:
-  /// **'The original recording time stays in the photo; the album keeps its own.'**
+  /// **'The photo file stays unchanged.'**
   String get adjustRecordingTimeHelp;
 
   /// Says that an album carries no date at all
@@ -2627,7 +2627,7 @@ abstract class AppLocalizations {
   /// Said in the album properties while no picture stands for the album
   ///
   /// In en, this message translates to:
-  /// **'No album picture chosen - choose one on a tile in the edit mode.'**
+  /// **'Choose the album picture on a tile in the edit mode.'**
   String get noAlbumPictureHint;
 
   /// Tooltip of the button enlarging the crop of the album picture
@@ -2801,7 +2801,7 @@ abstract class AppLocalizations {
   /// Says what the filing rule of a folder does and does not do
   ///
   /// In en, this message translates to:
-  /// **'What arrives here is filed into its year folder. What is already here stays until the filing rule is applied from the menu.'**
+  /// **'New albums are filed into their year folder. For those already here, choose Apply rule in the menu.'**
   String get placementExplanation;
 
   /// Says what leaving the date of a new album empty means
@@ -2855,7 +2855,7 @@ abstract class AppLocalizations {
   /// Shown below the results of the folder picker's search when more albums and folders matched than are shown
   ///
   /// In en, this message translates to:
-  /// **'Only the best {count} matches are shown. Type more to narrow them down.'**
+  /// **'Showing the best {count} matches. Type more to narrow them down.'**
   String folderSearchMore(int count);
 
   /// Shown in the folder picker when the server could not answer the search; the reason is the server's own sentence
@@ -2903,7 +2903,7 @@ abstract class AppLocalizations {
   /// Says what deleting an album or a folder does
   ///
   /// In en, this message translates to:
-  /// **'An album without any image is removed; one with images is moved to the trash folder of the space (nothing is deleted from disk).'**
+  /// **'An album with photos is moved to the trash.'**
   String get deleteExplanation;
 
   /// Title of the question asked before something is deleted
@@ -2951,7 +2951,7 @@ abstract class AppLocalizations {
   /// Said where an inbox holds nothing
   ///
   /// In en, this message translates to:
-  /// **'Nothing is waiting here.'**
+  /// **'The inbox is empty.'**
   String get inboxEmptyNotice;
 
   /// Heading of the photographs of an inbox whose date nobody knows
@@ -2963,7 +2963,7 @@ abstract class AppLocalizations {
   /// Says what deleting photographs of an inbox does
   ///
   /// In en, this message translates to:
-  /// **'The photographs are moved to the trash folder of the space. Nothing is deleted from disk.'**
+  /// **'The photos are moved to the trash.'**
   String get inboxDeleteExplanation;
 
   /// Menu entry unselecting everything
@@ -2987,7 +2987,7 @@ abstract class AppLocalizations {
   /// Refuses an action that needs a selection
   ///
   /// In en, this message translates to:
-  /// **'Nothing is selected.'**
+  /// **'Nothing selected.'**
   String get nothingSelected;
 
   /// Said over the thumbnail when the picture itself did not arrive
@@ -3312,19 +3312,19 @@ abstract class AppLocalizations {
   /// Said when a thumbnail could not be fetched and none is cached
   ///
   /// In en, this message translates to:
-  /// **'The server cannot be reached ({problem}), so there is nothing to preview.'**
+  /// **'The server cannot be reached ({problem}).'**
   String serverUnreachableNoPreview(String problem);
 
   /// Said when a view could not be fetched and none is cached
   ///
   /// In en, this message translates to:
-  /// **'The server cannot be reached ({problem}), and nothing is cached for this view.'**
+  /// **'The server cannot be reached ({problem}).'**
   String serverUnreachableNoCache(String problem);
 
   /// Said when the answer is not album data
   ///
   /// In en, this message translates to:
-  /// **'The server at {server} did not answer with album data - not a VAlbum server, or is the server URL in the settings wrong?'**
+  /// **'The server at {server} is not an album server. Check the address in the settings.'**
   String notVAlbumServer(String server);
 
   /// Names a request that timed out
@@ -3354,7 +3354,7 @@ abstract class AppLocalizations {
   /// Said while the server is asked which photos it already holds
   ///
   /// In en, this message translates to:
-  /// **'The server is being asked...'**
+  /// **'Checking…'**
   String get uploadAsking;
 
   /// Said while the last photos are on their way and the answer is outstanding
@@ -3390,13 +3390,13 @@ abstract class AppLocalizations {
   /// Said to a guest, who has no library of their own to sync into
   ///
   /// In en, this message translates to:
-  /// **'Ask the admin to give you an album space.'**
+  /// **'Ask the administrator for albums of your own.'**
   String get noticeGuestNoSpace;
 
   /// Says why the camera-roll sync cannot run
   ///
   /// In en, this message translates to:
-  /// **'No album server is configured.'**
+  /// **'No album server is set up.'**
   String get noticeNoServerConfigured;
 
   /// Says why the camera-roll sync cannot run
@@ -3432,13 +3432,13 @@ abstract class AppLocalizations {
   /// Says that the device refused access to its photos
   ///
   /// In en, this message translates to:
-  /// **'Access to the photo library was denied. Allow photo access for VAlbum in the system settings, then try again.'**
+  /// **'Allow photo access for VAlbum in the system settings, then try again.'**
   String get noticePhotoAccessDenied;
 
   /// Says that a background camera-roll sync declined because the app may not yet read the location stored in the photos; opening the app once lets it ask for that permission
   ///
   /// In en, this message translates to:
-  /// **'Open the app once so it may read where the photos were taken; until then the background sync uploads nothing.'**
+  /// **'Open the app once so that it may read where the photos were taken. Then the background sync starts.'**
   String get noticeMediaLocationNotGranted;
 
   /// Says that the device's photo library could not be opened
@@ -3468,31 +3468,31 @@ abstract class AppLocalizations {
   /// Says why a Wi-Fi-only sync is not running
   ///
   /// In en, this message translates to:
-  /// **'No network: the sync waits for a Wi-Fi connection.'**
+  /// **'The sync waits for Wi-Fi.'**
   String get noticeNoNetwork;
 
   /// Says why a Wi-Fi-only sync is not running
   ///
   /// In en, this message translates to:
-  /// **'No Wi-Fi: the sync is limited to Wi-Fi, and this device is on a mobile connection.'**
+  /// **'The sync waits for Wi-Fi.'**
   String get noticeNoWifiMobile;
 
   /// Says why a Wi-Fi-only sync is not running
   ///
   /// In en, this message translates to:
-  /// **'No Wi-Fi: the sync is limited to Wi-Fi, and this device is on another network.'**
+  /// **'The sync waits for Wi-Fi.'**
   String get noticeNoWifiOther;
 
   /// Says that this platform runs no background sync
   ///
   /// In en, this message translates to:
-  /// **'Background sync is not available on this platform; the camera roll syncs while the app is open.'**
+  /// **'The camera roll syncs while the app is open.'**
   String get noticeNoBackgroundSyncHere;
 
   /// Says that a browser runs no background sync
   ///
   /// In en, this message translates to:
-  /// **'Background sync is not available in a browser; the camera roll syncs while the app is open.'**
+  /// **'The camera roll syncs while the app is open.'**
   String get noticeNoBackgroundSyncInBrowser;
 
   /// Says that this build runs no background sync
@@ -3510,13 +3510,13 @@ abstract class AppLocalizations {
   /// Says that this platform has no camera roll
   ///
   /// In en, this message translates to:
-  /// **'No photo library on this platform - camera-roll sync runs on Android and iOS.'**
+  /// **'The camera-roll sync runs in the Android app.'**
   String get noticeNoPhotoLibraryPlatform;
 
   /// Says that a browser has no camera roll
   ///
   /// In en, this message translates to:
-  /// **'No photo library in a browser - camera-roll sync runs on Android and iOS.'**
+  /// **'The camera-roll sync runs in the Android app.'**
   String get noticeNoPhotoLibraryBrowser;
 
   /// The status line of a sync that is switched off
@@ -3582,7 +3582,7 @@ abstract class AppLocalizations {
   /// Says why a sync transferred nothing while the server builds its index
   ///
   /// In en, this message translates to:
-  /// **'The library is still being indexed ({done} of {total} folders); photos already in an unindexed album may be uploaded again.'**
+  /// **'The library is still being read ({done} of {total} folders). Until then, a photo may be uploaded twice.'**
   String cameraRollIndexing(int total, int done);
 
   /// Said while the sync watches no album of the device
@@ -3594,7 +3594,7 @@ abstract class AppLocalizations {
   /// Says what ticking a further album of the device does
   ///
   /// In en, this message translates to:
-  /// **'Photos of a newly chosen album are fetched from the beginning.'**
+  /// **'A newly chosen album is uploaded completely.'**
   String get cameraRollNewSource;
 
   /// Says how the last background sync ended
@@ -3630,7 +3630,7 @@ abstract class AppLocalizations {
   /// Refuses a change while the server cannot be reached
   ///
   /// In en, this message translates to:
-  /// **'Offline: changes need the server. Retry when it is reachable again.'**
+  /// **'Offline. Try again when the server is reachable.'**
   String get offlineRefusal;
 
   /// The banner over a view that could not be fetched
@@ -3648,19 +3648,19 @@ abstract class AppLocalizations {
   /// Says that an invitation link has been redeemed
   ///
   /// In en, this message translates to:
-  /// **'This invitation was already used. If you accepted it on another device, sign in here with a device code from that device; otherwise ask for a new invitation.'**
+  /// **'This invitation was already used. Sign in with a code from your other device, or ask for a new invitation.'**
   String get invitationUsedNotSignedIn;
 
   /// Says that an invitation link has been redeemed by this device
   ///
   /// In en, this message translates to:
-  /// **'This invitation was already used — you are already signed in here.'**
+  /// **'You are already signed in here.'**
   String get invitationUsedSignedIn;
 
   /// Says that an invitation link has been redeemed by this device
   ///
   /// In en, this message translates to:
-  /// **'This invitation was already used — you are signed in here as {user}.'**
+  /// **'You are signed in here as {user}.'**
   String invitationUsedSignedInAs(String user);
 
   /// Says that an invitation link is too old
@@ -3678,7 +3678,7 @@ abstract class AppLocalizations {
   /// Says that this server does not know the invitation link
   ///
   /// In en, this message translates to:
-  /// **'This is not an invitation of this server.'**
+  /// **'This invitation belongs to another server.'**
   String get invitationNotOfThisServer;
 
   /// Said when a view could not be fetched
@@ -3744,7 +3744,7 @@ abstract class AppLocalizations {
   /// Banner shown while the server is still detecting faces
   ///
   /// In en, this message translates to:
-  /// **'Still looking for faces in this album…'**
+  /// **'Still looking for faces …'**
   String get personsPendingNotice;
 
   /// Shown instead of an empty face editor
@@ -3834,7 +3834,7 @@ abstract class AppLocalizations {
   /// Shown in the person chooser while the register of the space is empty
   ///
   /// In en, this message translates to:
-  /// **'Nobody is named in this space yet.'**
+  /// **'Nobody is named yet.'**
   String get personsNobodyYet;
 
   /// The menu entry renaming a person
@@ -3870,31 +3870,31 @@ abstract class AppLocalizations {
   /// What a merge does, said before it is done
   ///
   /// In en, this message translates to:
-  /// **'The faces of this person become the other person\'s. Nothing is deleted.'**
+  /// **'Gives all faces of this person to the other one.'**
   String get personsMergeNotice;
 
   /// The title of the question asked when the face editor is cancelled with unsaved changes
   ///
   /// In en, this message translates to:
-  /// **'Discard the changes to this album\'s persons?'**
+  /// **'Discard the changes?'**
   String get personsDiscardTitle;
 
   /// What discarding the unsaved decisions of the face editor does
   ///
   /// In en, this message translates to:
-  /// **'The decisions made here have not been saved. Discarding them shows the faces again as the server has them.'**
+  /// **'Your changes are lost.'**
   String get personsDiscardMessage;
 
   /// The title of the question asked when the face editor is left with unsaved changes
   ///
   /// In en, this message translates to:
-  /// **'Save the changes to this album\'s persons?'**
+  /// **'Save the changes?'**
   String get personsSaveTitle;
 
   /// What leaving the face editor with unsaved decisions does
   ///
   /// In en, this message translates to:
-  /// **'Leaving this page ends the editing. Unsaved decisions are lost unless they are saved now.'**
+  /// **'Without saving, your changes are lost.'**
   String get personsSaveMessage;
 
   /// The tooltip of the handle a face is picked up by
@@ -3975,16 +3975,10 @@ abstract class AppLocalizations {
   /// **'Which member is this?'**
   String get personsLinkChooseTitle;
 
-  /// The line under the title of the dialog choosing the member a person is
-  ///
-  /// In en, this message translates to:
-  /// **'A member is at most one person.'**
-  String get personsLinkChooseNotice;
-
   /// What the member chooser says when no member is left to link
   ///
   /// In en, this message translates to:
-  /// **'Every member of this space is somebody already.'**
+  /// **'All members are assigned already.'**
   String get personsLinkNobodyFree;
 
   /// The line of the users list naming the person of the register a member is
@@ -4047,41 +4041,41 @@ abstract class AppLocalizations {
   /// **'All persons'**
   String get personsChooserAll;
 
-  /// Headline of a page that could not be loaded because the server says the album the address names does not exist (issue #176). name is the album's folder name, server the address of the server as the reader opened it (e.g. http://host/valbum/).
+  /// Headline of a page that could not be loaded because the server says the album the address names does not exist (issue #176). name is the album's folder name.
   ///
   /// In en, this message translates to:
-  /// **'The album \'{name}\' was not found on the server {server}.'**
-  String loadNotFoundAlbum(String server, String name);
+  /// **'The album \'{name}\' was not found.'**
+  String loadNotFoundAlbum(String name);
 
-  /// Headline of a page that could not be loaded because the server says the album or folder the address names does not exist (issue #176); the app cannot tell which of the two was meant. name is the folder name, server the address of the server as the reader opened it.
+  /// Headline of a page that could not be loaded because the server says the album or folder the address names does not exist (issue #176); the app cannot tell which of the two was meant. name is the folder name.
   ///
   /// In en, this message translates to:
-  /// **'The album or folder \'{name}\' was not found on the server {server}.'**
-  String loadNotFoundEntry(String server, String name);
+  /// **'The album or folder \'{name}\' was not found.'**
+  String loadNotFoundEntry(String name);
 
-  /// Headline of the start page (the top listing) when the server says it does not exist (issue #176). server is the address of the server as the reader opened it.
+  /// Headline of the start page (the top listing) when the server says it does not exist (issue #176).
   ///
   /// In en, this message translates to:
-  /// **'The start page was not found on the server {server}.'**
-  String loadNotFoundStart(String server);
+  /// **'The start page was not found.'**
+  String get loadNotFoundStart;
 
-  /// Headline of a page that could not be loaded because the server refused or failed the request for the album (issue #176). name is the album's folder name, server the address of the server as the reader opened it.
+  /// Headline of a page that could not be loaded because the server refused or failed the request for the album (issue #176). name is the album's folder name.
   ///
   /// In en, this message translates to:
-  /// **'The album \'{name}\' could not be opened on the server {server}.'**
-  String loadFailedAlbum(String server, String name);
+  /// **'The album \'{name}\' could not be opened.'**
+  String loadFailedAlbum(String name);
 
-  /// Headline of a page that could not be loaded because the server refused or failed the request (issue #176); the app cannot tell whether an album or a folder was meant. name is the folder name, server the address of the server.
+  /// Headline of a page that could not be loaded because the server refused or failed the request (issue #176); the app cannot tell whether an album or a folder was meant. name is the folder name.
   ///
   /// In en, this message translates to:
-  /// **'The album or folder \'{name}\' could not be opened on the server {server}.'**
-  String loadFailedEntry(String server, String name);
+  /// **'The album or folder \'{name}\' could not be opened.'**
+  String loadFailedEntry(String name);
 
-  /// Headline of the start page (the top listing) when the server refused or failed the request (issue #176). server is the address of the server as the reader opened it.
+  /// Headline of the start page (the top listing) when the server refused or failed the request (issue #176).
   ///
   /// In en, this message translates to:
-  /// **'The start page could not be opened on the server {server}.'**
-  String loadFailedStart(String server);
+  /// **'The start page could not be opened.'**
+  String get loadFailedStart;
 
   /// Title of the expandable line on a page that could not be loaded, which reveals the technical address and status (issue #176).
   ///
@@ -4104,13 +4098,13 @@ abstract class AppLocalizations {
   /// Said when an older server refused a whole upload as unsupported media (HTTP 415) without saying which file (issue #186); names lists the files it most likely refused
   ///
   /// In en, this message translates to:
-  /// **'The server does not take one of these files: {names}. Nothing of this batch was stored.'**
+  /// **'These files cannot be uploaded: {names}. Nothing of this batch was stored.'**
   String uploadFormatRefused(String names);
 
   /// Added to the camera-roll status line when the sync skipped items whose format the server does not accept (issue #186); they are not tried again
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{One item was skipped, its format is not supported by the server:} other{{count} items were skipped, their format is not supported by the server:}} {names}.'**
+  /// **'{count, plural, =1{One file with an unsupported format was skipped:} other{{count} files with an unsupported format were skipped:}} {names}.'**
   String cameraRollSkipped(String names, int count);
 
   /// Menu entry (in every main menu, and in a share link) opening the dialog that tells about the app and links to its GitHub page (issue #187). VAlbum is the app's name and stays as it is.
@@ -4122,7 +4116,7 @@ abstract class AppLocalizations {
   /// What the app is, in the About dialog (issue #187).
   ///
   /// In en, this message translates to:
-  /// **'A self-hosted photo and video album. The photos stay on their owner\'s own server, and the server never changes the originals.'**
+  /// **'A self-hosted photo and video album. Your photos stay on your own server, and the originals stay untouched.'**
   String get aboutDescription;
 
   /// The version line under the app's name in the About dialog (issue #187), e.g. 'Version 2.10.0'.
@@ -4158,7 +4152,7 @@ abstract class AppLocalizations {
   /// Intro of the first open of a recipient's own personal share link (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'This link was sent to you. Please confirm your name.'**
+  /// **'Please confirm your name.'**
   String get identifyFirstOpenIntro;
 
   /// Label of the name field a visitor of a personal share link confirms or types (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
@@ -4176,7 +4170,7 @@ abstract class AppLocalizations {
   /// The notice of identifyNotice where the server names no sharer (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'The person who shared this album will see your name with the photos you add.'**
+  /// **'Your name is shown with the photos you add.'**
   String get identifyNoticeNobody;
 
   /// Check box on the identification card of a personal share link (issue #202): ticked keeps the visitor recognised in this browser for about 90 days, unticked until the browser closes. German e.g. 'Auf diesem Gerät an mich erinnern'.
@@ -4197,17 +4191,11 @@ abstract class AppLocalizations {
   /// **'Who are you?'**
   String get identifyWhoTitle;
 
-  /// Intro of the identification card of a recipient's own personal link that was opened before (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
+  /// Intro of every identification card of a shared link, under the title identifyWhoTitle. Address the reader formally, as the whole app does (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'This link was already opened in another browser. Confirm that it is you to open the album here.'**
-  String get identifyRecipientIntro;
-
-  /// Intro of the identification card of an open personal share link (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
-  ///
-  /// In en, this message translates to:
-  /// **'This album is shared with everybody who says who they are. Confirm your e-mail address to open it.'**
-  String get identifyOpenIntro;
+  /// **'Please confirm who you are.'**
+  String get identifyIntro;
 
   /// Button on the identification card (issue #202): mails a six-digit code to one of the visitor's saved addresses, shown masked (e.g. p•••@gmx.de).
   ///
@@ -4380,7 +4368,7 @@ abstract class AppLocalizations {
   /// Note under the recipients' links after creating a personal link (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'Each link is shown only now and identifies its recipient. Send it through your own mail program or chat.'**
+  /// **'Each link belongs to one recipient and is shown only now. Send it by mail or chat.'**
   String get recipientLinksOnce;
 
   /// Line opening the mail program with a recipient's own link (issues #201/#202).
@@ -4494,7 +4482,7 @@ abstract class AppLocalizations {
   /// Heading over the per-person links of the recipients of a group link who have no e-mail address (issue #211).
   ///
   /// In en, this message translates to:
-  /// **'These recipients have no e-mail address, so the group link cannot recognise them. Send them their own link:'**
+  /// **'These recipients have no e-mail address. Send them their own link:'**
   String get groupLinkWithoutEmail;
 
   /// Default text of the message carrying a group link to all recipients (issue #211); the sharer edits it in their own mail program. Keep the line breaks.
@@ -4502,12 +4490,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hello,\n\nhere are the photos of {album}:\n{link}\n'**
   String shareMessageBodyGroup(String album, String link);
-
-  /// Intro of the identification card of a group link (issue #211): the visitor types their own address and gets a code, or signs in. Address the reader formally, as the whole app does (German: 'Sie', never 'du').
-  ///
-  /// In en, this message translates to:
-  /// **'This link was sent to a group. Confirm your e-mail address to open it.'**
-  String get identifyGroupIntro;
 
   /// Entry of the viewer's menu and of the context menu of an album tile in the edit mode (issue #212): opens the editor that chooses the region of the photograph that is shown
   ///
@@ -4554,7 +4536,7 @@ abstract class AppLocalizations {
   /// Note under the crop editor (issue #212): a crop is no way to hide a part of a photograph
   ///
   /// In en, this message translates to:
-  /// **'A crop only changes how the photo is shown. Whoever may download it still gets the whole original.'**
+  /// **'Cropping changes how the photo is shown. The original stays whole, also for downloads.'**
   String get cropNote;
 
   /// Screen-reader label of the picture in the crop editor (issue #212)
@@ -4608,7 +4590,7 @@ abstract class AppLocalizations {
   /// Explanation in the dialog adding an e-mail address (issue #211): a code is mailed, and the confirmed address later proves who the visitor is on another device. Address the reader formally, as the whole app does (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'We send a code to this address. Once you have confirmed it, you can open your links on other devices with it.'**
+  /// **'We send a code to this address. With the confirmed address you open your links on other devices too.'**
   String get addEmailExplanation;
 
   /// Message after an e-mail address was added and confirmed in the dialog 'Add your e-mail' (issue #211). Address the reader formally, as the whole app does (German: 'Sie', never 'du').
@@ -4632,7 +4614,7 @@ abstract class AppLocalizations {
   /// Explanation in the label dialog (issue #213). Address the reader formally, as the whole app does (German: 'Sie', never 'du'). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
   ///
   /// In en, this message translates to:
-  /// **'A ticked label is given to every selected photo, an unticked one is taken off them. A label is a view of this album: the chips above the photos show it, and a share link can show the photos of one label alone.'**
+  /// **'Tick the labels the selected photos should have. A label filters the album, and a share link can show a single label.'**
   String get labelDialogHelp;
 
   /// Line of the label dialog (issue #213) where the album carries no label yet; a new one is typed into the field below. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
@@ -4662,13 +4644,13 @@ abstract class AppLocalizations {
   /// Tooltip of a label chip above the photos of an album (issue #213): a tap filters the album to the photos carrying the label. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
   ///
   /// In en, this message translates to:
-  /// **'Show only the photos labeled “{label}”; tap again to show them all'**
+  /// **'Show only the photos labeled “{label}”'**
   String labelChipTooltip(String label);
 
   /// Line shown in an album filtered by a label chip (issue #213) where the rating filter hides every photo carrying the label. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
   ///
   /// In en, this message translates to:
-  /// **'No photo with the label “{label}” passes the rating filter.'**
+  /// **'No photo with the label “{label}” has the minimum rating.'**
   String labelFilterHidesAll(String label);
 
   /// Entry of the menu of a label chip (issue #213), offered to editors: renames the label on every photo of the album. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
@@ -4698,7 +4680,7 @@ abstract class AppLocalizations {
   /// Explanation in the dialog renaming a label (issue #213): a link made for the label keeps showing the same photos. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
   ///
   /// In en, this message translates to:
-  /// **'The label is renamed on every photo of this album. A share link showing it follows the new name.'**
+  /// **'Renames the label on every photo of this album and in its share links.'**
   String get labelRenameHelp;
 
   /// Title of the confirmation removing a label from every photo of an album (issue #213). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
@@ -4710,7 +4692,7 @@ abstract class AppLocalizations {
   /// Explanation in the confirmation removing a label (issue #213). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
   ///
   /// In en, this message translates to:
-  /// **'The label is taken off every photo of this album; the photos stay. A share link showing this label will show nothing.'**
+  /// **'The photos stay. A share link showing this label becomes empty.'**
   String get labelDeleteExplanation;
 
   /// Button confirming that a label is taken off every photo of an album (issue #213). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.
@@ -4746,7 +4728,7 @@ abstract class AppLocalizations {
   /// Lead of the members section for somebody who may invite but not administer (issue #218): only their own open invitations are listed. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'The invitations you sent that nobody has accepted yet.'**
+  /// **'Your open invitations.'**
   String get peopleLeadInviter;
 
   /// Question asked before several selected photos are rated as trash in one gesture (issue #224): a tile's trash button acting on the selection, or the inbox's Delete. The trash is the album's trash bin (German: 'Papierkorb', as in 'Papierkorb anzeigen'); nothing is deleted from disk. Address the reader formally (German: 'Sie', never 'du').
@@ -4776,13 +4758,13 @@ abstract class AppLocalizations {
   /// Says where the camera-roll sync uploads to: the one inbox of the space, which the server names (issue #226). The name is a folder name and stays as it is. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'New photos go into the inbox of the server: {name}.'**
+  /// **'New photos go into the inbox: {name}.'**
   String cameraRollInboxTarget(String name);
 
   /// Said by the camera-roll sync where the server names no inbox the device may upload into (issue #226): the device may only look at the albums, or the server is older than the app. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'The server names no inbox for this device. Ask the administrator for the right to add photos.'**
+  /// **'Ask the administrator for the right to add photos.'**
   String get noticeNoInbox;
 
   /// Menu entry of the start page opening the read-only overview of the photos that lie in more than one album (issue #220); also the page's title while it loads.
@@ -4806,7 +4788,7 @@ abstract class AppLocalizations {
   /// Notice above the overview of photos in several albums (issue #220) while the server is still building its index of the library's photos; done and total count folders. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'The library is still being indexed ({done} of {total} folders); photos in folders not indexed yet are missing here.'**
+  /// **'The library is still being read ({done} of {total} folders). This list is still filling.'**
   String duplicatesIndexing(int total, int done);
 
   /// How many albums one photo lies in, on the overview of photos in several albums (issue #220).
@@ -4890,7 +4872,7 @@ abstract class AppLocalizations {
   /// The question before copies of a photo are replaced by references to its original (issue #307); count is how many copies (and so how many files go into the trash), albums the quoted titles of their albums, original the title of the original's album. Address the reader formally (German: 'Sie', never 'du'). German: 'Verweis' for reference, 'Papierkorb' for trash.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{The copy in {albums} becomes a reference to the original in \'{original}\', in the same place and with its own description and labels. Its file goes into the trash of that album, from where it can be restored until the trash is purged.} other{The {count} copies in {albums} become references to the original in \'{original}\', each in the same place and with its own description and labels. Their {count} files go into the trash of those albums, from where they can be restored until the trash is purged.}}'**
+  /// **'{count, plural, =1{The copy in {albums} becomes a reference to the original in \'{original}\'. Its file goes into the trash of that album.} other{The {count} copies in {albums} become references to the original in \'{original}\'. Their files go into the trash of those albums.}}'**
   String duplicatesKeepQuestion(String albums, String original, int count);
 
   /// Heads the list of copies that cannot be kept as references, in the question before copies of a photo are replaced by references to its original (issue #307); each line below names the album and the server's reason. German: 'Verweis' for reference, 'Papierkorb' for trash.
@@ -4914,7 +4896,7 @@ abstract class AppLocalizations {
   /// Said after copies of a photo were replaced by references to its original from the overview of photos in several albums (issue #307). German: 'Verweis' for reference, 'Papierkorb' for trash.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 copy is now a reference to the original; its file is in the trash of its album.} other{{count} copies are now references to the original; their files are in the trash of their albums.}}'**
+  /// **'{count, plural, =1{1 copy is now a reference to the original.} other{{count} copies are now references to the original.}}'**
   String duplicatesKept(int count);
 
   /// Said after copies of a photo were to be replaced by references to its original (issue #307) where some could not be; reasons are the server's own sentences, one after the other. German: 'Verweis' for reference, 'Papierkorb' for trash.
@@ -4980,7 +4962,7 @@ abstract class AppLocalizations {
   /// Explains the contacts section of the server settings (issue #203). Short; German with 'Sie'.
   ///
   /// In en, this message translates to:
-  /// **'The people your personal links were sent to or opened by. Every member sees them.'**
+  /// **'The people who received or opened personal links. Every member sees them.'**
   String get contactsLead;
 
   /// The contacts section has nothing to list (issue #203).
@@ -5280,7 +5262,7 @@ abstract class AppLocalizations {
   /// Explanation of a passkey in the sign-in options (issue #204). Address the reader formally (German 'Sie').
   ///
   /// In en, this message translates to:
-  /// **'Your phone or browser keeps the passkey and syncs it to your other devices. No password, no code.'**
+  /// **'Your phone or browser keeps the passkey, also for your other devices. It replaces password and code.'**
   String get passkeyExplanation;
 
   /// Button creating a passkey (issue #204), the author's own wording. Address the reader formally (German 'Sie').
@@ -5324,12 +5306,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'adding photos to the album {target}'**
   String doingAddingReferences(String target);
-
-  /// Second line of a saved search in the move picker, saying why it cannot be chosen as the target (issue #227)
-  ///
-  /// In en, this message translates to:
-  /// **'A saved search holds no photos of its own.'**
-  String get searchTakesNoPhotos;
 
   /// Said when Add to album (as reference) is asked with nothing selected (issues #221, #307)
   ///
@@ -5376,7 +5352,7 @@ abstract class AppLocalizations {
   /// Explanation in the confirmation before references are taken out of an album (issues #221, #307)
   ///
   /// In en, this message translates to:
-  /// **'Only the references are removed from this album. The photos stay in their own albums.'**
+  /// **'The photos stay in their own albums.'**
   String get removeReferencesExplanation;
 
   /// Said after references were taken out of an album (issues #221, #307)
@@ -5442,7 +5418,7 @@ abstract class AppLocalizations {
   /// The lead of a member's own sign-in options (issue #233)
   ///
   /// In en, this message translates to:
-  /// **'Optional: how you sign in on a new device without a code from another device of yours.'**
+  /// **'Optional: more ways to sign in on a new device.'**
   String get signInOptionsMemberLead;
 
   /// The heading of a member's proven e-mail addresses in their sign-in options (issue #233)
@@ -5454,7 +5430,7 @@ abstract class AppLocalizations {
   /// Explains a member's proven addresses (issue #233)
   ///
   /// In en, this message translates to:
-  /// **'With a confirmed address you sign in by a code sent to it, or with the account it belongs to, on the sign-in page and on every shared link.'**
+  /// **'With a confirmed address you sign in by a code sent to it, or with the account it belongs to.'**
   String get memberAddressesExplanation;
 
   /// Starts adding an e-mail address to a member's ways to sign in (issue #233)
@@ -5472,7 +5448,7 @@ abstract class AppLocalizations {
   /// Said when a member comes back from a provider whose address was added (issue #233)
   ///
   /// In en, this message translates to:
-  /// **'The address was added to your ways to sign in.'**
+  /// **'Address added.'**
   String get memberAddressAdded;
 
   /// A way back after signing out of the last device, in a list (issue #233)
@@ -5496,7 +5472,7 @@ abstract class AppLocalizations {
   /// The state of a member's ways to sign in where there is none (issue #233)
   ///
   /// In en, this message translates to:
-  /// **'No other way to sign in set up: no authenticator app, no passkey, no e-mail address.'**
+  /// **'No other way to sign in is set up yet.'**
   String get noMemberSignIns;
 
   /// The state of a member's ways to sign in, listed (issue #233)
@@ -5538,13 +5514,13 @@ abstract class AppLocalizations {
   /// Refusal before a sign-in with a provider leaves a page whose address differs from the server's public address (issue #233)
   ///
   /// In en, this message translates to:
-  /// **'This sign-in would come back to {address}, not to this page, and could not be finished here. Open {address} in the browser and sign in there.'**
+  /// **'Open {address} in the browser and sign in there.'**
   String providerReturnsElsewhere(String address);
 
   /// Said when the app comes back from a provider but this tab kept nothing of a start (issue #233)
   ///
   /// In en, this message translates to:
-  /// **'This page came back from a sign-in it did not start. Start the sign-in again.'**
+  /// **'Please start the sign-in again.'**
   String get providerReturnUnknown;
 
   /// Refused before sending where the code of an authenticator app is not six digits (issue #233)
@@ -5574,7 +5550,7 @@ abstract class AppLocalizations {
   /// Line of the preparation progress while the server's first answer is outstanding (issue #236)
   ///
   /// In en, this message translates to:
-  /// **'Asking the server…'**
+  /// **'Loading…'**
   String get catchUpAsking;
 
   /// Line of the preparation progress when the server could not be asked; the reason is the server's or the transport's own sentence (issue #236)
@@ -5610,7 +5586,7 @@ abstract class AppLocalizations {
   /// Detail of the preparation progress: the background waits because requests are being served, which always go first (issue #236)
   ///
   /// In en, this message translates to:
-  /// **'Paused while photos are being shown to somebody.'**
+  /// **'Paused while somebody looks at photos.'**
   String get catchUpYielding;
 
   /// Detail of the preparation progress: how many videos still wait for their renditions (issue #236)
@@ -5694,7 +5670,7 @@ abstract class AppLocalizations {
   /// Explains the setting choosing where new photos go (camera-roll sync and uploads into the inbox), issue #240. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'New photos of this device go to the inbox of the space. For a while, say a holiday, they can go straight to an album instead. Only this device changes; other devices keep filling the inbox.'**
+  /// **'New photos of this device go to the inbox. For a while, say a holiday, they can go straight to an album instead. This applies to this device only.'**
   String get uploadTargetExplanation;
 
   /// Says that new photos of this device go to the inbox of the space (issue #240). Address the reader formally (German: 'Sie', never 'du').
@@ -5778,7 +5754,7 @@ abstract class AppLocalizations {
   /// Explains the end date of the chosen upload album (issue #240). Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'After the end date this device returns to the inbox by itself, so that a forgotten album does not swallow the next month\'s photos.'**
+  /// **'After the end date, new photos go to the inbox again.'**
   String get uploadTargetEndExplanation;
 
   /// Button confirming the chosen upload album and its end date (issue #240)
@@ -5934,7 +5910,7 @@ abstract class AppLocalizations {
   /// Said in the grouping dialog when no photo can be grouped by the chosen key
   ///
   /// In en, this message translates to:
-  /// **'None of these photos has this information: no date, or no position with a place of this kind nearby. No heading is created.'**
+  /// **'None of these photos has this information.'**
   String get groupByNothingKeyed;
 
   /// Label above the list of headings the grouping dialog would create, each with its number of photos
@@ -6042,20 +6018,20 @@ abstract class AppLocalizations {
   /// Tooltip of the similarity chip of the search view (issue #302)
   ///
   /// In en, this message translates to:
-  /// **'Show more or fewer photos: set how similar a photo must be'**
+  /// **'Set how similar a photo must be'**
   String get searchSimilarityTooltip;
 
   /// Line above the similarity slider of the search view (issue #302)
   ///
   /// In en, this message translates to:
-  /// **'Photos less similar than this are not shown. Without a value of its own, the search uses the space\'s {score}.'**
-  String searchSimilarityLead(String score);
+  /// **'Shows photos from this similarity up:'**
+  String get searchSimilarityLead;
 
-  /// Button of the similarity slider: back to the space's default cut (issue #302)
+  /// Button of the similarity slider: back to the library's default cut; score is that cut, the value the button resets to (issue #302)
   ///
   /// In en, this message translates to:
-  /// **'Default of the space'**
-  String get searchSimilarityReset;
+  /// **'Default ({score})'**
+  String searchSimilarityReset(String score);
 
   /// Button closing the similarity slider of the search view (issue #302)
   ///
@@ -6102,13 +6078,13 @@ abstract class AppLocalizations {
   /// Shown instead of the photos of a search "like this photo" (issue #257) whose photo was deleted, moved out of reach, or is hidden from the reader
   ///
   /// In en, this message translates to:
-  /// **'The photo this search compares with is not there, or you cannot see it.'**
+  /// **'The photo to compare with is no longer available.'**
   String get searchSimilarNotFound;
 
   /// Shown instead of the photos of a search "like this photo" (issue #257) while the server has not analysed that photo yet (it works in the background). German: "Dieses Foto ist noch nicht ausgewertet. Versuchen Sie es später noch einmal."
   ///
   /// In en, this message translates to:
-  /// **'This photo has not been analysed yet. Try again later.'**
+  /// **'This photo is still being analysed. Try again later.'**
   String get searchSimilarNotDescribed;
 
   /// Choice of the search view: find photos and videos alike
@@ -6144,7 +6120,7 @@ abstract class AppLocalizations {
   /// Shown in the search view while nothing is chosen
   ///
   /// In en, this message translates to:
-  /// **'Choose what to look for: persons, a time span, places, labels, a rating, photos or videos, a text or a camera.'**
+  /// **'Choose what to look for.'**
   String get searchChooseHint;
 
   /// Shown in the search view when the search finds nothing
@@ -6168,7 +6144,7 @@ abstract class AppLocalizations {
   /// Said when a saved search was written with conditions the search view cannot display (for example by a newer version)
   ///
   /// In en, this message translates to:
-  /// **'This search uses conditions this screen cannot show, so it cannot be edited here.'**
+  /// **'This search cannot be edited here.'**
   String get searchCannotEdit;
 
   /// Action of the search view that saves the search as an album that always shows its current matches
@@ -6186,7 +6162,7 @@ abstract class AppLocalizations {
   /// Explanation in the dialog naming a search that is saved as a view
   ///
   /// In en, this message translates to:
-  /// **'A saved view shows the photos below the folder it is saved in that match the search, new ones included.'**
+  /// **'A saved view shows the matching photos below its folder, new ones included.'**
   String get saveAsViewHint;
 
   /// Action of the search view and of a saved search that adds the photos found to an album as references, chosen or created (issues #227, #307)
@@ -6360,13 +6336,13 @@ abstract class AppLocalizations {
   /// Shown in an album the server has not processed yet and that therefore shows no photos yet (issue #253); the app asks for the album again by itself meanwhile (issue #258).
   ///
   /// In en, this message translates to:
-  /// **'This album is being prepared. Its photos appear here as the server reads them.'**
+  /// **'This album is being prepared. Its photos appear here one by one.'**
   String get albumPreparing;
 
   /// Shown above the photos of an album the server has not completely processed yet (issue #253): newly added photos are still missing; the app asks for the album again by itself meanwhile (issue #258).
   ///
   /// In en, this message translates to:
-  /// **'This album is still being prepared. The photos the server has not read yet appear here as it reads them.'**
+  /// **'This album is still being prepared. The remaining photos appear here one by one.'**
   String get albumStillPreparing;
 
   /// Title of the overview of every album shared with a contact (issue #267), and the menu entry in every link view leading to it.
@@ -6386,12 +6362,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'from {name}'**
   String sharedAlbumFrom(String name);
-
-  /// The sign-in card of the overview of what is shared with a contact (issue #267), shown to a browser that is not recognised yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm the e-mail address the photos were shared with to see everything that was shared with you.'**
-  String get identifySharedIntro;
 
   /// One line appended to the message carrying a personal link (issue #267): the address of the overview of everything shared with the recipient.
   ///
@@ -6420,7 +6390,7 @@ abstract class AppLocalizations {
   /// Note in the dialog of a contact's new overview link (issue #267).
   ///
   /// In en, this message translates to:
-  /// **'This link is shown only now. Sending it again makes a new one, and this one stops working.'**
+  /// **'This link is shown only now. A new one replaces it.'**
   String get overviewLinkOnce;
 
   /// Subject of the message carrying a contact's overview link (issue #267).
@@ -6438,7 +6408,7 @@ abstract class AppLocalizations {
   /// Confirmation after a contact's overview link was withdrawn (issue #267).
   ///
   /// In en, this message translates to:
-  /// **'The overview link was withdrawn.'**
+  /// **'Overview link withdrawn.'**
   String get overviewLinkWithdrawn;
 
   /// Part of the line under a contact (issue #267): when their overview link was issued.
@@ -6456,7 +6426,7 @@ abstract class AppLocalizations {
   /// The sign-in card of the overview of everything shared with a contact (issue #267) when the server offers no way to confirm who the visitor is: the one way left.
   ///
   /// In en, this message translates to:
-  /// **'Ask a person who shared photos with you to send you your own link to this overview.'**
+  /// **'Ask somebody who shared photos with you to send you the link again.'**
   String get identifyAskOverviewAgain;
 
   /// The small banner of the web app in a browser on Android (issue #275): the current album or photo can be opened in the installed app.
@@ -6480,7 +6450,7 @@ abstract class AppLocalizations {
   /// Text of that question: which server the link names, which one the app uses now, and that switching signs the device out of the current one.
   ///
   /// In en, this message translates to:
-  /// **'The link leads to the album server {server}. This app is connected to {current}; switching to the other server signs this device out of {current}.'**
+  /// **'The link leads to the album server {server}. Connecting signs this device out of {current}.'**
   String appLinkConnectBody(String server, String current);
 
   /// The button of that question: goes on to sign in at the server of the link.
@@ -6564,7 +6534,7 @@ abstract class AppLocalizations {
   /// Shown instead of the photos of an entry of the bell (issue #268) that was opened by its address (a bookmark, a reload) but no longer exists. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'This news is no longer there: its photos were moved or deleted, or they arrived more than 90 days ago.'**
+  /// **'This news is no longer available.'**
   String get newsEntryGone;
 
   /// Heading of the section of the server settings and title of the screen listing what is shared with whom (issue #269). A noun, German 'Freigaben'.
@@ -6576,7 +6546,7 @@ abstract class AppLocalizations {
   /// Explains the shares section of the server settings (issue #269). Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'What is shared with whom: the links you handed out, and for an administrator every link of the space. Delete a link, take a person off it, or change what it shows.'**
+  /// **'What is shared with whom. Delete a link, take a person off it, or change what it shows.'**
   String get sharesLead;
 
   /// Button of the shares section opening the screen of all share links (issue #269).
@@ -6690,7 +6660,7 @@ abstract class AppLocalizations {
   /// Note in the dialog changing a share link (issue #269). Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'The address of the link stays the same; the change applies from the next visit on.'**
+  /// **'The link stays the same. The change applies from the next visit on.'**
   String get editLinkNote;
 
   /// Choice of the expiry of a link being edited: keep the expiry it has (issue #269).
@@ -6720,13 +6690,13 @@ abstract class AppLocalizations {
   /// Said after a link's options were changed (issue #269).
   ///
   /// In en, this message translates to:
-  /// **'The link was changed. It applies from the next visit on.'**
+  /// **'Link changed.'**
   String get linkChanged;
 
   /// Said after a link was deleted on the shares screen (issue #269).
   ///
   /// In en, this message translates to:
-  /// **'The link was deleted. Its address no longer opens anything.'**
+  /// **'Link deleted.'**
   String get linkDeletedDone;
 
   /// Menu entry for a recipient of a personal link: issue a fresh link of their own, the old one stops working (issue #269).
@@ -6762,7 +6732,7 @@ abstract class AppLocalizations {
   /// The question before a recipient is removed from a link (issue #269). Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'Their own link stops working at once; everybody else keeps theirs. The person stays a contact of the space.'**
+  /// **'Their own link stops working at once; everybody else keeps theirs. The person stays in your contacts.'**
   String get recipientRemoveMessage;
 
   /// Said after a recipient was removed from a link (issue #269).
@@ -6780,7 +6750,7 @@ abstract class AppLocalizations {
   /// The question before a contact is shut out of one link (issue #269). Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'They can no longer open this link, and the browsers they opened it in are signed out. You can let them in again.'**
+  /// **'They can no longer open this link. You can let them in again.'**
   String get shutOutMessage;
 
   /// Said after a contact was shut out of a link (issue #269).
@@ -6822,7 +6792,7 @@ abstract class AppLocalizations {
   /// Message (issue #285) when 'Use as thumbnail' is chosen before the video player shows any frame
   ///
   /// In en, this message translates to:
-  /// **'The video shows no picture yet. Start it and pause it at the moment the thumbnail should show.'**
+  /// **'Start the video and pause it at the moment the thumbnail should show.'**
   String get posterNotPlaying;
 
   /// Entry of the context menu of a photo tile in the album's view mode that enters the album's edit mode with this photo selected (issue #290)
@@ -6840,31 +6810,31 @@ abstract class AppLocalizations {
   /// Heading of the administrator's section of the server settings leading to the settings of the space (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Space settings'**
+  /// **'Library settings'**
   String get spaceSettingsHeading;
 
   /// Lead sentence of the space settings section (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'The name of this space, whether visitors see its public photos, faces, the map and the time zone.'**
+  /// **'Name, visitors, faces, map and time zone.'**
   String get spaceSettingsLead;
 
   /// Button of the server settings opening the space settings page (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Space settings…'**
+  /// **'Library settings…'**
   String get spaceSettingsOpen;
 
   /// Title of the page with the settings of the space (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Space settings'**
+  /// **'Library settings'**
   String get spaceSettingsTitle;
 
   /// Line of the space settings page while the server is asked (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Asking the server…'**
+  /// **'Loading …'**
   String get spaceSettingsAsking;
 
   /// Line of the space settings page when the server could not be asked or refused; the reason is the server's or the transport's own sentence (issue #297)
@@ -6882,7 +6852,7 @@ abstract class AppLocalizations {
   /// Help below the name field of the space settings (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'How this space is called, for example in sign-in e-mails and authenticator apps.'**
+  /// **'Shown in sign-in e-mails and authenticator apps.'**
   String get spaceSettingsNameHelp;
 
   /// Title of the switch letting people who are not signed in see the photos marked Public (issue #297)
@@ -6894,7 +6864,7 @@ abstract class AppLocalizations {
   /// Explanation below the switch for visitors (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'On: anybody who opens the address of this space sees the photos marked Public, without signing in, and changes nothing. Off: nobody sees anything without signing in.'**
+  /// **'Whoever opens the address sees the photos marked Public without signing in.'**
   String get spaceSettingsAnonymousHelp;
 
   /// Title of the switch letting the server look for faces in the photos (issue #297)
@@ -6906,7 +6876,7 @@ abstract class AppLocalizations {
   /// Explanation below the face switch: what it does and what it costs (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'The server looks for faces in every photo, so that you can name the people in them. After switching on, it works through all photos in the background, and the faces take some disk space. Switching off keeps what was found.'**
+  /// **'Finds the faces in all photos in the background, so that you can name persons.'**
   String get spaceSettingsFacesHelp;
 
   /// Label of the field with the map template of the space (issue #297)
@@ -6918,7 +6888,7 @@ abstract class AppLocalizations {
   /// Help below the map field; lat and lon are the literal markers '{lat}' and '{lon}', defaultMap the default address (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'The web address a photo\'s position opens, with {lat} and {lon} where the position goes. Empty: {defaultMap}'**
+  /// **'Web address of the map; {lat} and {lon} stand for the position. Empty: {defaultMap}'**
   String spaceSettingsMapHelp(String defaultMap, String lon, String lat);
 
   /// Label of the field with the time zone of photos that state none (issue #297)
@@ -6930,7 +6900,7 @@ abstract class AppLocalizations {
   /// Help below the time zone field; zone is the server's own time zone (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Where photos were taken that state no time zone, for example Europe/Berlin. Empty: the server\'s time zone, {zone}. Photos already read keep their dates.'**
+  /// **'For photos without a time zone of their own, e.g. Europe/Berlin. Empty: {zone}. Applies to photos read from now on.'**
   String spaceSettingsTimeZoneHelp(String zone);
 
   /// Label of the field with the folder of the space's inbox (issue #297)
@@ -6942,13 +6912,13 @@ abstract class AppLocalizations {
   /// Help below the inbox field (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'New photos from phones and uploads wait here until they are sorted into albums. It can be renamed while it is empty.'**
+  /// **'New photos arrive here until they are sorted into albums. The folder can be renamed while it is empty.'**
   String get spaceSettingsInboxHelp;
 
   /// Message after the space settings were saved (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Saved. The settings apply at once.'**
+  /// **'Saved.'**
   String get spaceSettingsSaved;
 
   /// Line below the save button when the server refused the settings; the reason is the server's own sentence (issue #297)
@@ -6984,7 +6954,7 @@ abstract class AppLocalizations {
   /// Said in the dialog choosing the albums to sync (issue #298) where the device lists no album at all
   ///
   /// In en, this message translates to:
-  /// **'The device names no albums to choose from.'**
+  /// **'No albums on this device.'**
   String get cameraRollNoDeviceAlbums;
 
   /// The status line of a camera-roll run that has started but has not yet found photos to upload (issue #300); also the text of its notification
@@ -7020,7 +6990,7 @@ abstract class AppLocalizations {
   /// Body of the dialog explaining why the app asks for the notification permission (issue #300)
   ///
   /// In en, this message translates to:
-  /// **'While new photos are uploaded, VAlbum shows a notification with the progress, also with the screen off. Without the permission the upload runs all the same, but you do not see it.'**
+  /// **'While new photos are uploaded, VAlbum shows the progress in a notification, also with the screen off.'**
   String get notificationsWhyBody;
 
   /// Button of the dialog explaining the notification permission (issue #300) that goes on to the system's question
@@ -7038,19 +7008,19 @@ abstract class AppLocalizations {
   /// Said in the camera-roll settings (issue #300) while the sync is on and the app may not show notifications
   ///
   /// In en, this message translates to:
-  /// **'Notifications are off: new photos are uploaded all the same, but you do not see the progress. Allow VAlbum\'s notifications in the system settings to see it.'**
+  /// **'Allow VAlbum\'s notifications in the system settings to see the upload progress.'**
   String get cameraRollNotificationsOff;
 
   /// Says why a background run did nothing: another run of the camera-roll sync was going on (issue #300)
   ///
   /// In en, this message translates to:
-  /// **'Another sync was running and took the new photos along.'**
+  /// **'The new photos are being uploaded.'**
   String get backgroundSyncBusy;
 
   /// Says why a background run of the camera-roll sync did not upload itself: it started the separate upload run that Android gives network access to (issue #300)
   ///
   /// In en, this message translates to:
-  /// **'The new photos were handed to the upload.'**
+  /// **'The new photos are being uploaded.'**
   String get backgroundSyncHandedOver;
 
   /// Why a background run of the camera-roll sync failed: the device was connected, but Android did not let the app use the network while it was not on the screen (issue #300). Shown after 'failed:' in the report of the last background run
@@ -7062,43 +7032,43 @@ abstract class AppLocalizations {
   /// Title of the switch letting the server describe every photo for the content search (issue #257)
   ///
   /// In en, this message translates to:
-  /// **'Search by content'**
+  /// **'AI search'**
   String get spaceSettingsContent;
 
   /// Explanation below the content search switch: what it does and what it costs (issue #257)
   ///
   /// In en, this message translates to:
-  /// **'The server describes every photo and video in the background, so that it can be found by what it shows. Each photo is sent as a small preview to the embedder service, which may run on another computer and needs seconds to minutes per photo there. The descriptions take about 2 KB per photo on disk. Switching off keeps what was described.'**
+  /// **'Analyses every photo and video in the background, so that it is found by what it shows. For that, a small preview goes to the embedding service.'**
   String get spaceSettingsContentHelp;
 
   /// Field of the space settings, shown while the content search is on: the score below which a search by a description shows no photo (issue #302)
   ///
   /// In en, this message translates to:
-  /// **'Lowest similarity of an AI search'**
+  /// **'Minimum similarity of the AI search'**
   String get spaceSettingsTextThreshold;
 
   /// Field of the space settings, shown while the content search is on: the similarity below which "More like this" shows no photo (issue #302)
   ///
   /// In en, this message translates to:
-  /// **'Lowest similarity of “More like this”'**
+  /// **'Minimum similarity for \"More like this\"'**
   String get spaceSettingsSimilarThreshold;
 
   /// Helper text of the two similarity fields of the space settings (issue #302)
   ///
   /// In en, this message translates to:
-  /// **'A number between 0 and 1: the higher, the fewer and the more similar the photos found. Empty for the built-in {score}. A search can set its own with the slider.'**
+  /// **'A number between 0 and 1; the higher, the fewer photos. Empty: {score}.'**
   String spaceSettingsThresholdHelp(String score);
 
   /// Field of the space settings, shown while the content search is on: the similarity at or above which photos taken within a few minutes are stacked as one burst in their album (issue #315)
   ///
   /// In en, this message translates to:
-  /// **'Lowest similarity of a burst'**
+  /// **'Minimum similarity of a burst'**
   String get spaceSettingsBurstThreshold;
 
   /// Helper text of the burst similarity field of the space settings (issue #315)
   ///
   /// In en, this message translates to:
-  /// **'A number between 0.5 and 1: photos taken within a few minutes of each other are stacked as one burst where they are at least this similar. The higher, the fewer photos stacked. Empty for the built-in {score}.'**
+  /// **'A number between 0.5 and 1. Photos taken shortly after one another that are at least this similar form a burst. Empty: {score}.'**
   String spaceSettingsBurstThresholdHelp(String score);
 
   /// Error of a similarity field of the space settings that holds no number between 0 and 1 (issue #302)
@@ -7122,25 +7092,25 @@ abstract class AppLocalizations {
   /// Name of a background step: describing photos for the content search (issue #257)
   ///
   /// In en, this message translates to:
-  /// **'Content search'**
+  /// **'AI search'**
   String get catchUpStepContent;
 
   /// Detail of the preparation progress: how many photos and videos still wait to be described for the content search (issue #257)
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No photo waiting for the content search} =1{1 photo waiting for the content search} other{{count} photos waiting for the content search}}'**
+  /// **'{count, plural, =0{No photo waiting for the AI search} =1{1 photo waiting for the AI search} other{{count} photos waiting for the AI search}}'**
   String catchUpContent(int count);
 
   /// Detail of the preparation progress, and its line once every album is prepared: how many photos and videos of the space are described for the content search, of how many there are (issue #257)
   ///
   /// In en, this message translates to:
-  /// **'Content search: {described} of {total} photos and videos described'**
+  /// **'AI search: {described} of {total} photos and videos analysed'**
   String catchUpContentProgress(int described, int total);
 
   /// Detail of the preparation progress: the embedder that describes the photos for the content search cannot answer now; the reason is the server's own sentence, shown verbatim, e.g. that it is still downloading its model (issue #257)
   ///
   /// In en, this message translates to:
-  /// **'The content search waits: {reason}'**
+  /// **'The AI search waits: {reason}'**
   String catchUpContentWaiting(String reason);
 
   /// Detail of the preparation progress: when the server asks the embedder of the content search again, which could not answer (issue #257)
@@ -7152,7 +7122,7 @@ abstract class AppLocalizations {
   /// Detail of the preparation progress: no step runs at the moment, but photos or videos still wait, for instance for the embedder of the content search (issue #257); said instead of 'Nothing to do right now.'
   ///
   /// In en, this message translates to:
-  /// **'Nothing runs right now; work is waiting.'**
+  /// **'Work is waiting.'**
   String get catchUpWaiting;
 
   /// Entry of the menu of an album's tile in a folder listing: downloads the originals of every photo the album shows, as one archive (issue #295)
@@ -7200,13 +7170,13 @@ abstract class AppLocalizations {
   /// Said on the overview of similar photos (issue #257) when the space has the content search ('AI search', German 'KI-Suche') switched off: the overview compares what the photos show, which needs it.
   ///
   /// In en, this message translates to:
-  /// **'The AI search is switched off in this space, so photos that look alike cannot be found.'**
+  /// **'Switch on the AI search in the library settings to find photos that look alike.'**
   String get similarOff;
 
   /// Notice above the overview of similar photos (issue #257) while the server is still describing the photos for the content search ('AI search', German 'KI-Suche'); done and total count photos. Address the reader formally (German: 'Sie', never 'du').
   ///
   /// In en, this message translates to:
-  /// **'So far {done} of {total} photos have been described for the AI search; photos not described yet are missing here.'**
+  /// **'So far {done} of {total} photos are analysed. This list is still filling.'**
   String similarDescribing(int total, int done);
 
   /// How many photos one group of the overview of similar photos holds (issue #257).
@@ -7302,7 +7272,7 @@ abstract class AppLocalizations {
   /// Message after 'Retry now' on the status page
   ///
   /// In en, this message translates to:
-  /// **'Tried again. The problem leaves the list once it is fixed.'**
+  /// **'Trying again.'**
   String get statusRetryStarted;
 
   /// Line of a problem of the status page: when the server tries again by itself
@@ -7332,7 +7302,7 @@ abstract class AppLocalizations {
   /// Line of the status page for a member who is no administrator: why the server's part is not shown
   ///
   /// In en, this message translates to:
-  /// **'What the server works on and what fails there is shown to the administrator of this space.'**
+  /// **'The administrator sees the status of the server.'**
   String get statusMemberNote;
 
   /// Line of the status page: how many albums one step of the server's background is done with
@@ -7386,7 +7356,7 @@ abstract class AppLocalizations {
   /// Line of the log problem of the status page once it was marked as seen
   ///
   /// In en, this message translates to:
-  /// **'Every entry of this device\'s log was seen.'**
+  /// **'All entries seen.'**
   String get statusLogSeen;
 
   /// Button of the log problem of the status page scrolling to the log
@@ -7464,19 +7434,19 @@ abstract class AppLocalizations {
   /// Message after 'Copy all paths' on the status page
   ///
   /// In en, this message translates to:
-  /// **'The paths are on the clipboard.'**
+  /// **'Paths copied.'**
   String get statusPathsCopied;
 
   /// Title of a problem of the status page: the embedder of the content search does not answer
   ///
   /// In en, this message translates to:
-  /// **'The content search waits for its embedder'**
+  /// **'The AI search is waiting for the embedding service'**
   String get statusEmbedder;
 
   /// Button of a problem of the status page leading to the settings of the space (the content search)
   ///
   /// In en, this message translates to:
-  /// **'Space settings'**
+  /// **'Library settings'**
   String get statusOpenSpaceSettings;
 
   /// Title of a problem of the status page
@@ -7506,7 +7476,7 @@ abstract class AppLocalizations {
   /// Subtitle of the line of the settings that leads to the status page where the diagnostics log now is
   ///
   /// In en, this message translates to:
-  /// **'This device\'s log, and what runs and failed, on the status page'**
+  /// **'What runs, problems and the log'**
   String get statusLinkSubtitle;
 
   /// Line of the status page above this device's log: the version of the app, as the copied log names it

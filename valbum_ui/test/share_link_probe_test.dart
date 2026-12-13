@@ -274,7 +274,7 @@ void main() {
       expect(find.byKey(const Key("link-all")), findsOneWidget);
       expect(find.byKey(const Key("delete-link-all")), findsNothing);
       expect(find.textContaining("inherited"), findsOneWidget);
-      expect(find.textContaining("whole space"), findsOneWidget);
+      expect(find.textContaining("whole library"), findsOneWidget);
 
       await tester.tap(find.byKey(const Key("new-link")));
       await tester.pumpAndSettle();

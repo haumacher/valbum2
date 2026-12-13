@@ -167,7 +167,7 @@ void main() {
       });
 
       expect(
-        find.textContaining("The server does not take one of these files: "
+        find.textContaining("These files cannot be uploaded: "
             "b.heic. Nothing of this batch was stored."),
         findsOneWidget,
       );

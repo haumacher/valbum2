@@ -35,10 +35,10 @@
     "description": "Button closing a dialog that only showed something",
     "x-translated": "b01f4f95"
   },
-  "askingServer": "Asking the server...",
+  "askingServer": "Loading…",
   "@askingServer": {
     "description": "Shown while a section waits for the server to answer",
-    "x-translated": "3987b2de"
+    "x-translated": "8636cba2"
   },
   "serverSettingsAction": "Server settings...",
   "@serverSettingsAction": {
@@ -50,27 +50,27 @@
     "description": "Title of the page a server shows when it refuses an anonymous caller",
     "x-translated": "410228e3"
   },
-  "signInRequiredNoServer": "This app talks to no server yet.",
+  "signInRequiredNoServer": "Connect this app to a server first.",
   "@signInRequiredNoServer": {
     "description": "Shown on the sign-in page when no server is configured",
-    "x-translated": "bc54f003"
+    "x-translated": "eff263c4"
   },
   "serverScreenTitle": "Album server",
   "@serverScreenTitle": {
     "description": "Title of the server settings screen",
     "x-translated": "8a07937b"
   },
-  "serverUrlHelp": "The address the album server is reached at, as you would open it in a browser, e.g. 'http://nas.local:8080/valbum/'. Where the server holds several spaces, the address carries the space: 'https://host/valbum/<space>/'.",
+  "serverUrlHelp": "The address of your album server, as in the browser, e.g. 'http://nas.local:8080/valbum/'.",
   "@serverUrlHelp": {
     "description": "Explains what belongs in the server address field",
-    "x-translated": "b2344914"
+    "x-translated": "9b3e77bd"
   },
-  "serverLineNoServer": "This browser talks to no server yet.",
+  "serverLineNoServer": "Not connected to a server yet.",
   "@serverLineNoServer": {
     "description": "Shown in the web build when no server is known",
-    "x-translated": "95dab1f3"
+    "x-translated": "c6e5eb95"
   },
-  "serverLineTalksTo": "This browser talks to {server}",
+  "serverLineTalksTo": "Connected to {server}",
   "@serverLineTalksTo": {
     "description": "Names the server the web build talks to",
     "placeholders": {
@@ -79,7 +79,7 @@
         "example": "http://nas.local:8080/valbum/"
       }
     },
-    "x-translated": "d33a3da2"
+    "x-translated": "71121dfd"
   },
   "serverUrlLabel": "Server URL",
   "@serverUrlLabel": {
@@ -111,15 +111,15 @@
     "description": "Heading of the sign-in section",
     "x-translated": "763983fa"
   },
-  "signInCodeExplanation": "Enter the code the server printed at start-up, or a code from one of your devices, or a recovery code your administrator gave you.",
+  "signInCodeExplanation": "Enter your sign-in code.",
   "@signInCodeExplanation": {
     "description": "Explains where a sign-in code comes from",
-    "x-translated": "a3afd08"
+    "x-translated": "ed84a03c"
   },
-  "signInNoServer": "Name a server above before signing in.",
+  "signInNoServer": "Enter a server above first.",
   "@signInNoServer": {
     "description": "Shown instead of the sign-in form while no server is named",
-    "x-translated": "a424f669"
+    "x-translated": "a300c67b"
   },
   "signOut": "Sign out",
   "@signOut": {
@@ -131,20 +131,20 @@
     "description": "Shown after a sign-out",
     "x-translated": "7cde604a"
   },
-  "userNameHelp": "Your name in this space; it is what the others see and what your photos are attributed to.",
+  "userNameHelp": "The others see this name, also with your photos.",
   "@userNameHelp": {
     "description": "Explains what the user name field is for",
-    "x-translated": "d4dac003"
+    "x-translated": "e1c7ed67"
   },
-  "codeRequiredRefusal": "Enter the code that signs this device in.",
+  "codeRequiredRefusal": "Enter your sign-in code.",
   "@codeRequiredRefusal": {
     "description": "Shown when the sign-in button is pressed with an empty code field",
-    "x-translated": "ca30fc89"
+    "x-translated": "ed84a03c"
   },
-  "signInSucceeded": "Sign-in succeeded.",
+  "signInSucceeded": "Signed in.",
   "@signInSucceeded": {
     "description": "Shown after the server accepted a sign-in",
-    "x-translated": "b996c812"
+    "x-translated": "b4d9a7cb"
   },
   "signingIn": "Signing in...",
   "@signingIn": {
@@ -156,10 +156,10 @@
     "description": "Label of the name field while an invitation is being accepted",
     "x-translated": "772f8ccc"
   },
-  "yourNameHelp": "How the others on this server see you.",
+  "yourNameHelp": "The others see this name.",
   "@yourNameHelp": {
     "description": "Explains the name field of an invitation",
-    "x-translated": "ef811f62"
+    "x-translated": "71d99851"
   },
   "userNameLabel": "User name",
   "@userNameLabel": {
@@ -186,7 +186,7 @@
     "description": "Tooltip of the button opening the camera to read a code",
     "x-translated": "7b1d27be"
   },
-  "otherServerRefusal": "This code is for {server}, not for the server this page came from. Open that server and sign in there.",
+  "otherServerRefusal": "This code is for {server}. Open that server and sign in there.",
   "@otherServerRefusal": {
     "description": "Shown when a scanned code names a different server than this page talks to",
     "placeholders": {
@@ -195,7 +195,7 @@
         "example": "http://nas.local:8080/valbum/"
       }
     },
-    "x-translated": "6b9ea77c"
+    "x-translated": "44ef0259"
   },
   "notADeviceCode": "This is not a device code.",
   "@notADeviceCode": {
@@ -218,20 +218,20 @@
     "description": "Button dropping the invitation of the entered address",
     "x-translated": "382dce86"
   },
-  "askingAboutInvitation": "Asking the server about this invitation...",
+  "askingAboutInvitation": "Checking the invitation…",
   "@askingAboutInvitation": {
     "description": "Shown while the server is asked what an invitation offers",
-    "x-translated": "86fd4055"
+    "x-translated": "d423a92d"
   },
-  "invitationUnknown": "This server does not know this invitation. Ask for a new one.",
+  "invitationUnknown": "This invitation is no longer valid. Ask for a new one.",
   "@invitationUnknown": {
     "description": "Shown when the server does not know the pasted invitation",
-    "x-translated": "b353123a"
+    "x-translated": "ca0a9160"
   },
-  "invitationUnknownHere": "This server does not know this invitation. Ask for a new one, or type the plain server address.",
+  "invitationUnknownHere": "This invitation is no longer valid. Ask for a new one, or type the server address.",
   "@invitationUnknownHere": {
     "description": "The same, on the first screen, where a plain address is the alternative",
-    "x-translated": "58b9cf0d"
+    "x-translated": "3681ff4d"
   },
   "invitationHeadlineWithRole": "{invitedBy} invited you to this album server as {role}.",
   "@invitationHeadlineWithRole": {
@@ -264,10 +264,10 @@
     "description": "Heading of the section of the server settings listing the members of the space and the open invitations (issue #218). German 'Mitglieder'.",
     "x-translated": "8a1deb63"
   },
-  "inviteExplanation": "A single-use link that creates one account in this space. Send it only to the person it is for.",
+  "inviteExplanation": "A link for one person to create their account. Send it only to them.",
   "@inviteExplanation": {
     "description": "Explanation at the top of the invite dialog. Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "90e71bd8"
+    "x-translated": "d889f57a"
   },
   "inviteAction": "Invite…",
   "@inviteAction": {
@@ -312,7 +312,7 @@
     },
     "x-translated": "e50007f0"
   },
-  "spaceLine": "Space: {space}",
+  "spaceLine": "Library: {space}",
   "@spaceLine": {
     "description": "Names the space this device's requests are resolved against",
     "placeholders": {
@@ -321,17 +321,17 @@
         "example": "alice"
       }
     },
-    "x-translated": "5a7db078"
+    "x-translated": "de029fb0"
   },
   "notSignedIn": "Not signed in",
   "@notSignedIn": {
     "description": "Shown while this device holds no token",
     "x-translated": "aaf410b8"
   },
-  "deviceUnknownToServer": "This server does not know this device. Sign in again.",
+  "deviceUnknownToServer": "Please sign in again.",
   "@deviceUnknownToServer": {
     "description": "Shown when the server answers this device as an anonymous caller",
-    "x-translated": "e6f1d4db"
+    "x-translated": "5c905889"
   },
   "identityUnknown": "The server did not say who this device is: {problem}",
   "@identityUnknown": {
@@ -354,22 +354,22 @@
     "description": "How the space of a user without a space of their own is named",
     "x-translated": "1a9c8e2c"
   },
-  "guestLibraryNotice": "Guest: your library is what others share with you.",
+  "guestLibraryNotice": "As a guest you see what others share with you.",
   "@guestLibraryNotice": {
     "description": "Tells a guest what their own root holds",
-    "x-translated": "19a8a0f6"
+    "x-translated": "ea59dbca"
   },
-  "cacheHeading": "Cache",
+  "cacheHeading": "Offline storage",
   "@cacheHeading": {
     "description": "Heading of the offline cache section",
-    "x-translated": "808644e3"
+    "x-translated": "7cd2a51b"
   },
-  "cacheExplanation": "Albums and thumbnails already seen are kept on this device, so that the library can be browsed while the server is away.",
+  "cacheExplanation": "Albums you have seen are kept on this device, so that you can browse them offline.",
   "@cacheExplanation": {
     "description": "Explains what the offline cache is",
-    "x-translated": "3660a374"
+    "x-translated": "356b7bdb"
   },
-  "currentlyCached": "Currently cached: {size}",
+  "currentlyCached": "Used: {size}",
   "@currentlyCached": {
     "description": "How much the offline cache holds",
     "placeholders": {
@@ -378,34 +378,34 @@
         "example": "12.3 MB"
       }
     },
-    "x-translated": "9186f2eb"
+    "x-translated": "a3dd1645"
   },
-  "currentlyCachedUnknown": "Currently cached: ...",
+  "currentlyCachedUnknown": "Used: ...",
   "@currentlyCachedUnknown": {
     "description": "Shown while the cache size is being read",
-    "x-translated": "e1cc245"
+    "x-translated": "1859c8fa"
   },
-  "clearCache": "Clear cache",
+  "clearCache": "Clear offline storage",
   "@clearCache": {
     "description": "Button emptying the offline cache",
-    "x-translated": "1e7d16fc"
+    "x-translated": "eb2513f3"
   },
-  "clearCacheTitle": "Clear the cache?",
+  "clearCacheTitle": "Clear the offline storage?",
   "@clearCacheTitle": {
     "description": "Title of the question before the cache is emptied",
-    "x-translated": "dd1655c7"
+    "x-translated": "60766a12"
   },
-  "clearCacheQuestion": "Everything kept for offline browsing is forgotten. It is fetched again the next time the server is reached.",
+  "clearCacheQuestion": "The albums are loaded again the next time you open them.",
   "@clearCacheQuestion": {
     "description": "What emptying the cache does",
-    "x-translated": "b9001109"
+    "x-translated": "63054feb"
   },
   "clear": "Clear",
   "@clear": {
     "description": "Button confirming that the cache is emptied",
     "x-translated": "2470de02"
   },
-  "cacheCleared": "Cache cleared, {size} freed.",
+  "cacheCleared": "Freed {size}.",
   "@cacheCleared": {
     "description": "Says how much emptying the cache freed",
     "placeholders": {
@@ -414,27 +414,27 @@
         "example": "12.3 MB"
       }
     },
-    "x-translated": "ea28d10d"
+    "x-translated": "cffbfdea"
   },
   "diagnosticsHeading": "Diagnostics",
   "@diagnosticsHeading": {
     "description": "Heading of the diagnostics section",
     "x-translated": "90c07d0"
   },
-  "diagnosticsLead": "The problems this app ran into - copy them into a bug report.",
+  "diagnosticsLead": "Copy this into a bug report.",
   "@diagnosticsLead": {
     "description": "Explains what the diagnostics log is for",
-    "x-translated": "aa95f2f5"
+    "x-translated": "d073e259"
   },
   "diagnosticsEmpty": "No problems recorded.",
   "@diagnosticsEmpty": {
     "description": "Shown while the diagnostics log holds nothing",
     "x-translated": "bdfd5c7b"
   },
-  "diagnosticsCopied": "The diagnostics log is on the clipboard.",
+  "diagnosticsCopied": "Log copied.",
   "@diagnosticsCopied": {
     "description": "Shown after the log was copied",
-    "x-translated": "48bcd8ed"
+    "x-translated": "3916f214"
   },
   "copy": "Copy",
   "@copy": {
@@ -461,35 +461,35 @@
     "description": "What the connection test says about a server running without authentication",
     "x-translated": "7218d439"
   },
-  "connectionSignInForEverything": "Not signed in - this server shows nothing without a sign-in",
+  "connectionSignInForEverything": "Sign in to see the photos",
   "@connectionSignInForEverything": {
     "description": "What the connection test says about a server that refuses anonymous callers",
-    "x-translated": "b49f096e"
+    "x-translated": "c37e93d0"
   },
-  "connectionSignInForChanges": "Not signed in - changes need a sign-in",
+  "connectionSignInForChanges": "Sign in to change something",
   "@connectionSignInForChanges": {
     "description": "What the connection test says about a server that lets anonymous callers read",
-    "x-translated": "763bc822"
+    "x-translated": "9ca1c825"
   },
-  "notAlbumData": "The answer is not album data — not a VAlbum server?",
+  "notAlbumData": "This is not an album server.",
   "@notAlbumData": {
     "description": "What the connection test says when the answer is no album resource",
-    "x-translated": "1059e659"
+    "x-translated": "e627a812"
   },
   "albumServerReached": "Album server reached",
   "@albumServerReached": {
     "description": "What the connection test says about a server whose root has no title",
     "x-translated": "ef833d13"
   },
-  "albumServerNeedsSignIn": "Album server reached - it needs a sign-in before it shows anything",
+  "albumServerNeedsSignIn": "Album server reached. Sign in to see the photos.",
   "@albumServerNeedsSignIn": {
     "description": "What the connection test says about a server answering 401",
-    "x-translated": "7e760b2a"
+    "x-translated": "f7aeb782"
   },
-  "albumServerRefusesThisDevice": "Album server reached - it refuses what this device is signed in as",
+  "albumServerRefusesThisDevice": "Album server reached. Please sign in again.",
   "@albumServerRefusesThisDevice": {
     "description": "What the connection test says about a server answering 403",
-    "x-translated": "f66353e4"
+    "x-translated": "ddcf7f22"
   },
   "deviceNameThisBrowser": "This browser",
   "@deviceNameThisBrowser": {
@@ -531,15 +531,15 @@
     "description": "Heading of the first screen off the web",
     "x-translated": "18576274"
   },
-  "firstScreenLead": "Type the address of your album server, or paste the invitation link you were sent. If somebody showed you a QR code, scan it.",
+  "firstScreenLead": "Type the address of your album server, paste your invitation link, or scan a QR code.",
   "@firstScreenLead": {
     "description": "Explains the one field of the first screen",
-    "x-translated": "9f8bf1be"
+    "x-translated": "5d2088b5"
   },
-  "firstScreenNoServer": "That is not a server address. It looks like 'http://nas.local:8080/valbum/'.",
+  "firstScreenNoServer": "A server address looks like 'http://nas.local:8080/valbum/'.",
   "@firstScreenNoServer": {
     "description": "Shown when what was entered is no server address",
-    "x-translated": "fcf0b477"
+    "x-translated": "73f00851"
   },
   "serverAddressOrLink": "Server address or link",
   "@serverAddressOrLink": {
@@ -577,10 +577,10 @@
     "description": "Heading of the devices section",
     "x-translated": "a1d3625a"
   },
-  "devicesLead": "Every device you signed in on holds a token of its own. Removing one here makes that token worthless; the device has to sign in again.",
+  "devicesLead": "The devices you are signed in on. A device you remove has to sign in again.",
   "@devicesLead": {
     "description": "Explains what the devices section lists",
-    "x-translated": "8098e6a0"
+    "x-translated": "41f2c9a7"
   },
   "noDeviceSignedIn": "No device is signed in.",
   "@noDeviceSignedIn": {
@@ -624,12 +624,12 @@
     "description": "Button showing a code for a further device of one's own",
     "x-translated": "7c23d758"
   },
-  "noBackupCode": "Backup code: none. Without one, signing out of your last device leaves you dependent on your administrator.",
+  "noBackupCode": "Backup code: none. With one, you can always sign in again by yourself.",
   "@noBackupCode": {
     "description": "Shown while the caller has no backup code",
-    "x-translated": "9528c493"
+    "x-translated": "afc58f54"
   },
-  "backupCodeMade": "Backup code: made on {day}. Keep it safe; making a new one withdraws it.",
+  "backupCodeMade": "Backup code: made on {day}. A new one replaces it.",
   "@backupCodeMade": {
     "description": "Shown once a backup code exists",
     "placeholders": {
@@ -638,7 +638,7 @@
         "example": "Mar 3, 2026"
       }
     },
-    "x-translated": "95b4ddb5"
+    "x-translated": "45597ba8"
   },
   "createBackupCode": "Create backup code…",
   "@createBackupCode": {
@@ -665,15 +665,15 @@
     "description": "Title of the dialog showing a freshly made backup code",
     "x-translated": "110b4dcd"
   },
-  "backupCodeAdvice": "Write this down and keep it somewhere safe — a password manager, a drawer. It never expires, it works once, and it signs a device in as you, so give it to nobody. This is the only time it is shown.",
+  "backupCodeAdvice": "Write this code down and keep it safe. It signs a device in as you, once. It is shown only now.",
   "@backupCodeAdvice": {
     "description": "What a backup code is, said where it is shown",
-    "x-translated": "6258f1bd"
+    "x-translated": "2e3f84c0"
   },
-  "backupCodeNoExpiry": "This code does not expire. It works once.",
+  "backupCodeNoExpiry": "Works once, at any time.",
   "@backupCodeNoExpiry": {
     "description": "Shown in place of the countdown for a backup code",
-    "x-translated": "b51f582f"
+    "x-translated": "9eec2563"
   },
   "addDeviceTitle": "Add a device",
   "@addDeviceTitle": {
@@ -691,12 +691,12 @@
     },
     "x-translated": "70841ef8"
   },
-  "deviceCodeAdvice": "Type this on the other device within 10 minutes. It signs that device in as you — never give it to anyone else.",
+  "deviceCodeAdvice": "Type this on the other device within 10 minutes. It signs that device in as you. Keep it to yourself.",
   "@deviceCodeAdvice": {
     "description": "What a device code is, said where it is shown",
-    "x-translated": "409231f"
+    "x-translated": "cf3b60c1"
   },
-  "recoveryCodeAdvice": "Give this to {user} within 10 minutes; it signs one of their devices in as them. It works once — give it to nobody else.",
+  "recoveryCodeAdvice": "Give this code only to {user}, within 10 minutes. It signs one of their devices in, once.",
   "@recoveryCodeAdvice": {
     "description": "What a recovery code is, said where it is shown",
     "placeholders": {
@@ -705,7 +705,7 @@
         "example": "alice"
       }
     },
-    "x-translated": "9467e486"
+    "x-translated": "efbb8bc9"
   },
   "deviceCodeQrAdvice": "Or scan this on the other device, at Sign in.",
   "@deviceCodeQrAdvice": {
@@ -727,10 +727,10 @@
     "description": "Tooltip of the button copying the device-code link",
     "x-translated": "3d295c74"
   },
-  "linkOnClipboard": "The link is on the clipboard.",
+  "linkOnClipboard": "Link copied.",
   "@linkOnClipboard": {
     "description": "Shown after the device-code link was copied",
-    "x-translated": "9c732a7c"
+    "x-translated": "e210c459"
   },
   "codeExpired": "This code has expired.",
   "@codeExpired": {
@@ -769,10 +769,10 @@
     "description": "Title of the question before this device is signed out",
     "x-translated": "426de6ac"
   },
-  "signOutThisDeviceMessage": "This device forgets its sign-in and talks to the server anonymously again. You can sign in again at any time.",
+  "signOutThisDeviceMessage": "You can sign in again at any time.",
   "@signOutThisDeviceMessage": {
     "description": "What signing this device out does while another device stays",
-    "x-translated": "85117380"
+    "x-translated": "6ba0a4f0"
   },
   "removeDeviceTitle": "Remove the device '{name}'?",
   "@removeDeviceTitle": {
@@ -785,7 +785,7 @@
     },
     "x-translated": "20cef2de"
   },
-  "removeDeviceMessage": "'{name}' stops being signed in. It has to sign in again before it can change anything.",
+  "removeDeviceMessage": "The device '{name}' is signed out.",
   "@removeDeviceMessage": {
     "description": "What removing another device does",
     "placeholders": {
@@ -794,7 +794,7 @@
         "example": "Android phone"
       }
     },
-    "x-translated": "23e9237a"
+    "x-translated": "df1d02e"
   },
   "lastDeviceWarning": "This is your only signed-in device. To sign in again you need {ways}.",
   "@lastDeviceWarning": {
@@ -837,15 +837,15 @@
     "description": "One way back into an administrator's account",
     "x-translated": "2efbc9c5"
   },
-  "wayServerRestart": "a restart of the server, which prints a new sign-in code",
+  "wayServerRestart": "a restart of the server",
   "@wayServerRestart": {
     "description": "One way back into an administrator's account",
-    "x-translated": "4f5531c8"
+    "x-translated": "960d17ac"
   },
-  "maybeLastDeviceWarning": "This may be your only signed-in device, and the server could not be asked. If it is, you need a recovery code from your administrator, your backup code, or a restart of the server to get back in.",
+  "maybeLastDeviceWarning": "This may be your only signed-in device. To sign in again you would need your backup code or a recovery code from your administrator.",
   "@maybeLastDeviceWarning": {
     "description": "Warns before a sign-out when the device list could not be read",
-    "x-translated": "f334a19"
+    "x-translated": "e7268d2e"
   },
   "permissionMayHeading": "Role",
   "@permissionMayHeading": {
@@ -872,15 +872,15 @@
     "description": "What the edit role allows",
     "x-translated": "9921e76a"
   },
-  "roleExplanationContribute": "May add photos to the albums, but change nothing.",
+  "roleExplanationContribute": "May look at the albums and add photos.",
   "@roleExplanationContribute": {
     "description": "What the contribute role allows",
-    "x-translated": "2ea46b7c"
+    "x-translated": "5e7558d7"
   },
-  "roleExplanationView": "May look at the albums, and nothing more.",
+  "roleExplanationView": "May look at the albums.",
   "@roleExplanationView": {
     "description": "What the view role allows",
-    "x-translated": "95f7409d"
+    "x-translated": "901db96c"
   },
   "permissionDialogTitle": "What {user} may do",
   "@permissionDialogTitle": {
@@ -893,10 +893,10 @@
     },
     "x-translated": "243a8bae"
   },
-  "usersLead": "Everybody with an account in this space, and the invitations nobody has accepted yet.",
+  "usersLead": "Everybody with an account, and the open invitations.",
   "@usersLead": {
     "description": "Explains what the users section lists",
-    "x-translated": "6308bf58"
+    "x-translated": "babc3e96"
   },
   "recoveryCodeTooltip": "Recovery code",
   "@recoveryCodeTooltip": {
@@ -919,10 +919,10 @@
     },
     "x-translated": "198e50f5"
   },
-  "removeUserMessage": "Their devices are signed out; their photos and their name on them stay.",
+  "removeUserMessage": "Their devices are signed out. Their photos stay.",
   "@removeUserMessage": {
     "description": "What removing a user does",
-    "x-translated": "44d0d702"
+    "x-translated": "ba51c2b8"
   },
   "invitedPending": "Invited (pending)",
   "@invitedPending": {
@@ -1005,10 +1005,10 @@
     },
     "x-translated": "5e682354"
   },
-  "noOpenInvitations": "No invitation is waiting to be accepted.",
+  "noOpenInvitations": "No open invitations.",
   "@noOpenInvitations": {
     "description": "Shown when no invitation is open",
-    "x-translated": "24476456"
+    "x-translated": "fd4cf41a"
   },
   "expiresNever": "expires: never",
   "@expiresNever": {
@@ -1107,15 +1107,15 @@
     "description": "Shown when the server address field is empty",
     "x-translated": "5fd972cd"
   },
-  "serverUrlInvalid": "That is not a server address. It looks like 'http://nas.local:8080/valbum/'.",
+  "serverUrlInvalid": "A server address looks like 'http://nas.local:8080/valbum/'.",
   "@serverUrlInvalid": {
     "description": "Shown when what was entered cannot be read as a server address",
-    "x-translated": "fcf0b477"
+    "x-translated": "73f00851"
   },
-  "shareLinkRefusal": "This is a link to a shared album, not a sign-in. Open it in a browser to see what was shared with you.",
+  "shareLinkRefusal": "This link shows a shared album. Open it in a browser.",
   "@shareLinkRefusal": {
     "description": "Shown when a share link is pasted where a server is asked for",
-    "x-translated": "d415a5ec"
+    "x-translated": "78715cb7"
   },
   "shareLinkNotValid": "This link is not valid. Ask whoever sent it to you for a new one.",
   "@shareLinkNotValid": {
@@ -1350,10 +1350,10 @@
     },
     "x-translated": "f75d7a8e"
   },
-  "shareWholeSpace": "the whole space",
+  "shareWholeSpace": "the whole library",
   "@shareWholeSpace": {
     "description": "How a link covering the root of a space names its folder",
-    "x-translated": "cf5f37a4"
+    "x-translated": "1a9c8e2c"
   },
   "newLinkTile": "New link…",
   "@newLinkTile": {
@@ -1370,10 +1370,10 @@
     "description": "Field naming a share link in its author's own list",
     "x-translated": "cf667fec"
   },
-  "linkLabelHelp": "What this link is, for your own list.",
+  "linkLabelHelp": "Only you see this.",
   "@linkLabelHelp": {
     "description": "Explains the label field of a new share link",
-    "x-translated": "47e6d295"
+    "x-translated": "7f8b5ef0"
   },
   "expiresHeading": "Expires",
   "@expiresHeading": {
@@ -1395,10 +1395,10 @@
     "description": "Choice of a new share link: besides the public photos it also shows the photos marked visible to members only (a private photo never)",
     "x-translated": "ec1b2ce6"
   },
-  "privacyMembersNote": "A private photo is never shown through a link.",
+  "privacyMembersNote": "Private photos stay private.",
   "@privacyMembersNote": {
     "description": "Explains the ceiling of what any share link can show",
-    "x-translated": "648455b4"
+    "x-translated": "e401e13"
   },
   "lowestRatingHeading": "Lowest rating",
   "@lowestRatingHeading": {
@@ -1436,15 +1436,15 @@
     "description": "Heading above the URL of a share link that was just made",
     "x-translated": "8207d7d7"
   },
-  "shareLinkOnce": "Copy it now: the server keeps only its fingerprint and can never show it again. A lost link is deleted and made anew.",
+  "shareLinkOnce": "Copy it now. It is shown only once.",
   "@shareLinkOnce": {
     "description": "Warns that the share link URL is shown exactly once",
-    "x-translated": "9537c940"
+    "x-translated": "5df52599"
   },
-  "linkCopied": "The link was copied.",
+  "linkCopied": "Link copied.",
   "@linkCopied": {
     "description": "Said after the share link URL went to the clipboard",
-    "x-translated": "71e4a312"
+    "x-translated": "e210c459"
   },
   "deleteLinkTitle": "Delete link",
   "@deleteLinkTitle": {
@@ -1472,10 +1472,10 @@
     "description": "Added to the delete question of a personal share link (issue #217): the own links of its recipients die with it, while the people stay in the contacts of the space.",
     "x-translated": "22f7fa98"
   },
-  "invitationGuestNote": "A guest has no albums of their own: their library is what others share with them.",
+  "invitationGuestNote": "A guest sees what others share with them.",
   "@invitationGuestNote": {
     "description": "Explains the retired guest role on the welcome screen of an invitation",
-    "x-translated": "b5799c90"
+    "x-translated": "a69f55f8"
   },
   "deviceNameHelp": "Which of your devices this is.",
   "@deviceNameHelp": {
@@ -1513,10 +1513,10 @@
     "description": "Button leaving the invitation page for the album",
     "x-translated": "fd63263f"
   },
-  "invitationChooseName": "Choose the name you want to be known by.",
+  "invitationChooseName": "Choose your name.",
   "@invitationChooseName": {
     "description": "Refusal shown where the invited person named nobody",
-    "x-translated": "feeb0a27"
+    "x-translated": "406bccd2"
   },
   "inviteDialogTitle": "Invite somebody",
   "@inviteDialogTitle": {
@@ -1528,20 +1528,20 @@
     "description": "Field holding the inviter's own note about whom an invitation is for",
     "x-translated": "114fc3f1"
   },
-  "inviteRecipientHelp": "A note to yourself: whom this invitation is for. Optional.",
+  "inviteRecipientHelp": "Only you see this. Optional.",
   "@inviteRecipientHelp": {
     "description": "Explains the recipient field of an invitation",
-    "x-translated": "98fa5790"
+    "x-translated": "14cd5ba6"
   },
   "inviteNoteLabel": "Note",
   "@inviteNoteLabel": {
     "description": "Field holding what the invited person reads",
     "x-translated": "6f8f552a"
   },
-  "inviteNoteHelp": "What the invited person reads when they open the link.",
+  "inviteNoteHelp": "Shown to the invited person.",
   "@inviteNoteHelp": {
     "description": "Explains the note field of an invitation",
-    "x-translated": "1c633612"
+    "x-translated": "cff1e5bd"
   },
   "createInvitation": "Create invitation",
   "@createInvitation": {
@@ -1564,25 +1564,25 @@
     },
     "x-translated": "669827fc"
   },
-  "invitationOnce": "Send it now: the server keeps only its fingerprint and can never show it again. A lost invitation is withdrawn and made anew.",
+  "invitationOnce": "Send it now. It is shown only once.",
   "@invitationOnce": {
     "description": "Warns that the invitation URL is shown exactly once",
-    "x-translated": "3168843a"
+    "x-translated": "d974e933"
   },
-  "invitationCopied": "The invitation was copied.",
+  "invitationCopied": "Invitation copied.",
   "@invitationCopied": {
     "description": "Said after the invitation URL went to the clipboard",
-    "x-translated": "d58c1fed"
+    "x-translated": "a1fcd311"
   },
   "cameraRollHeading": "Camera roll",
   "@cameraRollHeading": {
     "description": "Heading of the camera-roll section of the server settings",
     "x-translated": "5940b64b"
   },
-  "cameraRollExplanation": "New photos taken on this device are uploaded into an album of the library. Nothing is uploaded twice: the server is asked for the content of every photo before it is transferred.",
+  "cameraRollExplanation": "New photos taken on this device are uploaded to the library, each one once.",
   "@cameraRollExplanation": {
     "description": "Explains what the camera-roll sync does",
-    "x-translated": "68ff4f22"
+    "x-translated": "cdabcc5f"
   },
   "cameraRollUploadNew": "Upload new photos",
   "@cameraRollUploadNew": {
@@ -1599,10 +1599,10 @@
     "description": "Switch limiting the camera-roll sync to Wi-Fi",
     "x-translated": "8c10f66e"
   },
-  "onlyOverWifiExplanation": "New photos wait for a Wi-Fi or a wired connection, so that the upload does not eat into a mobile data plan.",
+  "onlyOverWifiExplanation": "Saves your mobile data.",
   "@onlyOverWifiExplanation": {
     "description": "Explains the Wi-Fi-only switch",
-    "x-translated": "c6b3c229"
+    "x-translated": "232c8622"
   },
   "syncNow": "Sync now",
   "@syncNow": {
@@ -1654,20 +1654,20 @@
     "description": "Button making the image shown represent its group",
     "x-translated": "a0d8f653"
   },
-  "videoPreparing": "The playable version of this video is still being made.",
+  "videoPreparing": "This video is still being prepared.",
   "@videoPreparing": {
     "description": "Said while the server is still making the video rendition",
-    "x-translated": "d4c4d594"
+    "x-translated": "9860958b"
   },
   "videoPlayOriginal": "Play the original",
   "@videoPlayOriginal": {
     "description": "Button playing the original file instead of waiting",
     "x-translated": "232de50d"
   },
-  "videoNeedsRendition": "This browser cannot play the original of this video; it plays as soon as the server has converted it.",
+  "videoNeedsRendition": "This video is still being prepared. It plays as soon as it is ready.",
   "@videoNeedsRendition": {
     "description": "Said under videoPreparing where the browser cannot play the original (a QuickTime or 3GPP video), so there is no button to play it",
-    "x-translated": "5d4bcf6"
+    "x-translated": "e689f89a"
   },
   "videoCannotPlay": "Cannot play this video.",
   "@videoCannotPlay": {
@@ -1705,10 +1705,10 @@
     },
     "x-translated": "9e8a77ab"
   },
-  "videoPendingGaveUp": "The playable version is still being made — try again in a minute.",
+  "videoPendingGaveUp": "The video is still being prepared. Try again in a minute.",
   "@videoPendingGaveUp": {
     "description": "Shown where the app stopped asking for a video rendition the server is still making",
-    "x-translated": "87f400bd"
+    "x-translated": "a874118"
   },
   "videoTryAgain": "Try again",
   "@videoTryAgain": {
@@ -1868,10 +1868,10 @@
     "description": "Button clearing the selection",
     "x-translated": "dfa2aff1"
   },
-  "photoLibraryNoAccess": "No access to the photo library of this device.",
+  "photoLibraryNoAccess": "Allow access to your photos in the system settings.",
   "@photoLibraryNoAccess": {
     "description": "Said where the device refused access to its photos",
-    "x-translated": "b6b85c7a"
+    "x-translated": "39440180"
   },
   "photoLibraryUnreadable": "The photo library cannot be read: {problem}",
   "@photoLibraryUnreadable": {
@@ -1895,15 +1895,15 @@
     },
     "x-translated": "769dbd17"
   },
-  "photoLibraryNoAlbums": "The photo library of this device holds no albums.",
+  "photoLibraryNoAlbums": "No albums on this device.",
   "@photoLibraryNoAlbums": {
     "description": "Said where the device names no album at all",
-    "x-translated": "61b44d12"
+    "x-translated": "11224e70"
   },
-  "photoAlbumEmpty": "This album holds no photos.",
+  "photoAlbumEmpty": "This album is empty.",
   "@photoAlbumEmpty": {
     "description": "Said where an album of the device holds nothing",
-    "x-translated": "46b63bdf"
+    "x-translated": "ac91191d"
   },
   "photoPickerSelected": "{count, plural, =0{Nothing selected} =1{1 selected} other{{count} selected}}",
   "@photoPickerSelected": {
@@ -1935,25 +1935,25 @@
     "description": "Title of the camera page reading a device code",
     "x-translated": "e9b1f0f6"
   },
-  "scanCodeAdvice": "Point the camera at the code shown under My devices on the device you are already signed in on.",
+  "scanCodeAdvice": "Point the camera at the code your other device shows under My devices.",
   "@scanCodeAdvice": {
     "description": "Says what to point the camera at while scanning a device code",
-    "x-translated": "acc463d4"
+    "x-translated": "79fdd197"
   },
-  "cameraNotAllowed": "This app is not allowed to use the camera. Allow it in the system settings, or type the code instead.",
+  "cameraNotAllowed": "Allow the camera in the system settings, or type the code.",
   "@cameraNotAllowed": {
     "description": "Said where the camera permission was refused",
-    "x-translated": "bb93360e"
+    "x-translated": "572b53b9"
   },
-  "cameraUnsupported": "This device cannot scan a code. Type it instead.",
+  "cameraUnsupported": "Please type the code.",
   "@cameraUnsupported": {
     "description": "Said where the device has no camera to scan with",
-    "x-translated": "f7dc7b5a"
+    "x-translated": "615f6379"
   },
-  "cameraNotOpened": "The camera could not be opened. Type the code instead.",
+  "cameraNotOpened": "The camera did not open. Please type the code.",
   "@cameraNotOpened": {
     "description": "Said where the camera failed for a reason the plugin does not name",
-    "x-translated": "c08fd863"
+    "x-translated": "cf4093b7"
   },
   "ok": "OK",
   "@ok": {
@@ -2105,15 +2105,15 @@
     "description": "Menu label above the three choices of whose view of the album is shown",
     "x-translated": "d80f01f9"
   },
-  "previewAsMembers": "Viewing as members - this is what members see",
+  "previewAsMembers": "This is what members see",
   "@previewAsMembers": {
     "description": "Banner over an album shown as a member of the space sees it",
-    "x-translated": "c355b6f0"
+    "x-translated": "34da32b7"
   },
-  "previewAsPublic": "Viewing as public - this is what the public sees",
+  "previewAsPublic": "This is what the public sees",
   "@previewAsPublic": {
     "description": "Banner over an album shown as the public sees it",
-    "x-translated": "afda8970"
+    "x-translated": "44dcff81"
   },
   "editHeadingTitle": "Edit heading",
   "@editHeadingTitle": {
@@ -2180,25 +2180,25 @@
     },
     "x-translated": "266c1b0c"
   },
-  "discardChangesTitle": "Discard the changes to this album?",
+  "discardChangesTitle": "Discard the changes?",
   "@discardChangesTitle": {
     "description": "Title of the question asked when an edit is cancelled",
-    "x-translated": "22d85cbe"
+    "x-translated": "fc085f7e"
   },
-  "discardChangesMessage": "The changes made here have not been saved. Discarding them shows the album again as the server has it.",
+  "discardChangesMessage": "Your changes are lost.",
   "@discardChangesMessage": {
     "description": "Explains what discarding the changes to an album does",
-    "x-translated": "97ee5327"
+    "x-translated": "470b3cfe"
   },
-  "saveChangesTitle": "Save the changes to this album?",
+  "saveChangesTitle": "Save the changes?",
   "@saveChangesTitle": {
     "description": "Title of the question asked when an album with unsaved changes is left",
-    "x-translated": "c9f7a2a8"
+    "x-translated": "f9871f58"
   },
-  "saveChangesMessage": "Leaving the album ends the edit. Unsaved changes are lost unless they are saved now.",
+  "saveChangesMessage": "Without saving, your changes are lost.",
   "@saveChangesMessage": {
     "description": "Explains what leaving an album with unsaved changes does",
-    "x-translated": "bb457312"
+    "x-translated": "4088f0b3"
   },
   "saveOrDiscardFirst": "Save or discard your changes first",
   "@saveOrDiscardFirst": {
@@ -2280,10 +2280,10 @@
     "description": "Menu entry and dialog title of reading the camera and the position of an album's photos from the files again",
     "x-translated": "ebde847c"
   },
-  "reanalyzeExplanation": "Reads the camera and the position from the files again and fills what is missing. It also corrects the recording times that an older version read in the wrong time zone. Apart from that, nothing already stored is changed.",
+  "reanalyzeExplanation": "Reads camera, position and recording time from the files again and fills in what is missing.",
   "@reanalyzeExplanation": {
     "description": "Explains what re-reading the photo details of an album does",
-    "x-translated": "2546c633"
+    "x-translated": "555d3a82"
   },
   "reanalyzeDone": "Checked {examined} photos; {filled} of them gained a camera or a position.",
   "@reanalyzeDone": {
@@ -2326,27 +2326,22 @@
     "description": "Menu entry and dialog title of throwing the generated previews away",
     "x-translated": "b3f01c46"
   },
-  "refreshPreviewsMessage": "The thumbnails and video renditions of this album are thrown away and made anew when they are next shown. The photos themselves are not touched.",
+  "refreshPreviewsMessage": "The previews of this album are made anew. Your photos stay unchanged.",
   "@refreshPreviewsMessage": {
     "description": "Explains what refreshing the previews of an album does",
-    "x-translated": "8b6bd1f5"
+    "x-translated": "7a713c2d"
   },
-  "previewsRefreshed": "{count, plural, =1{1 cached file thrown away; the previews are made anew.} other{{count} cached files thrown away; the previews are made anew.}}",
+  "previewsRefreshed": "The previews are made anew.",
   "@previewsRefreshed": {
-    "description": "Says how many generated files the server deleted",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "x-translated": "89f17f13"
+    "description": "Says that the server threw away the generated previews of the album; they are made anew",
+    "x-translated": "4dd04b5c"
   },
   "notAnAlbumAnswer": "The server did not answer with an album.",
   "@notAnAlbumAnswer": {
     "description": "Said when the preview of another clearance is not an album",
     "x-translated": "72f41fcc"
   },
-  "ratingFilterHidesAll": "No image is rated {rating} or better - press + (or the + button) to show more.",
+  "ratingFilterHidesAll": "No image is rated {rating} or better. Press + to show more.",
   "@ratingFilterHidesAll": {
     "description": "Said where the rating filter hides every image of the album",
     "placeholders": {
@@ -2354,7 +2349,7 @@
         "type": "int"
       }
     },
-    "x-translated": "4ae80cdb"
+    "x-translated": "2795d69f"
   },
   "turnRight": "Turn right",
   "@turnRight": {
@@ -2499,10 +2494,10 @@
     "description": "Tooltip of the button opening the date and time pickers",
     "x-translated": "fd84dc93"
   },
-  "adjustRecordingTimeHelp": "The original recording time stays in the photo; the album keeps its own.",
+  "adjustRecordingTimeHelp": "The photo file stays unchanged.",
   "@adjustRecordingTimeHelp": {
     "description": "Says what a recording time correction does not touch",
-    "x-translated": "99b98798"
+    "x-translated": "857d6339"
   },
   "dateNone": "Date: none",
   "@dateNone": {
@@ -2539,10 +2534,10 @@
     "description": "Says where the date shown for an album comes from",
     "x-translated": "b3ac03ac"
   },
-  "noAlbumPictureHint": "No album picture chosen - choose one on a tile in the edit mode.",
+  "noAlbumPictureHint": "Choose the album picture on a tile in the edit mode.",
   "@noAlbumPictureHint": {
     "description": "Said in the album properties while no picture stands for the album",
-    "x-translated": "a956a6a8"
+    "x-translated": "dd359937"
   },
   "zoomIn": "Zoom in",
   "@zoomIn": {
@@ -2689,10 +2684,10 @@
     "description": "Heading above the choice of the filing rule of a folder",
     "x-translated": "655ed054"
   },
-  "placementExplanation": "What arrives here is filed into its year folder. What is already here stays until the filing rule is applied from the menu.",
+  "placementExplanation": "New albums are filed into their year folder. For those already here, choose Apply rule in the menu.",
   "@placementExplanation": {
     "description": "Says what the filing rule of a folder does and does not do",
-    "x-translated": "b1319318"
+    "x-translated": "9dbcab9f"
   },
   "createAlbumUndatedHint": "Without a date the album stays in this folder.",
   "@createAlbumUndatedHint": {
@@ -2745,7 +2740,7 @@
     },
     "x-translated": "97378f7c"
   },
-  "folderSearchMore": "Only the best {count} matches are shown. Type more to narrow them down.",
+  "folderSearchMore": "Showing the best {count} matches. Type more to narrow them down.",
   "@folderSearchMore": {
     "description": "Shown below the results of the folder picker's search when more albums and folders matched than are shown",
     "placeholders": {
@@ -2753,7 +2748,7 @@
         "type": "int"
       }
     },
-    "x-translated": "dd18da12"
+    "x-translated": "2fb1c15"
   },
   "folderSearchFailed": "The search failed: {reason}",
   "@folderSearchFailed": {
@@ -2823,10 +2818,10 @@
     },
     "x-translated": "bad6c715"
   },
-  "deleteExplanation": "An album without any image is removed; one with images is moved to the trash folder of the space (nothing is deleted from disk).",
+  "deleteExplanation": "An album with photos is moved to the trash.",
   "@deleteExplanation": {
     "description": "Says what deleting an album or a folder does",
-    "x-translated": "aed1370c"
+    "x-translated": "69adfa8"
   },
   "deleteQuestion": "Delete {what}?",
   "@deleteQuestion": {
@@ -2878,20 +2873,20 @@
     "description": "Title of the dialog reporting what a move did",
     "x-translated": "4f0c9846"
   },
-  "inboxEmptyNotice": "Nothing is waiting here.",
+  "inboxEmptyNotice": "The inbox is empty.",
   "@inboxEmptyNotice": {
     "description": "Said where an inbox holds nothing",
-    "x-translated": "b3ea83f9"
+    "x-translated": "7fce0b46"
   },
   "inboxUndatedHeading": "Undated",
   "@inboxUndatedHeading": {
     "description": "Heading of the photographs of an inbox whose date nobody knows",
     "x-translated": "30facc80"
   },
-  "inboxDeleteExplanation": "The photographs are moved to the trash folder of the space. Nothing is deleted from disk.",
+  "inboxDeleteExplanation": "The photos are moved to the trash.",
   "@inboxDeleteExplanation": {
     "description": "Says what deleting photographs of an inbox does",
-    "x-translated": "2442647b"
+    "x-translated": "eccdd4f2"
   },
   "clearSelection": "Clear the selection",
   "@clearSelection": {
@@ -2913,10 +2908,10 @@
     "description": "Tooltip of a heading that selects the photographs under it",
     "x-translated": "32f3456"
   },
-  "nothingSelected": "Nothing is selected.",
+  "nothingSelected": "Nothing selected.",
   "@nothingSelected": {
     "description": "Refuses an action that needs a selection",
-    "x-translated": "3c128ffe"
+    "x-translated": "c3ab3e3f"
   },
   "pictureFailedMessage": "This picture could not be loaded.",
   "@pictureFailedMessage": {
@@ -3339,7 +3334,7 @@
     },
     "x-translated": "247695bd"
   },
-  "serverUnreachableNoPreview": "The server cannot be reached ({problem}), so there is nothing to preview.",
+  "serverUnreachableNoPreview": "The server cannot be reached ({problem}).",
   "@serverUnreachableNoPreview": {
     "description": "Said when a thumbnail could not be fetched and none is cached",
     "placeholders": {
@@ -3347,9 +3342,9 @@
         "type": "String"
       }
     },
-    "x-translated": "f99ff3d5"
+    "x-translated": "5aed62fe"
   },
-  "serverUnreachableNoCache": "The server cannot be reached ({problem}), and nothing is cached for this view.",
+  "serverUnreachableNoCache": "The server cannot be reached ({problem}).",
   "@serverUnreachableNoCache": {
     "description": "Said when a view could not be fetched and none is cached",
     "placeholders": {
@@ -3357,9 +3352,9 @@
         "type": "String"
       }
     },
-    "x-translated": "328dabc6"
+    "x-translated": "5aed62fe"
   },
-  "notVAlbumServer": "The server at {server} did not answer with album data - not a VAlbum server, or is the server URL in the settings wrong?",
+  "notVAlbumServer": "The server at {server} is not an album server. Check the address in the settings.",
   "@notVAlbumServer": {
     "description": "Said when the answer is not album data",
     "placeholders": {
@@ -3367,7 +3362,7 @@
         "type": "String"
       }
     },
-    "x-translated": "ff7d97c0"
+    "x-translated": "88565b84"
   },
   "noAnswerInTime": "no answer in time",
   "@noAnswerInTime": {
@@ -3400,10 +3395,10 @@
     "description": "Said when the user stopped an upload",
     "x-translated": "efd3c187"
   },
-  "uploadAsking": "The server is being asked...",
+  "uploadAsking": "Checking…",
   "@uploadAsking": {
     "description": "Said while the server is asked which photos it already holds",
-    "x-translated": "800eb531"
+    "x-translated": "26643376"
   },
   "uploadWaiting": "Waiting for the server...",
   "@uploadWaiting": {
@@ -3459,15 +3454,15 @@
     },
     "x-translated": "3736bf2f"
   },
-  "noticeGuestNoSpace": "Ask the admin to give you an album space.",
+  "noticeGuestNoSpace": "Ask the administrator for albums of your own.",
   "@noticeGuestNoSpace": {
     "description": "Said to a guest, who has no library of their own to sync into",
-    "x-translated": "7e848170"
+    "x-translated": "509587cb"
   },
-  "noticeNoServerConfigured": "No album server is configured.",
+  "noticeNoServerConfigured": "No album server is set up.",
   "@noticeNoServerConfigured": {
     "description": "Says why the camera-roll sync cannot run",
-    "x-translated": "12509f9e"
+    "x-translated": "4fb4b82d"
   },
   "noticeOffline": "Offline: the album server cannot be reached.",
   "@noticeOffline": {
@@ -3509,15 +3504,15 @@
     },
     "x-translated": "843fcba7"
   },
-  "noticePhotoAccessDenied": "Access to the photo library was denied. Allow photo access for VAlbum in the system settings, then try again.",
+  "noticePhotoAccessDenied": "Allow photo access for VAlbum in the system settings, then try again.",
   "@noticePhotoAccessDenied": {
     "description": "Says that the device refused access to its photos",
-    "x-translated": "4ed46469"
+    "x-translated": "745b04d8"
   },
-  "noticeMediaLocationNotGranted": "Open the app once so it may read where the photos were taken; until then the background sync uploads nothing.",
+  "noticeMediaLocationNotGranted": "Open the app once so that it may read where the photos were taken. Then the background sync starts.",
   "@noticeMediaLocationNotGranted": {
     "description": "Says that a background camera-roll sync declined because the app may not yet read the location stored in the photos; opening the app once lets it ask for that permission",
-    "x-translated": "33e01c45"
+    "x-translated": "bb55de9d"
   },
   "noticePhotoLibraryOpenFailed": "The photo library cannot be opened: {problem}",
   "@noticePhotoLibraryOpenFailed": {
@@ -3559,30 +3554,30 @@
     },
     "x-translated": "c3f859b8"
   },
-  "noticeNoNetwork": "No network: the sync waits for a Wi-Fi connection.",
+  "noticeNoNetwork": "The sync waits for Wi-Fi.",
   "@noticeNoNetwork": {
     "description": "Says why a Wi-Fi-only sync is not running",
-    "x-translated": "ae77f536"
+    "x-translated": "b6526509"
   },
-  "noticeNoWifiMobile": "No Wi-Fi: the sync is limited to Wi-Fi, and this device is on a mobile connection.",
+  "noticeNoWifiMobile": "The sync waits for Wi-Fi.",
   "@noticeNoWifiMobile": {
     "description": "Says why a Wi-Fi-only sync is not running",
-    "x-translated": "467ad08c"
+    "x-translated": "b6526509"
   },
-  "noticeNoWifiOther": "No Wi-Fi: the sync is limited to Wi-Fi, and this device is on another network.",
+  "noticeNoWifiOther": "The sync waits for Wi-Fi.",
   "@noticeNoWifiOther": {
     "description": "Says why a Wi-Fi-only sync is not running",
-    "x-translated": "485697a1"
+    "x-translated": "b6526509"
   },
-  "noticeNoBackgroundSyncHere": "Background sync is not available on this platform; the camera roll syncs while the app is open.",
+  "noticeNoBackgroundSyncHere": "The camera roll syncs while the app is open.",
   "@noticeNoBackgroundSyncHere": {
     "description": "Says that this platform runs no background sync",
-    "x-translated": "901b5ab1"
+    "x-translated": "ecf3dcd7"
   },
-  "noticeNoBackgroundSyncInBrowser": "Background sync is not available in a browser; the camera roll syncs while the app is open.",
+  "noticeNoBackgroundSyncInBrowser": "The camera roll syncs while the app is open.",
   "@noticeNoBackgroundSyncInBrowser": {
     "description": "Says that a browser runs no background sync",
-    "x-translated": "f4c07fb4"
+    "x-translated": "ecf3dcd7"
   },
   "noticeNoBackgroundSyncInApp": "Background sync is not available in this app.",
   "@noticeNoBackgroundSyncInApp": {
@@ -3594,15 +3589,15 @@
     "description": "Says that a test drives the sync itself",
     "x-translated": "33eecd3c"
   },
-  "noticeNoPhotoLibraryPlatform": "No photo library on this platform - camera-roll sync runs on Android and iOS.",
+  "noticeNoPhotoLibraryPlatform": "The camera-roll sync runs in the Android app.",
   "@noticeNoPhotoLibraryPlatform": {
     "description": "Says that this platform has no camera roll",
-    "x-translated": "91126542"
+    "x-translated": "83ebb577"
   },
-  "noticeNoPhotoLibraryBrowser": "No photo library in a browser - camera-roll sync runs on Android and iOS.",
+  "noticeNoPhotoLibraryBrowser": "The camera-roll sync runs in the Android app.",
   "@noticeNoPhotoLibraryBrowser": {
     "description": "Says that a browser has no camera roll",
-    "x-translated": "89f69e2e"
+    "x-translated": "83ebb577"
   },
   "cameraRollOff": "Camera-roll sync is off.",
   "@cameraRollOff": {
@@ -3699,7 +3694,7 @@
     },
     "x-translated": "cae57bf6"
   },
-  "cameraRollIndexing": "The library is still being indexed ({done} of {total} folders); photos already in an unindexed album may be uploaded again.",
+  "cameraRollIndexing": "The library is still being read ({done} of {total} folders). Until then, a photo may be uploaded twice.",
   "@cameraRollIndexing": {
     "description": "Says why a sync transferred nothing while the server builds its index",
     "placeholders": {
@@ -3710,17 +3705,17 @@
         "type": "int"
       }
     },
-    "x-translated": "667cec96"
+    "x-translated": "1e5f12a8"
   },
   "cameraRollNoSources": "Choose the albums to sync.",
   "@cameraRollNoSources": {
     "description": "Said while the sync watches no album of the device",
     "x-translated": "829f2e09"
   },
-  "cameraRollNewSource": "Photos of a newly chosen album are fetched from the beginning.",
+  "cameraRollNewSource": "A newly chosen album is uploaded completely.",
   "@cameraRollNewSource": {
     "description": "Says what ticking a further album of the device does",
-    "x-translated": "a18ebd33"
+    "x-translated": "8c588807"
   },
   "backgroundLastRunFailed": "Last background sync at {time} failed: {problem}",
   "@backgroundLastRunFailed": {
@@ -3771,10 +3766,10 @@
     },
     "x-translated": "378996aa"
   },
-  "offlineRefusal": "Offline: changes need the server. Retry when it is reachable again.",
+  "offlineRefusal": "Offline. Try again when the server is reachable.",
   "@offlineRefusal": {
     "description": "Refuses a change while the server cannot be reached",
-    "x-translated": "d86cdd42"
+    "x-translated": "94cb51b5"
   },
   "offlineNoServer": "Offline - the server cannot be reached.",
   "@offlineNoServer": {
@@ -3791,17 +3786,17 @@
     },
     "x-translated": "172f64cb"
   },
-  "invitationUsedNotSignedIn": "This invitation was already used. If you accepted it on another device, sign in here with a device code from that device; otherwise ask for a new invitation.",
+  "invitationUsedNotSignedIn": "This invitation was already used. Sign in with a code from your other device, or ask for a new invitation.",
   "@invitationUsedNotSignedIn": {
     "description": "Says that an invitation link has been redeemed",
-    "x-translated": "adcea13d"
+    "x-translated": "3e14e419"
   },
-  "invitationUsedSignedIn": "This invitation was already used — you are already signed in here.",
+  "invitationUsedSignedIn": "You are already signed in here.",
   "@invitationUsedSignedIn": {
     "description": "Says that an invitation link has been redeemed by this device",
-    "x-translated": "a9577b73"
+    "x-translated": "e67a5ebe"
   },
-  "invitationUsedSignedInAs": "This invitation was already used — you are signed in here as {user}.",
+  "invitationUsedSignedInAs": "You are signed in here as {user}.",
   "@invitationUsedSignedInAs": {
     "description": "Says that an invitation link has been redeemed by this device",
     "placeholders": {
@@ -3809,7 +3804,7 @@
         "type": "String"
       }
     },
-    "x-translated": "d2e4e03c"
+    "x-translated": "e7b4d255"
   },
   "invitationExpiredNotice": "This invitation has expired. Ask for a new one.",
   "@invitationExpiredNotice": {
@@ -3821,10 +3816,10 @@
     "description": "Says that an invitation link was taken back",
     "x-translated": "412c4a62"
   },
-  "invitationNotOfThisServer": "This is not an invitation of this server.",
+  "invitationNotOfThisServer": "This invitation belongs to another server.",
   "@invitationNotOfThisServer": {
     "description": "Says that this server does not know the invitation link",
-    "x-translated": "9940d7b0"
+    "x-translated": "a2eccb88"
   },
   "loadingFailed": "Loading failed: {problem}",
   "@loadingFailed": {
@@ -3896,10 +3891,10 @@
     "description": "Banner telling a caller without the edit right that the editor only shows",
     "x-translated": "8a969e8a"
   },
-  "personsPendingNotice": "Still looking for faces in this album…",
+  "personsPendingNotice": "Still looking for faces …",
   "@personsPendingNotice": {
     "description": "Banner shown while the server is still detecting faces",
-    "x-translated": "cacbe75"
+    "x-translated": "a6d69959"
   },
   "personsEmptyNotice": "No face was found in this album.",
   "@personsEmptyNotice": {
@@ -3991,10 +3986,10 @@
     "description": "The label of the field a person's name is typed into",
     "x-translated": "fe11d138"
   },
-  "personsNobodyYet": "Nobody is named in this space yet.",
+  "personsNobodyYet": "Nobody is named yet.",
   "@personsNobodyYet": {
     "description": "Shown in the person chooser while the register of the space is empty",
-    "x-translated": "35ed31ad"
+    "x-translated": "dbf681dc"
   },
   "personsRenameEntry": "Rename…",
   "@personsRenameEntry": {
@@ -4021,30 +4016,30 @@
     "description": "The title of the dialog merging a person into another one",
     "x-translated": "cad08618"
   },
-  "personsMergeNotice": "The faces of this person become the other person's. Nothing is deleted.",
+  "personsMergeNotice": "Gives all faces of this person to the other one.",
   "@personsMergeNotice": {
     "description": "What a merge does, said before it is done",
-    "x-translated": "8e9e9b2e"
+    "x-translated": "98ae0ee1"
   },
-  "personsDiscardTitle": "Discard the changes to this album's persons?",
+  "personsDiscardTitle": "Discard the changes?",
   "@personsDiscardTitle": {
     "description": "The title of the question asked when the face editor is cancelled with unsaved changes",
-    "x-translated": "ff8d7f44"
+    "x-translated": "fc085f7e"
   },
-  "personsDiscardMessage": "The decisions made here have not been saved. Discarding them shows the faces again as the server has them.",
+  "personsDiscardMessage": "Your changes are lost.",
   "@personsDiscardMessage": {
     "description": "What discarding the unsaved decisions of the face editor does",
-    "x-translated": "ab606e1e"
+    "x-translated": "470b3cfe"
   },
-  "personsSaveTitle": "Save the changes to this album's persons?",
+  "personsSaveTitle": "Save the changes?",
   "@personsSaveTitle": {
     "description": "The title of the question asked when the face editor is left with unsaved changes",
-    "x-translated": "aaf814f4"
+    "x-translated": "f9871f58"
   },
-  "personsSaveMessage": "Leaving this page ends the editing. Unsaved decisions are lost unless they are saved now.",
+  "personsSaveMessage": "Without saving, your changes are lost.",
   "@personsSaveMessage": {
     "description": "What leaving the face editor with unsaved decisions does",
-    "x-translated": "246231c8"
+    "x-translated": "4088f0b3"
   },
   "personsDragToGroup": "Drag onto a group",
   "@personsDragToGroup": {
@@ -4116,15 +4111,10 @@
     "description": "The title of the dialog choosing the member a person is",
     "x-translated": "677d226b"
   },
-  "personsLinkChooseNotice": "A member is at most one person.",
-  "@personsLinkChooseNotice": {
-    "description": "The line under the title of the dialog choosing the member a person is",
-    "x-translated": "a59f2115"
-  },
-  "personsLinkNobodyFree": "Every member of this space is somebody already.",
+  "personsLinkNobodyFree": "All members are assigned already.",
   "@personsLinkNobodyFree": {
     "description": "What the member chooser says when no member is left to link",
-    "x-translated": "4c2182e4"
+    "x-translated": "7bce0c2b"
   },
   "appearsInPhotosAs": "Appears in photos as {name}",
   "@appearsInPhotosAs": {
@@ -4181,77 +4171,55 @@
     "description": "The heading of the person chooser's second section, holding everybody else of the space (issue #150).",
     "x-translated": "cb8b9b76"
   },
-  "loadNotFoundAlbum": "The album '{name}' was not found on the server {server}.",
+  "loadNotFoundAlbum": "The album '{name}' was not found.",
   "@loadNotFoundAlbum": {
-    "description": "Headline of a page that could not be loaded because the server says the album the address names does not exist (issue #176). name is the album's folder name, server the address of the server as the reader opened it (e.g. http://host/valbum/).",
+    "description": "Headline of a page that could not be loaded because the server says the album the address names does not exist (issue #176). name is the album's folder name.",
     "placeholders": {
-      "server": {
-        "type": "String"
-      },
       "name": {
         "type": "String"
       }
     },
-    "x-translated": "63853063"
+    "x-translated": "a86310a2"
   },
-  "loadNotFoundEntry": "The album or folder '{name}' was not found on the server {server}.",
+  "loadNotFoundEntry": "The album or folder '{name}' was not found.",
   "@loadNotFoundEntry": {
-    "description": "Headline of a page that could not be loaded because the server says the album or folder the address names does not exist (issue #176); the app cannot tell which of the two was meant. name is the folder name, server the address of the server as the reader opened it.",
+    "description": "Headline of a page that could not be loaded because the server says the album or folder the address names does not exist (issue #176); the app cannot tell which of the two was meant. name is the folder name.",
     "placeholders": {
-      "server": {
-        "type": "String"
-      },
       "name": {
         "type": "String"
       }
     },
-    "x-translated": "297a2660"
+    "x-translated": "c69bf3b5"
   },
-  "loadNotFoundStart": "The start page was not found on the server {server}.",
+  "loadNotFoundStart": "The start page was not found.",
   "@loadNotFoundStart": {
-    "description": "Headline of the start page (the top listing) when the server says it does not exist (issue #176). server is the address of the server as the reader opened it.",
-    "placeholders": {
-      "server": {
-        "type": "String"
-      }
-    },
-    "x-translated": "65d45480"
+    "description": "Headline of the start page (the top listing) when the server says it does not exist (issue #176).",
+    "x-translated": "7903fe6d"
   },
-  "loadFailedAlbum": "The album '{name}' could not be opened on the server {server}.",
+  "loadFailedAlbum": "The album '{name}' could not be opened.",
   "@loadFailedAlbum": {
-    "description": "Headline of a page that could not be loaded because the server refused or failed the request for the album (issue #176). name is the album's folder name, server the address of the server as the reader opened it.",
+    "description": "Headline of a page that could not be loaded because the server refused or failed the request for the album (issue #176). name is the album's folder name.",
     "placeholders": {
-      "server": {
-        "type": "String"
-      },
       "name": {
         "type": "String"
       }
     },
-    "x-translated": "4d8812dc"
+    "x-translated": "7c8f6229"
   },
-  "loadFailedEntry": "The album or folder '{name}' could not be opened on the server {server}.",
+  "loadFailedEntry": "The album or folder '{name}' could not be opened.",
   "@loadFailedEntry": {
-    "description": "Headline of a page that could not be loaded because the server refused or failed the request (issue #176); the app cannot tell whether an album or a folder was meant. name is the folder name, server the address of the server.",
+    "description": "Headline of a page that could not be loaded because the server refused or failed the request (issue #176); the app cannot tell whether an album or a folder was meant. name is the folder name.",
     "placeholders": {
-      "server": {
-        "type": "String"
-      },
       "name": {
         "type": "String"
       }
     },
-    "x-translated": "87b40cb7"
+    "x-translated": "cb33567"
   },
-  "loadFailedStart": "The start page could not be opened on the server {server}.",
+  "loadFailedStart": "The start page could not be opened.",
   "@loadFailedStart": {
-    "description": "Headline of the start page (the top listing) when the server refused or failed the request (issue #176). server is the address of the server as the reader opened it.",
-    "placeholders": {
-      "server": {
-        "type": "String"
-      }
-    },
-    "x-translated": "c6d6be08"
+    "description": "Headline of the start page (the top listing) when the server refused or failed the request (issue #176).",
+    "x-translated": "bcb81ff2"
   },
   "loadFailureDetails": "Details",
   "@loadFailureDetails": {
@@ -4284,7 +4252,7 @@
     },
     "x-translated": "c82ced0d"
   },
-  "uploadFormatRefused": "The server does not take one of these files: {names}. Nothing of this batch was stored.",
+  "uploadFormatRefused": "These files cannot be uploaded: {names}. Nothing of this batch was stored.",
   "@uploadFormatRefused": {
     "description": "Said when an older server refused a whole upload as unsupported media (HTTP 415) without saying which file (issue #186); names lists the files it most likely refused",
     "placeholders": {
@@ -4292,9 +4260,9 @@
         "type": "String"
       }
     },
-    "x-translated": "d6474802"
+    "x-translated": "dccaace0"
   },
-  "cameraRollSkipped": "{count, plural, =1{One item was skipped, its format is not supported by the server:} other{{count} items were skipped, their format is not supported by the server:}} {names}.",
+  "cameraRollSkipped": "{count, plural, =1{One file with an unsupported format was skipped:} other{{count} files with an unsupported format were skipped:}} {names}.",
   "@cameraRollSkipped": {
     "description": "Added to the camera-roll status line when the sync skipped items whose format the server does not accept (issue #186); they are not tried again",
     "placeholders": {
@@ -4305,17 +4273,17 @@
         "type": "int"
       }
     },
-    "x-translated": "28bce912"
+    "x-translated": "a587c6a7"
   },
   "aboutMenuEntry": "About VAlbum",
   "@aboutMenuEntry": {
     "description": "Menu entry (in every main menu, and in a share link) opening the dialog that tells about the app and links to its GitHub page (issue #187). VAlbum is the app's name and stays as it is.",
     "x-translated": "41783028"
   },
-  "aboutDescription": "A self-hosted photo and video album. The photos stay on their owner's own server, and the server never changes the originals.",
+  "aboutDescription": "A self-hosted photo and video album. Your photos stay on your own server, and the originals stay untouched.",
   "@aboutDescription": {
     "description": "What the app is, in the About dialog (issue #187).",
-    "x-translated": "be4ca56d"
+    "x-translated": "4e9911ca"
   },
   "aboutVersion": "Version {version}",
   "@aboutVersion": {
@@ -4352,10 +4320,10 @@
     },
     "x-translated": "3b7d3b03"
   },
-  "identifyFirstOpenIntro": "This link was sent to you. Please confirm your name.",
+  "identifyFirstOpenIntro": "Please confirm your name.",
   "@identifyFirstOpenIntro": {
     "description": "Intro of the first open of a recipient's own personal share link (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "a950d70f"
+    "x-translated": "e81dd99d"
   },
   "identifyNameLabel": "Your name",
   "@identifyNameLabel": {
@@ -4372,10 +4340,10 @@
     },
     "x-translated": "19354d9d"
   },
-  "identifyNoticeNobody": "The person who shared this album will see your name with the photos you add.",
+  "identifyNoticeNobody": "Your name is shown with the photos you add.",
   "@identifyNoticeNobody": {
     "description": "The notice of identifyNotice where the server names no sharer (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "8cd3681d"
+    "x-translated": "346f1fc5"
   },
   "identifyRemember": "Remember me on this device",
   "@identifyRemember": {
@@ -4392,15 +4360,10 @@
     "description": "Title of the identification card of a personal share link opened in a browser that does not recognise the visitor (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
     "x-translated": "34e0cc80"
   },
-  "identifyRecipientIntro": "This link was already opened in another browser. Confirm that it is you to open the album here.",
-  "@identifyRecipientIntro": {
-    "description": "Intro of the identification card of a recipient's own personal link that was opened before (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "1f0d4f33"
-  },
-  "identifyOpenIntro": "This album is shared with everybody who says who they are. Confirm your e-mail address to open it.",
-  "@identifyOpenIntro": {
-    "description": "Intro of the identification card of an open personal share link (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "9f53fc7e"
+  "identifyIntro": "Please confirm who you are.",
+  "@identifyIntro": {
+    "description": "Intro of every identification card of a shared link, under the title identifyWhoTitle. Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
+    "x-translated": "2cb9370b"
   },
   "identifySendCodeTo": "Send a code to {address}",
   "@identifySendCodeTo": {
@@ -4572,10 +4535,10 @@
     "description": "Heading of the result of a personal share link with recipients (issue #202).",
     "x-translated": "3114e835"
   },
-  "recipientLinksOnce": "Each link is shown only now and identifies its recipient. Send it through your own mail program or chat.",
+  "recipientLinksOnce": "Each link belongs to one recipient and is shown only now. Send it by mail or chat.",
   "@recipientLinksOnce": {
     "description": "Note under the recipients' links after creating a personal link (issue #202). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "9c6c18c4"
+    "x-translated": "a044b48f"
   },
   "sendEmailTo": "E-mail to {address}",
   "@sendEmailTo": {
@@ -4708,10 +4671,10 @@
     "description": "Note under a group link after it was created (issue #211).",
     "x-translated": "71b5665f"
   },
-  "groupLinkWithoutEmail": "These recipients have no e-mail address, so the group link cannot recognise them. Send them their own link:",
+  "groupLinkWithoutEmail": "These recipients have no e-mail address. Send them their own link:",
   "@groupLinkWithoutEmail": {
     "description": "Heading over the per-person links of the recipients of a group link who have no e-mail address (issue #211).",
-    "x-translated": "3203c3fd"
+    "x-translated": "58ad811b"
   },
   "shareMessageBodyGroup": "Hello,\n\nhere are the photos of {album}:\n{link}\n",
   "@shareMessageBodyGroup": {
@@ -4725,11 +4688,6 @@
       }
     },
     "x-translated": "f5fb3ecb"
-  },
-  "identifyGroupIntro": "This link was sent to a group. Confirm your e-mail address to open it.",
-  "@identifyGroupIntro": {
-    "description": "Intro of the identification card of a group link (issue #211): the visitor types their own address and gets a code, or signs in. Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "b7749790"
   },
   "cropMenu": "Crop…",
   "@cropMenu": {
@@ -4766,10 +4724,10 @@
     "description": "Tooltip of the crop editor's toggle that turns the chosen aspect ratio to lie on its side (issue #212)",
     "x-translated": "4611b1a8"
   },
-  "cropNote": "A crop only changes how the photo is shown. Whoever may download it still gets the whole original.",
+  "cropNote": "Cropping changes how the photo is shown. The original stays whole, also for downloads.",
   "@cropNote": {
     "description": "Note under the crop editor (issue #212): a crop is no way to hide a part of a photograph",
-    "x-translated": "a59dcbb8"
+    "x-translated": "6762fa06"
   },
   "cropAreaHint": "Drag to draw, move or resize the frame; tap inside it to apply.",
   "@cropAreaHint": {
@@ -4816,10 +4774,10 @@
     "description": "Title of the dialog adding an e-mail address to the visitor of a personal link (issue #211). Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
     "x-translated": "c8acd418"
   },
-  "addEmailExplanation": "We send a code to this address. Once you have confirmed it, you can open your links on other devices with it.",
+  "addEmailExplanation": "We send a code to this address. With the confirmed address you open your links on other devices too.",
   "@addEmailExplanation": {
     "description": "Explanation in the dialog adding an e-mail address (issue #211): a code is mailed, and the confirmed address later proves who the visitor is on another device. Address the reader formally, as the whole app does (German: 'Sie', never 'du').",
-    "x-translated": "e6174dd0"
+    "x-translated": "820d5a92"
   },
   "addEmailDone": "Your e-mail address is saved.",
   "@addEmailDone": {
@@ -4841,10 +4799,10 @@
     },
     "x-translated": "ee3cadfc"
   },
-  "labelDialogHelp": "A ticked label is given to every selected photo, an unticked one is taken off them. A label is a view of this album: the chips above the photos show it, and a share link can show the photos of one label alone.",
+  "labelDialogHelp": "Tick the labels the selected photos should have. A label filters the album, and a share link can show a single label.",
   "@labelDialogHelp": {
     "description": "Explanation in the label dialog (issue #213). Address the reader formally, as the whole app does (German: 'Sie', never 'du'). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
-    "x-translated": "97beba1e"
+    "x-translated": "14779470"
   },
   "labelNoneYet": "This album has no labels yet.",
   "@labelNoneYet": {
@@ -4866,7 +4824,7 @@
     "description": "Button of the label dialog (issue #213) applying the ticked and unticked labels to the selected photos (the album is saved with the edit mode's Save). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
     "x-translated": "7ceea31b"
   },
-  "labelChipTooltip": "Show only the photos labeled “{label}”; tap again to show them all",
+  "labelChipTooltip": "Show only the photos labeled “{label}”",
   "@labelChipTooltip": {
     "description": "Tooltip of a label chip above the photos of an album (issue #213): a tap filters the album to the photos carrying the label. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
     "placeholders": {
@@ -4875,9 +4833,9 @@
         "example": "Day with Anna"
       }
     },
-    "x-translated": "68e37a09"
+    "x-translated": "9c1ef336"
   },
-  "labelFilterHidesAll": "No photo with the label “{label}” passes the rating filter.",
+  "labelFilterHidesAll": "No photo with the label “{label}” has the minimum rating.",
   "@labelFilterHidesAll": {
     "description": "Line shown in an album filtered by a label chip (issue #213) where the rating filter hides every photo carrying the label. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
     "placeholders": {
@@ -4886,7 +4844,7 @@
         "example": "Day with Anna"
       }
     },
-    "x-translated": "9f693a28"
+    "x-translated": "7bd2d852"
   },
   "labelRename": "Rename label…",
   "@labelRename": {
@@ -4914,10 +4872,10 @@
     "description": "Field of the dialog renaming a label of an album (issue #213). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
     "x-translated": "283adf93"
   },
-  "labelRenameHelp": "The label is renamed on every photo of this album. A share link showing it follows the new name.",
+  "labelRenameHelp": "Renames the label on every photo of this album and in its share links.",
   "@labelRenameHelp": {
     "description": "Explanation in the dialog renaming a label (issue #213): a link made for the label keeps showing the same photos. Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
-    "x-translated": "68426cd6"
+    "x-translated": "623d2586"
   },
   "labelDeleteTitle": "Remove the label “{label}”?",
   "@labelDeleteTitle": {
@@ -4930,10 +4888,10 @@
     },
     "x-translated": "c799d9f2"
   },
-  "labelDeleteExplanation": "The label is taken off every photo of this album; the photos stay. A share link showing this label will show nothing.",
+  "labelDeleteExplanation": "The photos stay. A share link showing this label becomes empty.",
   "@labelDeleteExplanation": {
     "description": "Explanation in the confirmation removing a label (issue #213). Terminology: a label of a photo is called 'Label' in German (plural 'Labels'), never 'Beschriftung', 'Bezeichnung' or 'Etikett'; the chips are 'Label-Chips'.",
-    "x-translated": "f315817c"
+    "x-translated": "849ffcda"
   },
   "labelDeleteConfirm": "Remove",
   "@labelDeleteConfirm": {
@@ -4972,10 +4930,10 @@
     },
     "x-translated": "716de756"
   },
-  "peopleLeadInviter": "The invitations you sent that nobody has accepted yet.",
+  "peopleLeadInviter": "Your open invitations.",
   "@peopleLeadInviter": {
     "description": "Lead of the members section for somebody who may invite but not administer (issue #218): only their own open invitations are listed. Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "e2540d17"
+    "x-translated": "547fd955"
   },
   "trashSeveralQuestion": "{count, plural, =1{Move 1 photo to the trash?} other{Move {count} photos to the trash?}}",
   "@trashSeveralQuestion": {
@@ -5012,7 +4970,7 @@
     },
     "x-translated": "1fef93bb"
   },
-  "cameraRollInboxTarget": "New photos go into the inbox of the server: {name}.",
+  "cameraRollInboxTarget": "New photos go into the inbox: {name}.",
   "@cameraRollInboxTarget": {
     "description": "Says where the camera-roll sync uploads to: the one inbox of the space, which the server names (issue #226). The name is a folder name and stays as it is. Address the reader formally (German: 'Sie', never 'du').",
     "placeholders": {
@@ -5021,12 +4979,12 @@
         "example": "Inbox"
       }
     },
-    "x-translated": "ce6b26dc"
+    "x-translated": "8845efcb"
   },
-  "noticeNoInbox": "The server names no inbox for this device. Ask the administrator for the right to add photos.",
+  "noticeNoInbox": "Ask the administrator for the right to add photos.",
   "@noticeNoInbox": {
     "description": "Said by the camera-roll sync where the server names no inbox the device may upload into (issue #226): the device may only look at the albums, or the server is older than the app. Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "4cb65e91"
+    "x-translated": "a518ec7b"
   },
   "duplicatesMenuEntry": "Photos in several albums",
   "@duplicatesMenuEntry": {
@@ -5048,7 +5006,7 @@
     "description": "Said on the overview of photos in several albums (issue #220) when there is none.",
     "x-translated": "82b6f385"
   },
-  "duplicatesIndexing": "The library is still being indexed ({done} of {total} folders); photos in folders not indexed yet are missing here.",
+  "duplicatesIndexing": "The library is still being read ({done} of {total} folders). This list is still filling.",
   "@duplicatesIndexing": {
     "description": "Notice above the overview of photos in several albums (issue #220) while the server is still building its index of the library's photos; done and total count folders. Address the reader formally (German: 'Sie', never 'du').",
     "placeholders": {
@@ -5059,7 +5017,7 @@
         "type": "int"
       }
     },
-    "x-translated": "5bd611d7"
+    "x-translated": "9ac33f47"
   },
   "duplicatesCopies": "{count, plural, =1{in 1 album} other{in {count} albums}}",
   "@duplicatesCopies": {
@@ -5147,7 +5105,7 @@
     "description": "Title of the question before copies of a photo are replaced by references to its original (issue #307). German: 'Verweis' for reference, 'Papierkorb' for trash.",
     "x-translated": "1636362a"
   },
-  "duplicatesKeepQuestion": "{count, plural, =1{The copy in {albums} becomes a reference to the original in '{original}', in the same place and with its own description and labels. Its file goes into the trash of that album, from where it can be restored until the trash is purged.} other{The {count} copies in {albums} become references to the original in '{original}', each in the same place and with its own description and labels. Their {count} files go into the trash of those albums, from where they can be restored until the trash is purged.}}",
+  "duplicatesKeepQuestion": "{count, plural, =1{The copy in {albums} becomes a reference to the original in '{original}'. Its file goes into the trash of that album.} other{The {count} copies in {albums} become references to the original in '{original}'. Their files go into the trash of those albums.}}",
   "@duplicatesKeepQuestion": {
     "description": "The question before copies of a photo are replaced by references to its original (issue #307); count is how many copies (and so how many files go into the trash), albums the quoted titles of their albums, original the title of the original's album. Address the reader formally (German: 'Sie', never 'du'). German: 'Verweis' for reference, 'Papierkorb' for trash.",
     "placeholders": {
@@ -5161,7 +5119,7 @@
         "type": "int"
       }
     },
-    "x-translated": "52a4743"
+    "x-translated": "1a8d6922"
   },
   "duplicatesKeepRefused": "{count, plural, =1{This copy stays as it is:} other{These {count} copies stay as they are:}}",
   "@duplicatesKeepRefused": {
@@ -5191,7 +5149,7 @@
     "description": "Confirming button of the question before copies of a photo are replaced by references to its original (issue #307). German: 'Verweis' for reference, 'Papierkorb' for trash.",
     "x-translated": "55931fc6"
   },
-  "duplicatesKept": "{count, plural, =1{1 copy is now a reference to the original; its file is in the trash of its album.} other{{count} copies are now references to the original; their files are in the trash of their albums.}}",
+  "duplicatesKept": "{count, plural, =1{1 copy is now a reference to the original.} other{{count} copies are now references to the original.}}",
   "@duplicatesKept": {
     "description": "Said after copies of a photo were replaced by references to its original from the overview of photos in several albums (issue #307). German: 'Verweis' for reference, 'Papierkorb' for trash.",
     "placeholders": {
@@ -5199,7 +5157,7 @@
         "type": "int"
       }
     },
-    "x-translated": "6743d531"
+    "x-translated": "b48f09ed"
   },
   "duplicatesKeptRefused": "{count, plural, =1{1 copy stayed as it was: {reasons}} other{{count} copies stayed as they were: {reasons}}}",
   "@duplicatesKeptRefused": {
@@ -5277,10 +5235,10 @@
     "description": "Heading of the section of the server settings listing the contacts of the space: the people personal links went to (issue #203). German 'Kontakte'.",
     "x-translated": "ca367725"
   },
-  "contactsLead": "The people your personal links were sent to or opened by. Every member sees them.",
+  "contactsLead": "The people who received or opened personal links. Every member sees them.",
   "@contactsLead": {
     "description": "Explains the contacts section of the server settings (issue #203). Short; German with 'Sie'.",
-    "x-translated": "f5b75ac9"
+    "x-translated": "319f6e9b"
   },
   "noContacts": "No contacts yet.",
   "@noContacts": {
@@ -5589,10 +5547,10 @@
     "description": "Heading of the passkeys in the sign-in options (issue #204). German 'Passkeys'.",
     "x-translated": "bbcb157e"
   },
-  "passkeyExplanation": "Your phone or browser keeps the passkey and syncs it to your other devices. No password, no code.",
+  "passkeyExplanation": "Your phone or browser keeps the passkey, also for your other devices. It replaces password and code.",
   "@passkeyExplanation": {
     "description": "Explanation of a passkey in the sign-in options (issue #204). Address the reader formally (German 'Sie').",
-    "x-translated": "9db1341b"
+    "x-translated": "2acdabe7"
   },
   "passkeyAdd": "Recognise me on my other devices",
   "@passkeyAdd": {
@@ -5659,11 +5617,6 @@
     },
     "x-translated": "a04f32fb"
   },
-  "searchTakesNoPhotos": "A saved search holds no photos of its own.",
-  "@searchTakesNoPhotos": {
-    "description": "Second line of a saved search in the move picker, saying why it cannot be chosen as the target (issue #227)",
-    "x-translated": "f9a293d9"
-  },
   "nothingToCollect": "Select the photos to add first.",
   "@nothingToCollect": {
     "description": "Said when Add to album (as reference) is asked with nothing selected (issues #221, #307)",
@@ -5717,10 +5670,10 @@
     },
     "x-translated": "29995758"
   },
-  "removeReferencesExplanation": "Only the references are removed from this album. The photos stay in their own albums.",
+  "removeReferencesExplanation": "The photos stay in their own albums.",
   "@removeReferencesExplanation": {
     "description": "Explanation in the confirmation before references are taken out of an album (issues #221, #307)",
-    "x-translated": "2eecbca3"
+    "x-translated": "a47b16f8"
   },
   "removedReferences": "{count, plural, =1{Removed 1 photo from the album.} other{Removed {count} photos from the album.}}",
   "@removedReferences": {
@@ -5782,20 +5735,20 @@
     "description": "Said where a proven address named no member on the sign-in form (issue #233)",
     "x-translated": "cc185a51"
   },
-  "signInOptionsMemberLead": "Optional: how you sign in on a new device without a code from another device of yours.",
+  "signInOptionsMemberLead": "Optional: more ways to sign in on a new device.",
   "@signInOptionsMemberLead": {
     "description": "The lead of a member's own sign-in options (issue #233)",
-    "x-translated": "93773c93"
+    "x-translated": "4d84d14f"
   },
   "memberAddressesHeading": "E-mail addresses",
   "@memberAddressesHeading": {
     "description": "The heading of a member's proven e-mail addresses in their sign-in options (issue #233)",
     "x-translated": "dbee08c"
   },
-  "memberAddressesExplanation": "With a confirmed address you sign in by a code sent to it, or with the account it belongs to, on the sign-in page and on every shared link.",
+  "memberAddressesExplanation": "With a confirmed address you sign in by a code sent to it, or with the account it belongs to.",
   "@memberAddressesExplanation": {
     "description": "Explains a member's proven addresses (issue #233)",
-    "x-translated": "5f6d961"
+    "x-translated": "ec346d07"
   },
   "memberAddAddress": "Add e-mail address",
   "@memberAddAddress": {
@@ -5813,10 +5766,10 @@
     },
     "x-translated": "753ab35f"
   },
-  "memberAddressAdded": "The address was added to your ways to sign in.",
+  "memberAddressAdded": "Address added.",
   "@memberAddressAdded": {
     "description": "Said when a member comes back from a provider whose address was added (issue #233)",
-    "x-translated": "868c8431"
+    "x-translated": "d5da3b87"
   },
   "wayAuthenticator": "your authenticator app",
   "@wayAuthenticator": {
@@ -5833,10 +5786,10 @@
     "description": "A way back after signing out of the last device, in a list (issue #233)",
     "x-translated": "e09fc82"
   },
-  "noMemberSignIns": "No other way to sign in set up: no authenticator app, no passkey, no e-mail address.",
+  "noMemberSignIns": "No other way to sign in is set up yet.",
   "@noMemberSignIns": {
     "description": "The state of a member's ways to sign in where there is none (issue #233)",
-    "x-translated": "7200e825"
+    "x-translated": "ab3d9847"
   },
   "memberSignInsState": "Also signs you in: {ways}",
   "@memberSignInsState": {
@@ -5884,7 +5837,7 @@
     "description": "Refusal before a sign-in with a provider such as Google off the web: nothing would come back (issue #233)",
     "x-translated": "84adc23a"
   },
-  "providerReturnsElsewhere": "This sign-in would come back to {address}, not to this page, and could not be finished here. Open {address} in the browser and sign in there.",
+  "providerReturnsElsewhere": "Open {address} in the browser and sign in there.",
   "@providerReturnsElsewhere": {
     "description": "Refusal before a sign-in with a provider leaves a page whose address differs from the server's public address (issue #233)",
     "placeholders": {
@@ -5893,12 +5846,12 @@
         "example": "https://photos.example.org"
       }
     },
-    "x-translated": "c0d403c2"
+    "x-translated": "9f4e5aec"
   },
-  "providerReturnUnknown": "This page came back from a sign-in it did not start. Start the sign-in again.",
+  "providerReturnUnknown": "Please start the sign-in again.",
   "@providerReturnUnknown": {
     "description": "Said when the app comes back from a provider but this tab kept nothing of a start (issue #233)",
-    "x-translated": "5addd035"
+    "x-translated": "e230fc57"
   },
   "totpCodeIncomplete": "Enter the six digits your authenticator app shows.",
   "@totpCodeIncomplete": {
@@ -5920,10 +5873,10 @@
     "description": "Title of the admin's line in the server settings showing how far the server has got preparing previews, covers, faces, places and videos in the background (issue #236)",
     "x-translated": "8ea0fcb0"
   },
-  "catchUpAsking": "Asking the server…",
+  "catchUpAsking": "Loading…",
   "@catchUpAsking": {
     "description": "Line of the preparation progress while the server's first answer is outstanding (issue #236)",
-    "x-translated": "72d5478f"
+    "x-translated": "8636cba2"
   },
   "catchUpUnavailable": "The progress cannot be read: {reason}",
   "@catchUpUnavailable": {
@@ -5982,10 +5935,10 @@
     },
     "x-translated": "abb5c4f8"
   },
-  "catchUpYielding": "Paused while photos are being shown to somebody.",
+  "catchUpYielding": "Paused while somebody looks at photos.",
   "@catchUpYielding": {
     "description": "Detail of the preparation progress: the background waits because requests are being served, which always go first (issue #236)",
-    "x-translated": "6505b376"
+    "x-translated": "2e078823"
   },
   "catchUpVideos": "{count, plural, =0{No video waiting} =1{1 video waiting} other{{count} videos waiting}}",
   "@catchUpVideos": {
@@ -6068,10 +6021,10 @@
     "description": "Heading of the settings section choosing where new photos of this device go (issue #240)",
     "x-translated": "5b4e9b3b"
   },
-  "uploadTargetExplanation": "New photos of this device go to the inbox of the space. For a while, say a holiday, they can go straight to an album instead. Only this device changes; other devices keep filling the inbox.",
+  "uploadTargetExplanation": "New photos of this device go to the inbox. For a while, say a holiday, they can go straight to an album instead. This applies to this device only.",
   "@uploadTargetExplanation": {
     "description": "Explains the setting choosing where new photos go (camera-roll sync and uploads into the inbox), issue #240. Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "f109e194"
+    "x-translated": "3c3e8f88"
   },
   "uploadTargetToInbox": "New photos go to the inbox.",
   "@uploadTargetToInbox": {
@@ -6166,10 +6119,10 @@
     "description": "Button giving the chosen upload album an end date (issue #240)",
     "x-translated": "644c4dd3"
   },
-  "uploadTargetEndExplanation": "After the end date this device returns to the inbox by itself, so that a forgotten album does not swallow the next month's photos.",
+  "uploadTargetEndExplanation": "After the end date, new photos go to the inbox again.",
   "@uploadTargetEndExplanation": {
     "description": "Explains the end date of the chosen upload album (issue #240). Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "2a85f96b"
+    "x-translated": "4329c23"
   },
   "uploadTargetSave": "Save",
   "@uploadTargetSave": {
@@ -6352,10 +6305,10 @@
     },
     "x-translated": "18f2a42f"
   },
-  "groupByNothingKeyed": "None of these photos has this information: no date, or no position with a place of this kind nearby. No heading is created.",
+  "groupByNothingKeyed": "None of these photos has this information.",
   "@groupByNothingKeyed": {
     "description": "Said in the grouping dialog when no photo can be grouped by the chosen key",
-    "x-translated": "3087d621"
+    "x-translated": "50eeee06"
   },
   "groupByPreview": "Headings to create",
   "@groupByPreview": {
@@ -6454,26 +6407,26 @@
     },
     "x-translated": "3f52bcee"
   },
-  "searchSimilarityTooltip": "Show more or fewer photos: set how similar a photo must be",
+  "searchSimilarityTooltip": "Set how similar a photo must be",
   "@searchSimilarityTooltip": {
     "description": "Tooltip of the similarity chip of the search view (issue #302)",
-    "x-translated": "887068ef"
+    "x-translated": "68b5ab9a"
   },
-  "searchSimilarityLead": "Photos less similar than this are not shown. Without a value of its own, the search uses the space's {score}.",
+  "searchSimilarityLead": "Shows photos from this similarity up:",
   "@searchSimilarityLead": {
     "description": "Line above the similarity slider of the search view (issue #302)",
+    "x-translated": "dd642248"
+  },
+  "searchSimilarityReset": "Default ({score})",
+  "@searchSimilarityReset": {
+    "description": "Button of the similarity slider: back to the library's default cut; score is that cut, the value the button resets to (issue #302)",
     "placeholders": {
       "score": {
         "type": "String",
-        "example": "0.30"
+        "example": "0.71"
       }
     },
-    "x-translated": "670126ef"
-  },
-  "searchSimilarityReset": "Default of the space",
-  "@searchSimilarityReset": {
-    "description": "Button of the similarity slider: back to the space's default cut (issue #302)",
-    "x-translated": "ecb20f29"
+    "x-translated": "8912d44e"
   },
   "searchSimilarityClose": "Close",
   "@searchSimilarityClose": {
@@ -6516,15 +6469,15 @@
     "description": "Tooltip of the chip of the search view showing the photo \"More like this\" compares with (issue #257)",
     "x-translated": "ab40547d"
   },
-  "searchSimilarNotFound": "The photo this search compares with is not there, or you cannot see it.",
+  "searchSimilarNotFound": "The photo to compare with is no longer available.",
   "@searchSimilarNotFound": {
     "description": "Shown instead of the photos of a search \"like this photo\" (issue #257) whose photo was deleted, moved out of reach, or is hidden from the reader",
-    "x-translated": "8d76e3f0"
+    "x-translated": "44017b26"
   },
-  "searchSimilarNotDescribed": "This photo has not been analysed yet. Try again later.",
+  "searchSimilarNotDescribed": "This photo is still being analysed. Try again later.",
   "@searchSimilarNotDescribed": {
     "description": "Shown instead of the photos of a search \"like this photo\" (issue #257) while the server has not analysed that photo yet (it works in the background). German: \"Dieses Foto ist noch nicht ausgewertet. Versuchen Sie es später noch einmal.\"",
-    "x-translated": "e15ca298"
+    "x-translated": "77eb9028"
   },
   "searchMediaAll": "Photos and videos",
   "@searchMediaAll": {
@@ -6551,10 +6504,10 @@
     "description": "Choice of the camera chooser of the search view that sets no camera",
     "x-translated": "f02fa25f"
   },
-  "searchChooseHint": "Choose what to look for: persons, a time span, places, labels, a rating, photos or videos, a text or a camera.",
+  "searchChooseHint": "Choose what to look for.",
   "@searchChooseHint": {
     "description": "Shown in the search view while nothing is chosen",
-    "x-translated": "2cc5fcae"
+    "x-translated": "ec71b48e"
   },
   "searchNothingFound": "No photo matches this search.",
   "@searchNothingFound": {
@@ -6576,10 +6529,10 @@
     "description": "Shown in a chooser of the search view when the photos below the folder offer nothing of this kind",
     "x-translated": "7bcc1d60"
   },
-  "searchCannotEdit": "This search uses conditions this screen cannot show, so it cannot be edited here.",
+  "searchCannotEdit": "This search cannot be edited here.",
   "@searchCannotEdit": {
     "description": "Said when a saved search was written with conditions the search view cannot display (for example by a newer version)",
-    "x-translated": "db9dda9a"
+    "x-translated": "9963c0d6"
   },
   "saveAsView": "Save as view…",
   "@saveAsView": {
@@ -6591,10 +6544,10 @@
     "description": "Confirm button of the folder picker when saving a search as a view",
     "x-translated": "3788c540"
   },
-  "saveAsViewHint": "A saved view shows the photos below the folder it is saved in that match the search, new ones included.",
+  "saveAsViewHint": "A saved view shows the matching photos below its folder, new ones included.",
   "@saveAsViewHint": {
     "description": "Explanation in the dialog naming a search that is saved as a view",
-    "x-translated": "2289615f"
+    "x-translated": "8a96af5a"
   },
   "addAllToAlbumAsReference": "Add all to album (as reference)…",
   "@addAllToAlbumAsReference": {
@@ -6772,15 +6725,15 @@
     },
     "x-translated": "c9ef1af5"
   },
-  "albumPreparing": "This album is being prepared. Its photos appear here as the server reads them.",
+  "albumPreparing": "This album is being prepared. Its photos appear here one by one.",
   "@albumPreparing": {
     "description": "Shown in an album the server has not processed yet and that therefore shows no photos yet (issue #253); the app asks for the album again by itself meanwhile (issue #258).",
-    "x-translated": "b546d6fe"
+    "x-translated": "9f76b53f"
   },
-  "albumStillPreparing": "This album is still being prepared. The photos the server has not read yet appear here as it reads them.",
+  "albumStillPreparing": "This album is still being prepared. The remaining photos appear here one by one.",
   "@albumStillPreparing": {
     "description": "Shown above the photos of an album the server has not completely processed yet (issue #253): newly added photos are still missing; the app asks for the album again by itself meanwhile (issue #258).",
-    "x-translated": "5ddaeee6"
+    "x-translated": "f62476b4"
   },
   "sharedWithYouTitle": "All shared with you",
   "@sharedWithYouTitle": {
@@ -6802,11 +6755,6 @@
       }
     },
     "x-translated": "949f14e9"
-  },
-  "identifySharedIntro": "Confirm the e-mail address the photos were shared with to see everything that was shared with you.",
-  "@identifySharedIntro": {
-    "description": "The sign-in card of the overview of what is shared with a contact (issue #267), shown to a browser that is not recognised yet.",
-    "x-translated": "fc8fc199"
   },
   "shareMessageOverviewLine": "Everything that was shared with you: {link}",
   "@shareMessageOverviewLine": {
@@ -6840,10 +6788,10 @@
     },
     "x-translated": "2466b07a"
   },
-  "overviewLinkOnce": "This link is shown only now. Sending it again makes a new one, and this one stops working.",
+  "overviewLinkOnce": "This link is shown only now. A new one replaces it.",
   "@overviewLinkOnce": {
     "description": "Note in the dialog of a contact's new overview link (issue #267).",
-    "x-translated": "2457448b"
+    "x-translated": "ac587b7"
   },
   "overviewMessageSubject": "Photos shared with you",
   "@overviewMessageSubject": {
@@ -6865,10 +6813,10 @@
     },
     "x-translated": "ef3940dc"
   },
-  "overviewLinkWithdrawn": "The overview link was withdrawn.",
+  "overviewLinkWithdrawn": "Overview link withdrawn.",
   "@overviewLinkWithdrawn": {
     "description": "Confirmation after a contact's overview link was withdrawn (issue #267).",
-    "x-translated": "fabe79c9"
+    "x-translated": "792c2451"
   },
   "contactOverviewIssued": "overview link sent on {day}",
   "@contactOverviewIssued": {
@@ -6892,10 +6840,10 @@
     },
     "x-translated": "2471af42"
   },
-  "identifyAskOverviewAgain": "Ask a person who shared photos with you to send you your own link to this overview.",
+  "identifyAskOverviewAgain": "Ask somebody who shared photos with you to send you the link again.",
   "@identifyAskOverviewAgain": {
     "description": "The sign-in card of the overview of everything shared with a contact (issue #267) when the server offers no way to confirm who the visitor is: the one way left.",
-    "x-translated": "7a39fc22"
+    "x-translated": "c197cce5"
   },
   "openInAppLead": "This page can also be opened in the VAlbum app.",
   "@openInAppLead": {
@@ -6918,7 +6866,7 @@
     },
     "x-translated": "bc4f4765"
   },
-  "appLinkConnectBody": "The link leads to the album server {server}. This app is connected to {current}; switching to the other server signs this device out of {current}.",
+  "appLinkConnectBody": "The link leads to the album server {server}. Connecting signs this device out of {current}.",
   "@appLinkConnectBody": {
     "description": "Text of that question: which server the link names, which one the app uses now, and that switching signs the device out of the current one.",
     "placeholders": {
@@ -6931,7 +6879,7 @@
         "example": "https://nas.local/valbum/"
       }
     },
-    "x-translated": "a263c3d6"
+    "x-translated": "39b14f3e"
   },
   "appLinkConnect": "Connect",
   "@appLinkConnect": {
@@ -7036,20 +6984,20 @@
     },
     "x-translated": "ca79f7e8"
   },
-  "newsEntryGone": "This news is no longer there: its photos were moved or deleted, or they arrived more than 90 days ago.",
+  "newsEntryGone": "This news is no longer available.",
   "@newsEntryGone": {
     "description": "Shown instead of the photos of an entry of the bell (issue #268) that was opened by its address (a bookmark, a reload) but no longer exists. Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "98bfcc36"
+    "x-translated": "2ca40f42"
   },
   "sharesHeading": "Shares",
   "@sharesHeading": {
     "description": "Heading of the section of the server settings and title of the screen listing what is shared with whom (issue #269). A noun, German 'Freigaben'.",
     "x-translated": "97f3744a"
   },
-  "sharesLead": "What is shared with whom: the links you handed out, and for an administrator every link of the space. Delete a link, take a person off it, or change what it shows.",
+  "sharesLead": "What is shared with whom. Delete a link, take a person off it, or change what it shows.",
   "@sharesLead": {
     "description": "Explains the shares section of the server settings (issue #269). Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "d28b2ff6"
+    "x-translated": "75db1400"
   },
   "sharesOpen": "Show shares",
   "@sharesOpen": {
@@ -7181,10 +7129,10 @@
     "description": "Title of the dialog changing a share link's options in place (issue #269).",
     "x-translated": "73549bf5"
   },
-  "editLinkNote": "The address of the link stays the same; the change applies from the next visit on.",
+  "editLinkNote": "The link stays the same. The change applies from the next visit on.",
   "@editLinkNote": {
     "description": "Note in the dialog changing a share link (issue #269). Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "4bec8065"
+    "x-translated": "7dc17bd6"
   },
   "expiryAsNow": "As now: {day}",
   "@expiryAsNow": {
@@ -7212,15 +7160,15 @@
     "description": "Button confirming a change of a link that takes something away (issue #269).",
     "x-translated": "47fbfb16"
   },
-  "linkChanged": "The link was changed. It applies from the next visit on.",
+  "linkChanged": "Link changed.",
   "@linkChanged": {
     "description": "Said after a link's options were changed (issue #269).",
-    "x-translated": "cb92cd5a"
+    "x-translated": "2d12d45"
   },
-  "linkDeletedDone": "The link was deleted. Its address no longer opens anything.",
+  "linkDeletedDone": "Link deleted.",
   "@linkDeletedDone": {
     "description": "Said after a link was deleted on the shares screen (issue #269).",
-    "x-translated": "f2cde979"
+    "x-translated": "e0219f22"
   },
   "recipientRenew": "Send a new link",
   "@recipientRenew": {
@@ -7259,10 +7207,10 @@
     },
     "x-translated": "62787ed3"
   },
-  "recipientRemoveMessage": "Their own link stops working at once; everybody else keeps theirs. The person stays a contact of the space.",
+  "recipientRemoveMessage": "Their own link stops working at once; everybody else keeps theirs. The person stays in your contacts.",
   "@recipientRemoveMessage": {
     "description": "The question before a recipient is removed from a link (issue #269). Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "a381c7b7"
+    "x-translated": "43920849"
   },
   "recipientRemoved": "Taken off the link: {name}",
   "@recipientRemoved": {
@@ -7286,10 +7234,10 @@
     },
     "x-translated": "2f6b9ee4"
   },
-  "shutOutMessage": "They can no longer open this link, and the browsers they opened it in are signed out. You can let them in again.",
+  "shutOutMessage": "They can no longer open this link. You can let them in again.",
   "@shutOutMessage": {
     "description": "The question before a contact is shut out of one link (issue #269). Address the reader formally (German: 'Sie', never 'du').",
-    "x-translated": "83ed12cf"
+    "x-translated": "9f8e4cef"
   },
   "shutOutDone": "Shut out of the link: {name}",
   "@shutOutDone": {
@@ -7333,10 +7281,10 @@
     "description": "Entry of the video viewer's menu and of its context menu (issue #285), where a frame was chosen as the video's thumbnail: the thumbnail is the video's first frame again",
     "x-translated": "6a85acbb"
   },
-  "posterNotPlaying": "The video shows no picture yet. Start it and pause it at the moment the thumbnail should show.",
+  "posterNotPlaying": "Start the video and pause it at the moment the thumbnail should show.",
   "@posterNotPlaying": {
     "description": "Message (issue #285) when 'Use as thumbnail' is chosen before the video player shows any frame",
-    "x-translated": "74f8d233"
+    "x-translated": "deed2d70"
   },
   "tileEditAction": "Edit",
   "@tileEditAction": {
@@ -7353,30 +7301,30 @@
     },
     "x-translated": "dc970ae9"
   },
-  "spaceSettingsHeading": "Space settings",
+  "spaceSettingsHeading": "Library settings",
   "@spaceSettingsHeading": {
     "description": "Heading of the administrator's section of the server settings leading to the settings of the space (issue #297)",
-    "x-translated": "7fbc0960"
+    "x-translated": "fbc326a8"
   },
-  "spaceSettingsLead": "The name of this space, whether visitors see its public photos, faces, the map and the time zone.",
+  "spaceSettingsLead": "Name, visitors, faces, map and time zone.",
   "@spaceSettingsLead": {
     "description": "Lead sentence of the space settings section (issue #297)",
-    "x-translated": "8831653a"
+    "x-translated": "769e341e"
   },
-  "spaceSettingsOpen": "Space settings…",
+  "spaceSettingsOpen": "Library settings…",
   "@spaceSettingsOpen": {
     "description": "Button of the server settings opening the space settings page (issue #297)",
-    "x-translated": "ad3ccfb"
+    "x-translated": "47c95f47"
   },
-  "spaceSettingsTitle": "Space settings",
+  "spaceSettingsTitle": "Library settings",
   "@spaceSettingsTitle": {
     "description": "Title of the page with the settings of the space (issue #297)",
-    "x-translated": "7fbc0960"
+    "x-translated": "fbc326a8"
   },
-  "spaceSettingsAsking": "Asking the server…",
+  "spaceSettingsAsking": "Loading …",
   "@spaceSettingsAsking": {
     "description": "Line of the space settings page while the server is asked (issue #297)",
-    "x-translated": "72d5478f"
+    "x-translated": "8120a7b8"
   },
   "spaceSettingsUnavailable": "The settings cannot be read: {reason}",
   "@spaceSettingsUnavailable": {
@@ -7394,37 +7342,37 @@
     "description": "Label of the field with the name of the space (issue #297)",
     "x-translated": "fe11d138"
   },
-  "spaceSettingsNameHelp": "How this space is called, for example in sign-in e-mails and authenticator apps.",
+  "spaceSettingsNameHelp": "Shown in sign-in e-mails and authenticator apps.",
   "@spaceSettingsNameHelp": {
     "description": "Help below the name field of the space settings (issue #297)",
-    "x-translated": "c7ca16f6"
+    "x-translated": "442bd870"
   },
   "spaceSettingsAnonymous": "Visitors see the public photos",
   "@spaceSettingsAnonymous": {
     "description": "Title of the switch letting people who are not signed in see the photos marked Public (issue #297)",
     "x-translated": "7bf50b2e"
   },
-  "spaceSettingsAnonymousHelp": "On: anybody who opens the address of this space sees the photos marked Public, without signing in, and changes nothing. Off: nobody sees anything without signing in.",
+  "spaceSettingsAnonymousHelp": "Whoever opens the address sees the photos marked Public without signing in.",
   "@spaceSettingsAnonymousHelp": {
     "description": "Explanation below the switch for visitors (issue #297)",
-    "x-translated": "94ded0fc"
+    "x-translated": "e5a0e8a6"
   },
   "spaceSettingsFaces": "Find faces",
   "@spaceSettingsFaces": {
     "description": "Title of the switch letting the server look for faces in the photos (issue #297)",
     "x-translated": "33252fb1"
   },
-  "spaceSettingsFacesHelp": "The server looks for faces in every photo, so that you can name the people in them. After switching on, it works through all photos in the background, and the faces take some disk space. Switching off keeps what was found.",
+  "spaceSettingsFacesHelp": "Finds the faces in all photos in the background, so that you can name persons.",
   "@spaceSettingsFacesHelp": {
     "description": "Explanation below the face switch: what it does and what it costs (issue #297)",
-    "x-translated": "41f945d1"
+    "x-translated": "7dbeddea"
   },
   "spaceSettingsMap": "Map address",
   "@spaceSettingsMap": {
     "description": "Label of the field with the map template of the space (issue #297)",
     "x-translated": "d1899b36"
   },
-  "spaceSettingsMapHelp": "The web address a photo's position opens, with {lat} and {lon} where the position goes. Empty: {defaultMap}",
+  "spaceSettingsMapHelp": "Web address of the map; {lat} and {lon} stand for the position. Empty: {defaultMap}",
   "@spaceSettingsMapHelp": {
     "description": "Help below the map field; lat and lon are the literal markers '{lat}' and '{lon}', defaultMap the default address (issue #297)",
     "placeholders": {
@@ -7441,14 +7389,14 @@
         "example": "{lat}"
       }
     },
-    "x-translated": "19ea29e2"
+    "x-translated": "e1bd2bb5"
   },
   "spaceSettingsTimeZone": "Time zone",
   "@spaceSettingsTimeZone": {
     "description": "Label of the field with the time zone of photos that state none (issue #297)",
     "x-translated": "f4253c97"
   },
-  "spaceSettingsTimeZoneHelp": "Where photos were taken that state no time zone, for example Europe/Berlin. Empty: the server's time zone, {zone}. Photos already read keep their dates.",
+  "spaceSettingsTimeZoneHelp": "For photos without a time zone of their own, e.g. Europe/Berlin. Empty: {zone}. Applies to photos read from now on.",
   "@spaceSettingsTimeZoneHelp": {
     "description": "Help below the time zone field; zone is the server's own time zone (issue #297)",
     "placeholders": {
@@ -7457,22 +7405,22 @@
         "example": "Europe/Berlin"
       }
     },
-    "x-translated": "200f3461"
+    "x-translated": "e82d994"
   },
   "spaceSettingsInbox": "Inbox folder",
   "@spaceSettingsInbox": {
     "description": "Label of the field with the folder of the space's inbox (issue #297)",
     "x-translated": "6f1d77df"
   },
-  "spaceSettingsInboxHelp": "New photos from phones and uploads wait here until they are sorted into albums. It can be renamed while it is empty.",
+  "spaceSettingsInboxHelp": "New photos arrive here until they are sorted into albums. The folder can be renamed while it is empty.",
   "@spaceSettingsInboxHelp": {
     "description": "Help below the inbox field (issue #297)",
-    "x-translated": "247bdaf6"
+    "x-translated": "8b6a62"
   },
-  "spaceSettingsSaved": "Saved. The settings apply at once.",
+  "spaceSettingsSaved": "Saved.",
   "@spaceSettingsSaved": {
     "description": "Message after the space settings were saved (issue #297)",
-    "x-translated": "7d194b91"
+    "x-translated": "4285d0e0"
   },
   "spaceSettingsRefused": "Not saved: {reason}",
   "@spaceSettingsRefused": {
@@ -7514,10 +7462,10 @@
     "description": "Said in the dialog choosing the albums to sync (issue #298) where the filter leaves no album of the device",
     "x-translated": "c2c8f5ef"
   },
-  "cameraRollNoDeviceAlbums": "The device names no albums to choose from.",
+  "cameraRollNoDeviceAlbums": "No albums on this device.",
   "@cameraRollNoDeviceAlbums": {
     "description": "Said in the dialog choosing the albums to sync (issue #298) where the device lists no album at all",
-    "x-translated": "4c5c38a6"
+    "x-translated": "11224e70"
   },
   "cameraRollLooking": "Looking for new photos...",
   "@cameraRollLooking": {
@@ -7549,10 +7497,10 @@
     "description": "Title of the dialog explaining, when the camera-roll sync is switched on, why the app asks for the notification permission (issue #300)",
     "x-translated": "5c990707"
   },
-  "notificationsWhyBody": "While new photos are uploaded, VAlbum shows a notification with the progress, also with the screen off. Without the permission the upload runs all the same, but you do not see it.",
+  "notificationsWhyBody": "While new photos are uploaded, VAlbum shows the progress in a notification, also with the screen off.",
   "@notificationsWhyBody": {
     "description": "Body of the dialog explaining why the app asks for the notification permission (issue #300)",
-    "x-translated": "81349029"
+    "x-translated": "81ce0f9e"
   },
   "notificationsAllow": "Allow",
   "@notificationsAllow": {
@@ -7564,47 +7512,47 @@
     "description": "Button of the dialog explaining the notification permission (issue #300) that does not ask",
     "x-translated": "b2d7f039"
   },
-  "cameraRollNotificationsOff": "Notifications are off: new photos are uploaded all the same, but you do not see the progress. Allow VAlbum's notifications in the system settings to see it.",
+  "cameraRollNotificationsOff": "Allow VAlbum's notifications in the system settings to see the upload progress.",
   "@cameraRollNotificationsOff": {
     "description": "Said in the camera-roll settings (issue #300) while the sync is on and the app may not show notifications",
-    "x-translated": "aedea7d6"
+    "x-translated": "f31b75bf"
   },
-  "backgroundSyncBusy": "Another sync was running and took the new photos along.",
+  "backgroundSyncBusy": "The new photos are being uploaded.",
   "@backgroundSyncBusy": {
     "description": "Says why a background run did nothing: another run of the camera-roll sync was going on (issue #300)",
-    "x-translated": "b23a0b38"
+    "x-translated": "29de52f7"
   },
-  "backgroundSyncHandedOver": "The new photos were handed to the upload.",
+  "backgroundSyncHandedOver": "The new photos are being uploaded.",
   "@backgroundSyncHandedOver": {
     "description": "Says why a background run of the camera-roll sync did not upload itself: it started the separate upload run that Android gives network access to (issue #300)",
-    "x-translated": "a88ea40a"
+    "x-translated": "29de52f7"
   },
   "backgroundNetworkBlocked": "Android blocked the network for the background run",
   "@backgroundNetworkBlocked": {
     "description": "Why a background run of the camera-roll sync failed: the device was connected, but Android did not let the app use the network while it was not on the screen (issue #300). Shown after 'failed:' in the report of the last background run",
     "x-translated": "ed658ad"
   },
-  "spaceSettingsContent": "Search by content",
+  "spaceSettingsContent": "AI search",
   "@spaceSettingsContent": {
     "description": "Title of the switch letting the server describe every photo for the content search (issue #257)",
-    "x-translated": "6b88e031"
+    "x-translated": "d3bd99b4"
   },
-  "spaceSettingsContentHelp": "The server describes every photo and video in the background, so that it can be found by what it shows. Each photo is sent as a small preview to the embedder service, which may run on another computer and needs seconds to minutes per photo there. The descriptions take about 2 KB per photo on disk. Switching off keeps what was described.",
+  "spaceSettingsContentHelp": "Analyses every photo and video in the background, so that it is found by what it shows. For that, a small preview goes to the embedding service.",
   "@spaceSettingsContentHelp": {
     "description": "Explanation below the content search switch: what it does and what it costs (issue #257)",
-    "x-translated": "7c547cdf"
+    "x-translated": "d90cb8a5"
   },
-  "spaceSettingsTextThreshold": "Lowest similarity of an AI search",
+  "spaceSettingsTextThreshold": "Minimum similarity of the AI search",
   "@spaceSettingsTextThreshold": {
     "description": "Field of the space settings, shown while the content search is on: the score below which a search by a description shows no photo (issue #302)",
-    "x-translated": "45815ebe"
+    "x-translated": "7003991c"
   },
-  "spaceSettingsSimilarThreshold": "Lowest similarity of “More like this”",
+  "spaceSettingsSimilarThreshold": "Minimum similarity for \"More like this\"",
   "@spaceSettingsSimilarThreshold": {
     "description": "Field of the space settings, shown while the content search is on: the similarity below which \"More like this\" shows no photo (issue #302)",
-    "x-translated": "3f1a564d"
+    "x-translated": "564d4155"
   },
-  "spaceSettingsThresholdHelp": "A number between 0 and 1: the higher, the fewer and the more similar the photos found. Empty for the built-in {score}. A search can set its own with the slider.",
+  "spaceSettingsThresholdHelp": "A number between 0 and 1; the higher, the fewer photos. Empty: {score}.",
   "@spaceSettingsThresholdHelp": {
     "description": "Helper text of the two similarity fields of the space settings (issue #302)",
     "placeholders": {
@@ -7613,14 +7561,14 @@
         "example": "0.30"
       }
     },
-    "x-translated": "fc84f8df"
+    "x-translated": "820b1294"
   },
-  "spaceSettingsBurstThreshold": "Lowest similarity of a burst",
+  "spaceSettingsBurstThreshold": "Minimum similarity of a burst",
   "@spaceSettingsBurstThreshold": {
     "description": "Field of the space settings, shown while the content search is on: the similarity at or above which photos taken within a few minutes are stacked as one burst in their album (issue #315)",
-    "x-translated": "ed013e77"
+    "x-translated": "135b389c"
   },
-  "spaceSettingsBurstThresholdHelp": "A number between 0.5 and 1: photos taken within a few minutes of each other are stacked as one burst where they are at least this similar. The higher, the fewer photos stacked. Empty for the built-in {score}.",
+  "spaceSettingsBurstThresholdHelp": "A number between 0.5 and 1. Photos taken shortly after one another that are at least this similar form a burst. Empty: {score}.",
   "@spaceSettingsBurstThresholdHelp": {
     "description": "Helper text of the burst similarity field of the space settings (issue #315)",
     "placeholders": {
@@ -7629,7 +7577,7 @@
         "example": "0.95"
       }
     },
-    "x-translated": "16225068"
+    "x-translated": "a15d3fba"
   },
   "spaceSettingsThresholdInvalid": "Enter a number between 0 and 1, or leave the field empty.",
   "@spaceSettingsThresholdInvalid": {
@@ -7652,12 +7600,12 @@
     },
     "x-translated": "fdfa69fa"
   },
-  "catchUpStepContent": "Content search",
+  "catchUpStepContent": "AI search",
   "@catchUpStepContent": {
     "description": "Name of a background step: describing photos for the content search (issue #257)",
-    "x-translated": "b827311"
+    "x-translated": "d3bd99b4"
   },
-  "catchUpContent": "{count, plural, =0{No photo waiting for the content search} =1{1 photo waiting for the content search} other{{count} photos waiting for the content search}}",
+  "catchUpContent": "{count, plural, =0{No photo waiting for the AI search} =1{1 photo waiting for the AI search} other{{count} photos waiting for the AI search}}",
   "@catchUpContent": {
     "description": "Detail of the preparation progress: how many photos and videos still wait to be described for the content search (issue #257)",
     "placeholders": {
@@ -7666,9 +7614,9 @@
         "example": "3"
       }
     },
-    "x-translated": "99e3064"
+    "x-translated": "c8e4d206"
   },
-  "catchUpContentProgress": "Content search: {described} of {total} photos and videos described",
+  "catchUpContentProgress": "AI search: {described} of {total} photos and videos analysed",
   "@catchUpContentProgress": {
     "description": "Detail of the preparation progress, and its line once every album is prepared: how many photos and videos of the space are described for the content search, of how many there are (issue #257)",
     "placeholders": {
@@ -7681,9 +7629,9 @@
         "example": "18000"
       }
     },
-    "x-translated": "636e8990"
+    "x-translated": "8f45d1d4"
   },
-  "catchUpContentWaiting": "The content search waits: {reason}",
+  "catchUpContentWaiting": "The AI search waits: {reason}",
   "@catchUpContentWaiting": {
     "description": "Detail of the preparation progress: the embedder that describes the photos for the content search cannot answer now; the reason is the server's own sentence, shown verbatim, e.g. that it is still downloading its model (issue #257)",
     "placeholders": {
@@ -7692,7 +7640,7 @@
         "example": "the embedder service is being prepared: the model (190 MB) is being downloaded: 12 MB so far"
       }
     },
-    "x-translated": "9c1b7c30"
+    "x-translated": "d92b134d"
   },
   "catchUpContentRetry": "{minutes, plural, =0{The embedder is asked again in a moment.} =1{The embedder is asked again in a minute.} other{The embedder is asked again in {minutes} minutes.}}",
   "@catchUpContentRetry": {
@@ -7705,10 +7653,10 @@
     },
     "x-translated": "a3facecb"
   },
-  "catchUpWaiting": "Nothing runs right now; work is waiting.",
+  "catchUpWaiting": "Work is waiting.",
   "@catchUpWaiting": {
     "description": "Detail of the preparation progress: no step runs at the moment, but photos or videos still wait, for instance for the embedder of the content search (issue #257); said instead of 'Nothing to do right now.'",
-    "x-translated": "471856a5"
+    "x-translated": "db41491b"
   },
   "downloadAlbumAction": "Download album",
   "@downloadAlbumAction": {
@@ -7756,12 +7704,12 @@
     "description": "Said on the overview of similar photos in several albums (issue #257) when there are none.",
     "x-translated": "a1d5dcc9"
   },
-  "similarOff": "The AI search is switched off in this space, so photos that look alike cannot be found.",
+  "similarOff": "Switch on the AI search in the library settings to find photos that look alike.",
   "@similarOff": {
     "description": "Said on the overview of similar photos (issue #257) when the space has the content search ('AI search', German 'KI-Suche') switched off: the overview compares what the photos show, which needs it.",
-    "x-translated": "eef242da"
+    "x-translated": "188052c5"
   },
-  "similarDescribing": "So far {done} of {total} photos have been described for the AI search; photos not described yet are missing here.",
+  "similarDescribing": "So far {done} of {total} photos are analysed. This list is still filling.",
   "@similarDescribing": {
     "description": "Notice above the overview of similar photos (issue #257) while the server is still describing the photos for the content search ('AI search', German 'KI-Suche'); done and total count photos. Address the reader formally (German: 'Sie', never 'du').",
     "placeholders": {
@@ -7772,7 +7720,7 @@
         "type": "int"
       }
     },
-    "x-translated": "6d14e068"
+    "x-translated": "20506f39"
   },
   "similarPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
   "@similarPhotos": {
@@ -7871,10 +7819,10 @@
     "description": "Button of a problem of the status page: the server tries again now what failed, for a cause fixed elsewhere",
     "x-translated": "46d6d32e"
   },
-  "statusRetryStarted": "Tried again. The problem leaves the list once it is fixed.",
+  "statusRetryStarted": "Trying again.",
   "@statusRetryStarted": {
     "description": "Message after 'Retry now' on the status page",
-    "x-translated": "87aa24fb"
+    "x-translated": "2c17d147"
   },
   "statusRetryAt": "{minutes, plural, =0{Tried again in a moment.} =1{Tried again in a minute.} other{Tried again in {minutes} minutes.}}",
   "@statusRetryAt": {
@@ -7908,10 +7856,10 @@
     },
     "x-translated": "20a10a8a"
   },
-  "statusMemberNote": "What the server works on and what fails there is shown to the administrator of this space.",
+  "statusMemberNote": "The administrator sees the status of the server.",
   "@statusMemberNote": {
     "description": "Line of the status page for a member who is no administrator: why the server's part is not shown",
-    "x-translated": "547cbe41"
+    "x-translated": "331ae8ee"
   },
   "statusStepProgress": "Step {step}: {done} of {total} albums",
   "@statusStepProgress": {
@@ -7989,10 +7937,10 @@
     "description": "Line of the log problem of the status page",
     "x-translated": "55b0526f"
   },
-  "statusLogSeen": "Every entry of this device's log was seen.",
+  "statusLogSeen": "All entries seen.",
   "@statusLogSeen": {
     "description": "Line of the log problem of the status page once it was marked as seen",
-    "x-translated": "e133f706"
+    "x-translated": "40e2beb6"
   },
   "statusShowLog": "Show the log",
   "@statusShowLog": {
@@ -8108,20 +8056,20 @@
     "description": "Button copying the path on the server of every folder the server cannot write",
     "x-translated": "e1e6386c"
   },
-  "statusPathsCopied": "The paths are on the clipboard.",
+  "statusPathsCopied": "Paths copied.",
   "@statusPathsCopied": {
     "description": "Message after 'Copy all paths' on the status page",
-    "x-translated": "d6800168"
+    "x-translated": "66c1b031"
   },
-  "statusEmbedder": "The content search waits for its embedder",
+  "statusEmbedder": "The AI search is waiting for the embedding service",
   "@statusEmbedder": {
     "description": "Title of a problem of the status page: the embedder of the content search does not answer",
-    "x-translated": "975849b4"
+    "x-translated": "465134de"
   },
-  "statusOpenSpaceSettings": "Space settings",
+  "statusOpenSpaceSettings": "Library settings",
   "@statusOpenSpaceSettings": {
     "description": "Button of a problem of the status page leading to the settings of the space (the content search)",
-    "x-translated": "7fbc0960"
+    "x-translated": "fbc326a8"
   },
   "statusFaces": "Faces cannot be detected on this server",
   "@statusFaces": {
@@ -8143,10 +8091,10 @@
     "description": "Subtitle of a line of the settings leading to the status page",
     "x-translated": "88d155f6"
   },
-  "statusLinkSubtitle": "This device's log, and what runs and failed, on the status page",
+  "statusLinkSubtitle": "What runs, problems and the log",
   "@statusLinkSubtitle": {
     "description": "Subtitle of the line of the settings that leads to the status page where the diagnostics log now is",
-    "x-translated": "4e79f818"
+    "x-translated": "f4f6c460"
   },
   "statusAppVersion": "This app: version {version}",
   "@statusAppVersion": {

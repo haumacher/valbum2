@@ -124,7 +124,7 @@ void main() {
       expect(viewAsOf(requests), [null, "public"]);
       expect(albumStateOf(tester).viewAs, ViewAs.public);
       expect(
-        find.text("Viewing as public - this is what the public sees"),
+        find.text("This is what the public sees"),
         findsOneWidget,
       );
       // The smaller album the server answered is what is shown.

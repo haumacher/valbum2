@@ -377,7 +377,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(copied,
           "/srv/photos\n/srv/photos/2019/Copied\n/srv/photos/2020/Mount");
-      expect(find.text("The paths are on the clipboard."), findsOneWidget);
+      expect(find.text("Paths copied."), findsOneWidget);
       await finish(tester, monitor);
     });
 
@@ -441,9 +441,7 @@ void main() {
         (tester) async {
       var monitor =
           await pumpPage(tester, FakeServer(() => statusAnswer(admin: false)));
-      expect(
-          find.text("What the server works on and what fails there is shown "
-              "to the administrator of this space."),
+      expect(find.text("The administrator sees the status of the server."),
           findsOneWidget);
       expect(find.byKey(catchUpLineKey), findsNothing);
       expect(find.textContaining("Step "), findsNothing);

@@ -501,7 +501,7 @@ void main() {
       expect(copied, contains("Could not load the album listing"));
       expect(copied, contains("Request: GET http://server/valbum/data/"));
       expect(
-        find.text("The diagnostics log is on the clipboard."),
+        find.text("Log copied."),
         findsOneWidget,
       );
 

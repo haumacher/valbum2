@@ -2343,8 +2343,6 @@ class MemberChooser extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.personsLinkChooseNotice),
-            const SizedBox(height: 8),
             if (members.isEmpty)
               Text(
                 l10n.personsLinkNobodyFree,

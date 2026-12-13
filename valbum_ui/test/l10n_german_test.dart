@@ -437,20 +437,18 @@ void sliceThree() {
       );
 
       expect(
-        find.text(de.loadNotFoundEntry(load.appBase, "valbum")),
+        find.text(de.loadNotFoundEntry("valbum")),
         findsOneWidget,
       );
       expect(
-        find.text("Das Album oder der Ordner „valbum“ wurde auf dem Server "
-            "${load.appBase} nicht gefunden."),
+        find.text("Das Album oder der Ordner „valbum“ wurde nicht gefunden."),
         findsOneWidget,
       );
       // The way out is the way up, its tooltip German (issue #309).
       expect(find.byTooltip(de.up), findsOneWidget);
       expect(find.text(de.loadFailureDetails), findsOneWidget);
       expect(
-        find.text(l10nOf(const Locale("en"))
-            .loadNotFoundEntry(load.appBase, "valbum")),
+        find.text(l10nOf(const Locale("en")).loadNotFoundEntry("valbum")),
         findsNothing,
       );
     });

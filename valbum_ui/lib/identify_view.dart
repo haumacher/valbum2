@@ -464,13 +464,7 @@ class IdentifyScreenState extends State<IdentifyScreen> {
       Text(l10n.identifyWhoTitle,
           style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
-      Text(_group
-          ? l10n.identifyGroupIntro
-          : _identify.shared && _identify.contact == null
-              ? l10n.identifySharedIntro
-              : _open
-                  ? l10n.identifyOpenIntro
-                  : l10n.identifyRecipientIntro),
+      Text(l10n.identifyIntro),
       if (offered.isEmpty) ...[
         const SizedBox(height: 16),
         Text(

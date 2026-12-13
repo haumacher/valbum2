@@ -51,12 +51,12 @@ void main() {
       expect(
         cameraRollLine(status, testL10n),
         startsWith(
-          "The library is still being indexed (312 of 1480 folders); photos "
-          "already in an unindexed album may be uploaded again.",
+          "The library is still being read (312 of 1480 folders). Until then, "
+          "a photo may be uploaded twice.",
         ),
       );
       expect(cameraRollLine(status, testL10n), isNot(contains("Failed")));
-      expect(cameraRollLine(status, testL10n), contains("still being indexed"));
+      expect(cameraRollLine(status, testL10n), contains("still being read"));
     });
 
     test('comes back by itself when the index is done', () async {
@@ -126,9 +126,9 @@ void main() {
       await pumpSection(tester, harness.sync);
 
       expect(
-          find.textContaining("The library is still being indexed (2 of 9 "
-              "folders); photos already in an unindexed album may be uploaded "
-              "again."),
+          find.textContaining(
+              "The library is still being read (2 of 9 folders). "
+              "Until then, a photo may be uploaded twice."),
           findsOneWidget);
       expect(find.byKey(cameraRollSyncAnywayKey), findsOneWidget);
 

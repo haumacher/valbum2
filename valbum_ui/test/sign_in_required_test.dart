@@ -167,9 +167,11 @@ void main() {
     var requests = <http.Request>[];
     await pumpRefused(tester, refusingUntilPaired(requests: requests));
 
+    // The explanation above the field says the same words as the refusal.
+    expect(find.text(codeRequiredRefusal(testL10n)), findsOneWidget);
     await tapVisible(tester, find.byKey(signInButtonKey));
 
-    expect(find.text(codeRequiredRefusal(testL10n)), findsOneWidget);
+    expect(find.text(codeRequiredRefusal(testL10n)), findsNWidgets(2));
     expect(
       requests.where((r) => r.url.queryParameters["action"] == "pair"),
       isEmpty,

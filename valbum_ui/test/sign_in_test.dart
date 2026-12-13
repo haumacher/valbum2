@@ -230,7 +230,7 @@ void main() {
       expect(find.text("Signed in as alice"), findsOneWidget);
       expect(find.text("Role: Editor"), findsOneWidget);
       expect(find.text("Device: Pad"), findsOneWidget);
-      expect(find.text("Space: alice"), findsOneWidget);
+      expect(find.text("Library: alice"), findsOneWidget);
     });
 
     testWidgets('a token stored before issue #45 gets its user from the server',

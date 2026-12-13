@@ -287,7 +287,7 @@ void main() {
       );
 
       expect(result.ok, isFalse);
-      expect(result.record?.message, "No album server is configured.");
+      expect(result.record?.message, "No album server is set up.");
       expect(await store.loadBackgroundRunRecord(), result.record);
       expect(server.requests, isEmpty);
     });
@@ -608,7 +608,7 @@ void main() {
 
       expect(
         tester.widget<Text>(find.byKey(cameraRollBackgroundKey)).data,
-        contains("not available on this platform"),
+        contains("The camera roll syncs while the app is open."),
       );
     });
 

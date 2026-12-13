@@ -132,7 +132,7 @@ void main() {
       expect(result.message, contains(signInFirst));
       expect(
         result.authStatus,
-        "Not signed in - this server shows nothing without a sign-in",
+        "Sign in to see the photos",
       );
       expect(state.offline, isFalse, reason: "An answer is not being offline.");
     });

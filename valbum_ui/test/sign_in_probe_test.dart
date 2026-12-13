@@ -79,7 +79,7 @@ void main() {
     );
 
     expect(find.text("Signed in as haui"), findsOneWidget);
-    expect(find.text("Space: haui"), findsOneWidget);
+    expect(find.text("Library: haui"), findsOneWidget);
     expect(authRequests.single.host, "server");
 
     await tester.enterText(
@@ -113,7 +113,7 @@ void main() {
     );
 
     expect(
-      find.text("This server does not know this device. Sign in again."),
+      find.text("Please sign in again."),
       findsOneWidget,
     );
     // The stored identity is still shown from the store, not invented.
@@ -151,7 +151,7 @@ void main() {
     expect(find.text(refused), findsOneWidget);
     // Nothing on the page speaks of pairing a device any more.
     expect(find.textContaining("Pair"), findsNothing);
-    expect(find.textContaining("the code the server printed"), findsWidgets);
+    expect(find.textContaining("Enter your sign-in code."), findsWidgets);
 
     await tapVisible(tester, find.text("Server settings..."));
 

@@ -145,7 +145,7 @@ void main() {
       then: (tester) async {
         expect(
           textOf(tester, "video-preparing-line"),
-          "The playable version of this video is still being made.",
+          "This video is still being prepared.",
         );
         expect(
           textOf(tester, "video-preparing-retry"),
@@ -181,7 +181,7 @@ void main() {
     // The message says the main thing and offers the two ways on.
     expect(
       textOf(tester, "video-error-headline"),
-      "The playable version is still being made — try again in a minute.",
+      "The video is still being prepared. Try again in a minute.",
     );
     expect(find.byKey(const Key("video-try-again")), findsOneWidget);
     expect(find.byKey(const Key("video-play-original")), findsOneWidget);

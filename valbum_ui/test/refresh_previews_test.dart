@@ -181,7 +181,7 @@ void main() {
 
       expect(find.byKey(const Key("refresh-previews-dialog")), findsOneWidget);
       expect(
-        find.textContaining("The photos themselves are not touched."),
+        find.textContaining("Your photos stay unchanged."),
         findsOneWidget,
       );
 
@@ -226,7 +226,7 @@ void main() {
       );
 
       expect(
-        find.text("7 cached files thrown away; the previews are made anew."),
+        find.text("The previews are made anew."),
         findsOneWidget,
       );
 

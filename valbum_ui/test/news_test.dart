@@ -338,7 +338,7 @@ void main() {
     var server = _Server()..known = false;
     await _open(tester, server, const NewsRoute(["trip"], _key));
 
-    expect(find.textContaining("no longer there"), findsOneWidget);
+    expect(find.textContaining("no longer available"), findsOneWidget);
   });
 
   testWidgets('a read entry shows all its photos', (tester) async {

@@ -146,7 +146,7 @@ void main() {
     expect(
       deviceCodeAdvice(testL10n),
       "Type this on the other device within 10 minutes. It signs that device "
-      "in as you — never give it to anyone else.",
+      "in as you. Keep it to yourself.",
     );
 
     var asked = requests

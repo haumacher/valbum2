@@ -76,7 +76,7 @@ void main() {
     await settings.save("http://other/valbum/");
     await settle(tester, () async {});
     expect(find.text("Test-album"), findsNothing);
-    expect(find.textContaining("nothing is cached"), findsOneWidget);
+    expect(find.textContaining("cannot be reached"), findsOneWidget);
     // Unreachable is offline even without a copy, but no stamp is claimed.
     expect(state.offline, isTrue);
     expect(state.lastUpdated, isNull);

@@ -30,7 +30,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get done => 'Done';
 
   @override
-  String get askingServer => 'Asking the server...';
+  String get askingServer => 'Loading…';
 
   @override
   String get serverSettingsAction => 'Server settings...';
@@ -39,21 +39,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInRequiredTitle => 'Sign-in required';
 
   @override
-  String get signInRequiredNoServer => 'This app talks to no server yet.';
+  String get signInRequiredNoServer => 'Connect this app to a server first.';
 
   @override
   String get serverScreenTitle => 'Album server';
 
   @override
   String get serverUrlHelp =>
-      'The address the album server is reached at, as you would open it in a browser, e.g. \'http://nas.local:8080/valbum/\'. Where the server holds several spaces, the address carries the space: \'https://host/valbum/<space>/\'.';
+      'The address of your album server, as in the browser, e.g. \'http://nas.local:8080/valbum/\'.';
 
   @override
-  String get serverLineNoServer => 'This browser talks to no server yet.';
+  String get serverLineNoServer => 'Not connected to a server yet.';
 
   @override
   String serverLineTalksTo(String server) {
-    return 'This browser talks to $server';
+    return 'Connected to $server';
   }
 
   @override
@@ -75,11 +75,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInHeading => 'Sign in';
 
   @override
-  String get signInCodeExplanation =>
-      'Enter the code the server printed at start-up, or a code from one of your devices, or a recovery code your administrator gave you.';
+  String get signInCodeExplanation => 'Enter your sign-in code.';
 
   @override
-  String get signInNoServer => 'Name a server above before signing in.';
+  String get signInNoServer => 'Enter a server above first.';
 
   @override
   String get signOut => 'Sign out';
@@ -88,14 +87,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signedOutMessage => 'This device is signed out.';
 
   @override
-  String get userNameHelp =>
-      'Your name in this space; it is what the others see and what your photos are attributed to.';
+  String get userNameHelp => 'The others see this name, also with your photos.';
 
   @override
-  String get codeRequiredRefusal => 'Enter the code that signs this device in.';
+  String get codeRequiredRefusal => 'Enter your sign-in code.';
 
   @override
-  String get signInSucceeded => 'Sign-in succeeded.';
+  String get signInSucceeded => 'Signed in.';
 
   @override
   String get signingIn => 'Signing in...';
@@ -104,7 +102,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourName => 'Your name';
 
   @override
-  String get yourNameHelp => 'How the others on this server see you.';
+  String get yourNameHelp => 'The others see this name.';
 
   @override
   String get userNameLabel => 'User name';
@@ -124,7 +122,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String otherServerRefusal(String server) {
-    return 'This code is for $server, not for the server this page came from. Open that server and sign in there.';
+    return 'This code is for $server. Open that server and sign in there.';
   }
 
   @override
@@ -139,16 +137,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notThisOne => 'Not this one';
 
   @override
-  String get askingAboutInvitation =>
-      'Asking the server about this invitation...';
+  String get askingAboutInvitation => 'Checking the invitation…';
 
   @override
   String get invitationUnknown =>
-      'This server does not know this invitation. Ask for a new one.';
+      'This invitation is no longer valid. Ask for a new one.';
 
   @override
   String get invitationUnknownHere =>
-      'This server does not know this invitation. Ask for a new one, or type the plain server address.';
+      'This invitation is no longer valid. Ask for a new one, or type the server address.';
 
   @override
   String invitationHeadlineWithRole(String invitedBy, String role) {
@@ -165,7 +162,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteExplanation =>
-      'A single-use link that creates one account in this space. Send it only to the person it is for.';
+      'A link for one person to create their account. Send it only to them.';
 
   @override
   String get inviteAction => 'Invite…';
@@ -190,15 +187,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String spaceLine(String space) {
-    return 'Space: $space';
+    return 'Library: $space';
   }
 
   @override
   String get notSignedIn => 'Not signed in';
 
   @override
-  String get deviceUnknownToServer =>
-      'This server does not know this device. Sign in again.';
+  String get deviceUnknownToServer => 'Please sign in again.';
 
   @override
   String identityUnknown(String problem) {
@@ -213,53 +209,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guestLibraryNotice =>
-      'Guest: your library is what others share with you.';
+      'As a guest you see what others share with you.';
 
   @override
-  String get cacheHeading => 'Cache';
+  String get cacheHeading => 'Offline storage';
 
   @override
   String get cacheExplanation =>
-      'Albums and thumbnails already seen are kept on this device, so that the library can be browsed while the server is away.';
+      'Albums you have seen are kept on this device, so that you can browse them offline.';
 
   @override
   String currentlyCached(String size) {
-    return 'Currently cached: $size';
+    return 'Used: $size';
   }
 
   @override
-  String get currentlyCachedUnknown => 'Currently cached: ...';
+  String get currentlyCachedUnknown => 'Used: ...';
 
   @override
-  String get clearCache => 'Clear cache';
+  String get clearCache => 'Clear offline storage';
 
   @override
-  String get clearCacheTitle => 'Clear the cache?';
+  String get clearCacheTitle => 'Clear the offline storage?';
 
   @override
   String get clearCacheQuestion =>
-      'Everything kept for offline browsing is forgotten. It is fetched again the next time the server is reached.';
+      'The albums are loaded again the next time you open them.';
 
   @override
   String get clear => 'Clear';
 
   @override
   String cacheCleared(String size) {
-    return 'Cache cleared, $size freed.';
+    return 'Freed $size.';
   }
 
   @override
   String get diagnosticsHeading => 'Diagnostics';
 
   @override
-  String get diagnosticsLead =>
-      'The problems this app ran into - copy them into a bug report.';
+  String get diagnosticsLead => 'Copy this into a bug report.';
 
   @override
   String get diagnosticsEmpty => 'No problems recorded.';
 
   @override
-  String get diagnosticsCopied => 'The diagnostics log is on the clipboard.';
+  String get diagnosticsCopied => 'Log copied.';
 
   @override
   String get copy => 'Copy';
@@ -274,27 +269,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not signed in - this server needs no sign-in';
 
   @override
-  String get connectionSignInForEverything =>
-      'Not signed in - this server shows nothing without a sign-in';
+  String get connectionSignInForEverything => 'Sign in to see the photos';
 
   @override
-  String get connectionSignInForChanges =>
-      'Not signed in - changes need a sign-in';
+  String get connectionSignInForChanges => 'Sign in to change something';
 
   @override
-  String get notAlbumData =>
-      'The answer is not album data — not a VAlbum server?';
+  String get notAlbumData => 'This is not an album server.';
 
   @override
   String get albumServerReached => 'Album server reached';
 
   @override
   String get albumServerNeedsSignIn =>
-      'Album server reached - it needs a sign-in before it shows anything';
+      'Album server reached. Sign in to see the photos.';
 
   @override
   String get albumServerRefusesThisDevice =>
-      'Album server reached - it refuses what this device is signed in as';
+      'Album server reached. Please sign in again.';
 
   @override
   String get deviceNameThisBrowser => 'This browser';
@@ -322,11 +314,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firstScreenLead =>
-      'Type the address of your album server, or paste the invitation link you were sent. If somebody showed you a QR code, scan it.';
+      'Type the address of your album server, paste your invitation link, or scan a QR code.';
 
   @override
   String get firstScreenNoServer =>
-      'That is not a server address. It looks like \'http://nas.local:8080/valbum/\'.';
+      'A server address looks like \'http://nas.local:8080/valbum/\'.';
 
   @override
   String get serverAddressOrLink => 'Server address or link';
@@ -350,7 +342,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesLead =>
-      'Every device you signed in on holds a token of its own. Removing one here makes that token worthless; the device has to sign in again.';
+      'The devices you are signed in on. A device you remove has to sign in again.';
 
   @override
   String get noDeviceSignedIn => 'No device is signed in.';
@@ -376,11 +368,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noBackupCode =>
-      'Backup code: none. Without one, signing out of your last device leaves you dependent on your administrator.';
+      'Backup code: none. With one, you can always sign in again by yourself.';
 
   @override
   String backupCodeMade(String day) {
-    return 'Backup code: made on $day. Keep it safe; making a new one withdraws it.';
+    return 'Backup code: made on $day. A new one replaces it.';
   }
 
   @override
@@ -401,10 +393,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupCodeAdvice =>
-      'Write this down and keep it somewhere safe — a password manager, a drawer. It never expires, it works once, and it signs a device in as you, so give it to nobody. This is the only time it is shown.';
+      'Write this code down and keep it safe. It signs a device in as you, once. It is shown only now.';
 
   @override
-  String get backupCodeNoExpiry => 'This code does not expire. It works once.';
+  String get backupCodeNoExpiry => 'Works once, at any time.';
 
   @override
   String get addDeviceTitle => 'Add a device';
@@ -416,11 +408,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceCodeAdvice =>
-      'Type this on the other device within 10 minutes. It signs that device in as you — never give it to anyone else.';
+      'Type this on the other device within 10 minutes. It signs that device in as you. Keep it to yourself.';
 
   @override
   String recoveryCodeAdvice(String user) {
-    return 'Give this to $user within 10 minutes; it signs one of their devices in as them. It works once — give it to nobody else.';
+    return 'Give this code only to $user, within 10 minutes. It signs one of their devices in, once.';
   }
 
   @override
@@ -438,7 +430,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyTheLink => 'Copy the link';
 
   @override
-  String get linkOnClipboard => 'The link is on the clipboard.';
+  String get linkOnClipboard => 'Link copied.';
 
   @override
   String get codeExpired => 'This code has expired.';
@@ -460,8 +452,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutThisDeviceTitle => 'Sign out this device?';
 
   @override
-  String get signOutThisDeviceMessage =>
-      'This device forgets its sign-in and talks to the server anonymously again. You can sign in again at any time.';
+  String get signOutThisDeviceMessage => 'You can sign in again at any time.';
 
   @override
   String removeDeviceTitle(String name) {
@@ -470,7 +461,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removeDeviceMessage(String name) {
-    return '\'$name\' stops being signed in. It has to sign in again before it can change anything.';
+    return 'The device \'$name\' is signed out.';
   }
 
   @override
@@ -494,12 +485,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'a recovery code from another administrator';
 
   @override
-  String get wayServerRestart =>
-      'a restart of the server, which prints a new sign-in code';
+  String get wayServerRestart => 'a restart of the server';
 
   @override
   String get maybeLastDeviceWarning =>
-      'This may be your only signed-in device, and the server could not be asked. If it is, you need a recovery code from your administrator, your backup code, or a restart of the server to get back in.';
+      'This may be your only signed-in device. To sign in again you would need your backup code or a recovery code from your administrator.';
 
   @override
   String get permissionMayHeading => 'Role';
@@ -520,10 +510,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleExplanationContribute =>
-      'May add photos to the albums, but change nothing.';
+      'May look at the albums and add photos.';
 
   @override
-  String get roleExplanationView => 'May look at the albums, and nothing more.';
+  String get roleExplanationView => 'May look at the albums.';
 
   @override
   String permissionDialogTitle(String user) {
@@ -532,7 +522,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersLead =>
-      'Everybody with an account in this space, and the invitations nobody has accepted yet.';
+      'Everybody with an account, and the open invitations.';
 
   @override
   String get recoveryCodeTooltip => 'Recovery code';
@@ -547,7 +537,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeUserMessage =>
-      'Their devices are signed out; their photos and their name on them stay.';
+      'Their devices are signed out. Their photos stay.';
 
   @override
   String get invitedPending => 'Invited (pending)';
@@ -595,7 +585,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noOpenInvitations => 'No invitation is waiting to be accepted.';
+  String get noOpenInvitations => 'No open invitations.';
 
   @override
   String get expiresNever => 'expires: never';
@@ -655,11 +645,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverUrlInvalid =>
-      'That is not a server address. It looks like \'http://nas.local:8080/valbum/\'.';
+      'A server address looks like \'http://nas.local:8080/valbum/\'.';
 
   @override
   String get shareLinkRefusal =>
-      'This is a link to a shared album, not a sign-in. Open it in a browser to see what was shared with you.';
+      'This link shows a shared album. Open it in a browser.';
 
   @override
   String get shareLinkNotValid =>
@@ -803,7 +793,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shareWholeSpace => 'the whole space';
+  String get shareWholeSpace => 'the whole library';
 
   @override
   String get newLinkTile => 'New link…';
@@ -815,7 +805,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkLabelLabel => 'Label';
 
   @override
-  String get linkLabelHelp => 'What this link is, for your own list.';
+  String get linkLabelHelp => 'Only you see this.';
 
   @override
   String get expiresHeading => 'Expires';
@@ -830,8 +820,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyUpToMembers => 'Also members-only photos';
 
   @override
-  String get privacyMembersNote =>
-      'A private photo is never shown through a link.';
+  String get privacyMembersNote => 'Private photos stay private.';
 
   @override
   String get lowestRatingHeading => 'Lowest rating';
@@ -854,11 +843,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theLinkHeading => 'The link';
 
   @override
-  String get shareLinkOnce =>
-      'Copy it now: the server keeps only its fingerprint and can never show it again. A lost link is deleted and made anew.';
+  String get shareLinkOnce => 'Copy it now. It is shown only once.';
 
   @override
-  String get linkCopied => 'The link was copied.';
+  String get linkCopied => 'Link copied.';
 
   @override
   String get deleteLinkTitle => 'Delete link';
@@ -877,8 +865,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The links sent to its recipients stop working too. The contacts stay.';
 
   @override
-  String get invitationGuestNote =>
-      'A guest has no albums of their own: their library is what others share with them.';
+  String get invitationGuestNote => 'A guest sees what others share with them.';
 
   @override
   String get deviceNameHelp => 'Which of your devices this is.';
@@ -901,7 +888,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openYourAlbums => 'Open the albums';
 
   @override
-  String get invitationChooseName => 'Choose the name you want to be known by.';
+  String get invitationChooseName => 'Choose your name.';
 
   @override
   String get inviteDialogTitle => 'Invite somebody';
@@ -910,15 +897,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteRecipientLabel => 'For whom';
 
   @override
-  String get inviteRecipientHelp =>
-      'A note to yourself: whom this invitation is for. Optional.';
+  String get inviteRecipientHelp => 'Only you see this. Optional.';
 
   @override
   String get inviteNoteLabel => 'Note';
 
   @override
-  String get inviteNoteHelp =>
-      'What the invited person reads when they open the link.';
+  String get inviteNoteHelp => 'Shown to the invited person.';
 
   @override
   String get createInvitation => 'Create invitation';
@@ -932,18 +917,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get invitationOnce =>
-      'Send it now: the server keeps only its fingerprint and can never show it again. A lost invitation is withdrawn and made anew.';
+  String get invitationOnce => 'Send it now. It is shown only once.';
 
   @override
-  String get invitationCopied => 'The invitation was copied.';
+  String get invitationCopied => 'Invitation copied.';
 
   @override
   String get cameraRollHeading => 'Camera roll';
 
   @override
   String get cameraRollExplanation =>
-      'New photos taken on this device are uploaded into an album of the library. Nothing is uploaded twice: the server is asked for the content of every photo before it is transferred.';
+      'New photos taken on this device are uploaded to the library, each one once.';
 
   @override
   String get cameraRollUploadNew => 'Upload new photos';
@@ -955,8 +939,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlyOverWifi => 'Only over Wi-Fi';
 
   @override
-  String get onlyOverWifiExplanation =>
-      'New photos wait for a Wi-Fi or a wired connection, so that the upload does not eat into a mobile data plan.';
+  String get onlyOverWifiExplanation => 'Saves your mobile data.';
 
   @override
   String get syncNow => 'Sync now';
@@ -994,15 +977,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useAsGroupPicture => 'Use as group picture';
 
   @override
-  String get videoPreparing =>
-      'The playable version of this video is still being made.';
+  String get videoPreparing => 'This video is still being prepared.';
 
   @override
   String get videoPlayOriginal => 'Play the original';
 
   @override
   String get videoNeedsRendition =>
-      'This browser cannot play the original of this video; it plays as soon as the server has converted it.';
+      'This video is still being prepared. It plays as soon as it is ready.';
 
   @override
   String get videoCannotPlay => 'Cannot play this video.';
@@ -1032,7 +1014,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoPendingGaveUp =>
-      'The playable version is still being made — try again in a minute.';
+      'The video is still being prepared. Try again in a minute.';
 
   @override
   String get videoTryAgain => 'Try again';
@@ -1128,7 +1110,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoLibraryNoAccess =>
-      'No access to the photo library of this device.';
+      'Allow access to your photos in the system settings.';
 
   @override
   String photoLibraryUnreadable(String problem) {
@@ -1141,11 +1123,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get photoLibraryNoAlbums =>
-      'The photo library of this device holds no albums.';
+  String get photoLibraryNoAlbums => 'No albums on this device.';
 
   @override
-  String get photoAlbumEmpty => 'This album holds no photos.';
+  String get photoAlbumEmpty => 'This album is empty.';
 
   @override
   String photoPickerSelected(int count) {
@@ -1178,19 +1159,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanCodeAdvice =>
-      'Point the camera at the code shown under My devices on the device you are already signed in on.';
+      'Point the camera at the code your other device shows under My devices.';
 
   @override
   String get cameraNotAllowed =>
-      'This app is not allowed to use the camera. Allow it in the system settings, or type the code instead.';
+      'Allow the camera in the system settings, or type the code.';
 
   @override
-  String get cameraUnsupported =>
-      'This device cannot scan a code. Type it instead.';
+  String get cameraUnsupported => 'Please type the code.';
 
   @override
   String get cameraNotOpened =>
-      'The camera could not be opened. Type the code instead.';
+      'The camera did not open. Please type the code.';
 
   @override
   String get ok => 'OK';
@@ -1283,12 +1263,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewAsLabel => 'View as';
 
   @override
-  String get previewAsMembers =>
-      'Viewing as members - this is what members see';
+  String get previewAsMembers => 'This is what members see';
 
   @override
-  String get previewAsPublic =>
-      'Viewing as public - this is what the public sees';
+  String get previewAsPublic => 'This is what the public sees';
 
   @override
   String get editHeadingTitle => 'Edit heading';
@@ -1329,18 +1307,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get discardChangesTitle => 'Discard the changes to this album?';
+  String get discardChangesTitle => 'Discard the changes?';
 
   @override
-  String get discardChangesMessage =>
-      'The changes made here have not been saved. Discarding them shows the album again as the server has it.';
+  String get discardChangesMessage => 'Your changes are lost.';
 
   @override
-  String get saveChangesTitle => 'Save the changes to this album?';
+  String get saveChangesTitle => 'Save the changes?';
 
   @override
-  String get saveChangesMessage =>
-      'Leaving the album ends the edit. Unsaved changes are lost unless they are saved now.';
+  String get saveChangesMessage => 'Without saving, your changes are lost.';
 
   @override
   String get saveOrDiscardFirst => 'Save or discard your changes first';
@@ -1390,7 +1366,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reanalyzeExplanation =>
-      'Reads the camera and the position from the files again and fills what is missing. It also corrects the recording times that an older version read in the wrong time zone. Apart from that, nothing already stored is changed.';
+      'Reads camera, position and recording time from the files again and fills in what is missing.';
 
   @override
   String reanalyzeDone(int examined, int filled) {
@@ -1418,25 +1394,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refreshPreviewsMessage =>
-      'The thumbnails and video renditions of this album are thrown away and made anew when they are next shown. The photos themselves are not touched.';
+      'The previews of this album are made anew. Your photos stay unchanged.';
 
   @override
-  String previewsRefreshed(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count cached files thrown away; the previews are made anew.',
-      one: '1 cached file thrown away; the previews are made anew.',
-    );
-    return '$_temp0';
-  }
+  String get previewsRefreshed => 'The previews are made anew.';
 
   @override
   String get notAnAlbumAnswer => 'The server did not answer with an album.';
 
   @override
   String ratingFilterHidesAll(int rating) {
-    return 'No image is rated $rating or better - press + (or the + button) to show more.';
+    return 'No image is rated $rating or better. Press + to show more.';
   }
 
   @override
@@ -1531,8 +1499,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickDateAndTime => 'Pick date and time';
 
   @override
-  String get adjustRecordingTimeHelp =>
-      'The original recording time stays in the photo; the album keeps its own.';
+  String get adjustRecordingTimeHelp => 'The photo file stays unchanged.';
 
   @override
   String get dateNone => 'Date: none';
@@ -1556,7 +1523,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAlbumPictureHint =>
-      'No album picture chosen - choose one on a tile in the edit mode.';
+      'Choose the album picture on a tile in the edit mode.';
 
   @override
   String get zoomIn => 'Zoom in';
@@ -1653,7 +1620,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementExplanation =>
-      'What arrives here is filed into its year folder. What is already here stays until the filing rule is applied from the menu.';
+      'New albums are filed into their year folder. For those already here, choose Apply rule in the menu.';
 
   @override
   String get createAlbumUndatedHint =>
@@ -1692,7 +1659,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String folderSearchMore(int count) {
-    return 'Only the best $count matches are shown. Type more to narrow them down.';
+    return 'Showing the best $count matches. Type more to narrow them down.';
   }
 
   @override
@@ -1727,8 +1694,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteExplanation =>
-      'An album without any image is removed; one with images is moved to the trash folder of the space (nothing is deleted from disk).';
+  String get deleteExplanation => 'An album with photos is moved to the trash.';
 
   @override
   String deleteQuestion(String what) {
@@ -1758,14 +1724,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveTitle => 'Move';
 
   @override
-  String get inboxEmptyNotice => 'Nothing is waiting here.';
+  String get inboxEmptyNotice => 'The inbox is empty.';
 
   @override
   String get inboxUndatedHeading => 'Undated';
 
   @override
-  String get inboxDeleteExplanation =>
-      'The photographs are moved to the trash folder of the space. Nothing is deleted from disk.';
+  String get inboxDeleteExplanation => 'The photos are moved to the trash.';
 
   @override
   String get clearSelection => 'Clear the selection';
@@ -1785,7 +1750,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectEverythingBelow => 'Select everything below';
 
   @override
-  String get nothingSelected => 'Nothing is selected.';
+  String get nothingSelected => 'Nothing selected.';
 
   @override
   String get pictureFailedMessage => 'This picture could not be loaded.';
@@ -2015,17 +1980,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String serverUnreachableNoPreview(String problem) {
-    return 'The server cannot be reached ($problem), so there is nothing to preview.';
+    return 'The server cannot be reached ($problem).';
   }
 
   @override
   String serverUnreachableNoCache(String problem) {
-    return 'The server cannot be reached ($problem), and nothing is cached for this view.';
+    return 'The server cannot be reached ($problem).';
   }
 
   @override
   String notVAlbumServer(String server) {
-    return 'The server at $server did not answer with album data - not a VAlbum server, or is the server URL in the settings wrong?';
+    return 'The server at $server is not an album server. Check the address in the settings.';
   }
 
   @override
@@ -2043,7 +2008,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uploadCancelled => 'The upload was cancelled.';
 
   @override
-  String get uploadAsking => 'The server is being asked...';
+  String get uploadAsking => 'Checking…';
 
   @override
   String get uploadWaiting => 'Waiting for the server...';
@@ -2069,10 +2034,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noticeGuestNoSpace => 'Ask the admin to give you an album space.';
+  String get noticeGuestNoSpace =>
+      'Ask the administrator for albums of your own.';
 
   @override
-  String get noticeNoServerConfigured => 'No album server is configured.';
+  String get noticeNoServerConfigured => 'No album server is set up.';
 
   @override
   String get noticeOffline => 'Offline: the album server cannot be reached.';
@@ -2098,11 +2064,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticePhotoAccessDenied =>
-      'Access to the photo library was denied. Allow photo access for VAlbum in the system settings, then try again.';
+      'Allow photo access for VAlbum in the system settings, then try again.';
 
   @override
   String get noticeMediaLocationNotGranted =>
-      'Open the app once so it may read where the photos were taken; until then the background sync uploads nothing.';
+      'Open the app once so that it may read where the photos were taken. Then the background sync starts.';
 
   @override
   String noticePhotoLibraryOpenFailed(String problem) {
@@ -2125,24 +2091,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noticeNoNetwork =>
-      'No network: the sync waits for a Wi-Fi connection.';
+  String get noticeNoNetwork => 'The sync waits for Wi-Fi.';
 
   @override
-  String get noticeNoWifiMobile =>
-      'No Wi-Fi: the sync is limited to Wi-Fi, and this device is on a mobile connection.';
+  String get noticeNoWifiMobile => 'The sync waits for Wi-Fi.';
 
   @override
-  String get noticeNoWifiOther =>
-      'No Wi-Fi: the sync is limited to Wi-Fi, and this device is on another network.';
+  String get noticeNoWifiOther => 'The sync waits for Wi-Fi.';
 
   @override
   String get noticeNoBackgroundSyncHere =>
-      'Background sync is not available on this platform; the camera roll syncs while the app is open.';
+      'The camera roll syncs while the app is open.';
 
   @override
   String get noticeNoBackgroundSyncInBrowser =>
-      'Background sync is not available in a browser; the camera roll syncs while the app is open.';
+      'The camera roll syncs while the app is open.';
 
   @override
   String get noticeNoBackgroundSyncInApp =>
@@ -2153,11 +2116,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticeNoPhotoLibraryPlatform =>
-      'No photo library on this platform - camera-roll sync runs on Android and iOS.';
+      'The camera-roll sync runs in the Android app.';
 
   @override
   String get noticeNoPhotoLibraryBrowser =>
-      'No photo library in a browser - camera-roll sync runs on Android and iOS.';
+      'The camera-roll sync runs in the Android app.';
 
   @override
   String get cameraRollOff => 'Camera-roll sync is off.';
@@ -2211,7 +2174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cameraRollIndexing(int total, int done) {
-    return 'The library is still being indexed ($done of $total folders); photos already in an unindexed album may be uploaded again.';
+    return 'The library is still being read ($done of $total folders). Until then, a photo may be uploaded twice.';
   }
 
   @override
@@ -2219,7 +2182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cameraRollNewSource =>
-      'Photos of a newly chosen album are fetched from the beginning.';
+      'A newly chosen album is uploaded completely.';
 
   @override
   String backgroundLastRunFailed(String problem, String time) {
@@ -2244,7 +2207,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineRefusal =>
-      'Offline: changes need the server. Retry when it is reachable again.';
+      'Offline. Try again when the server is reachable.';
 
   @override
   String get offlineNoServer => 'Offline - the server cannot be reached.';
@@ -2256,15 +2219,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationUsedNotSignedIn =>
-      'This invitation was already used. If you accepted it on another device, sign in here with a device code from that device; otherwise ask for a new invitation.';
+      'This invitation was already used. Sign in with a code from your other device, or ask for a new invitation.';
 
   @override
-  String get invitationUsedSignedIn =>
-      'This invitation was already used — you are already signed in here.';
+  String get invitationUsedSignedIn => 'You are already signed in here.';
 
   @override
   String invitationUsedSignedInAs(String user) {
-    return 'This invitation was already used — you are signed in here as $user.';
+    return 'You are signed in here as $user.';
   }
 
   @override
@@ -2276,7 +2238,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationNotOfThisServer =>
-      'This is not an invitation of this server.';
+      'This invitation belongs to another server.';
 
   @override
   String loadingFailed(String problem) {
@@ -2317,7 +2279,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personsReadOnlyNotice => 'Only editors may name faces';
 
   @override
-  String get personsPendingNotice => 'Still looking for faces in this album…';
+  String get personsPendingNotice => 'Still looking for faces …';
 
   @override
   String get personsEmptyNotice => 'No face was found in this album.';
@@ -2382,7 +2344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personsNameLabel => 'Name';
 
   @override
-  String get personsNobodyYet => 'Nobody is named in this space yet.';
+  String get personsNobodyYet => 'Nobody is named yet.';
 
   @override
   String get personsRenameEntry => 'Rename…';
@@ -2401,22 +2363,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get personsMergeNotice =>
-      'The faces of this person become the other person\'s. Nothing is deleted.';
+      'Gives all faces of this person to the other one.';
 
   @override
-  String get personsDiscardTitle =>
-      'Discard the changes to this album\'s persons?';
+  String get personsDiscardTitle => 'Discard the changes?';
 
   @override
-  String get personsDiscardMessage =>
-      'The decisions made here have not been saved. Discarding them shows the faces again as the server has them.';
+  String get personsDiscardMessage => 'Your changes are lost.';
 
   @override
-  String get personsSaveTitle => 'Save the changes to this album\'s persons?';
+  String get personsSaveTitle => 'Save the changes?';
 
   @override
-  String get personsSaveMessage =>
-      'Leaving this page ends the editing. Unsaved decisions are lost unless they are saved now.';
+  String get personsSaveMessage => 'Without saving, your changes are lost.';
 
   @override
   String get personsDragToGroup => 'Drag onto a group';
@@ -2460,11 +2419,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personsLinkChooseTitle => 'Which member is this?';
 
   @override
-  String get personsLinkChooseNotice => 'A member is at most one person.';
-
-  @override
-  String get personsLinkNobodyFree =>
-      'Every member of this space is somebody already.';
+  String get personsLinkNobodyFree => 'All members are assigned already.';
 
   @override
   String appearsInPhotosAs(String name) {
@@ -2502,34 +2457,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personsChooserAll => 'All persons';
 
   @override
-  String loadNotFoundAlbum(String server, String name) {
-    return 'The album \'$name\' was not found on the server $server.';
+  String loadNotFoundAlbum(String name) {
+    return 'The album \'$name\' was not found.';
   }
 
   @override
-  String loadNotFoundEntry(String server, String name) {
-    return 'The album or folder \'$name\' was not found on the server $server.';
+  String loadNotFoundEntry(String name) {
+    return 'The album or folder \'$name\' was not found.';
   }
 
   @override
-  String loadNotFoundStart(String server) {
-    return 'The start page was not found on the server $server.';
+  String get loadNotFoundStart => 'The start page was not found.';
+
+  @override
+  String loadFailedAlbum(String name) {
+    return 'The album \'$name\' could not be opened.';
   }
 
   @override
-  String loadFailedAlbum(String server, String name) {
-    return 'The album \'$name\' could not be opened on the server $server.';
+  String loadFailedEntry(String name) {
+    return 'The album or folder \'$name\' could not be opened.';
   }
 
   @override
-  String loadFailedEntry(String server, String name) {
-    return 'The album or folder \'$name\' could not be opened on the server $server.';
-  }
-
-  @override
-  String loadFailedStart(String server) {
-    return 'The start page could not be opened on the server $server.';
-  }
+  String get loadFailedStart => 'The start page could not be opened.';
 
   @override
   String get loadFailureDetails => 'Details';
@@ -2552,7 +2503,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String uploadFormatRefused(String names) {
-    return 'The server does not take one of these files: $names. Nothing of this batch was stored.';
+    return 'These files cannot be uploaded: $names. Nothing of this batch was stored.';
   }
 
   @override
@@ -2560,9 +2511,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count items were skipped, their format is not supported by the server:',
-      one: 'One item was skipped, its format is not supported by the server:',
+      other: '$count files with an unsupported format were skipped:',
+      one: 'One file with an unsupported format was skipped:',
     );
     return '$_temp0 $names.';
   }
@@ -2572,7 +2522,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'A self-hosted photo and video album. The photos stay on their owner\'s own server, and the server never changes the originals.';
+      'A self-hosted photo and video album. Your photos stay on your own server, and the originals stay untouched.';
 
   @override
   String aboutVersion(String version) {
@@ -2596,8 +2546,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get identifyFirstOpenIntro =>
-      'This link was sent to you. Please confirm your name.';
+  String get identifyFirstOpenIntro => 'Please confirm your name.';
 
   @override
   String get identifyNameLabel => 'Your name';
@@ -2609,7 +2558,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get identifyNoticeNobody =>
-      'The person who shared this album will see your name with the photos you add.';
+      'Your name is shown with the photos you add.';
 
   @override
   String get identifyRemember => 'Remember me on this device';
@@ -2621,12 +2570,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get identifyWhoTitle => 'Who are you?';
 
   @override
-  String get identifyRecipientIntro =>
-      'This link was already opened in another browser. Confirm that it is you to open the album here.';
-
-  @override
-  String get identifyOpenIntro =>
-      'This album is shared with everybody who says who they are. Confirm your e-mail address to open it.';
+  String get identifyIntro => 'Please confirm who you are.';
 
   @override
   String identifySendCodeTo(String address) {
@@ -2728,7 +2672,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipientLinksOnce =>
-      'Each link is shown only now and identifies its recipient. Send it through your own mail program or chat.';
+      'Each link belongs to one recipient and is shown only now. Send it by mail or chat.';
 
   @override
   String sendEmailTo(String address) {
@@ -2802,16 +2746,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupLinkWithoutEmail =>
-      'These recipients have no e-mail address, so the group link cannot recognise them. Send them their own link:';
+      'These recipients have no e-mail address. Send them their own link:';
 
   @override
   String shareMessageBodyGroup(String album, String link) {
     return 'Hello,\n\nhere are the photos of $album:\n$link\n';
   }
-
-  @override
-  String get identifyGroupIntro =>
-      'This link was sent to a group. Confirm your e-mail address to open it.';
 
   @override
   String get cropMenu => 'Crop…';
@@ -2836,7 +2776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cropNote =>
-      'A crop only changes how the photo is shown. Whoever may download it still gets the whole original.';
+      'Cropping changes how the photo is shown. The original stays whole, also for downloads.';
 
   @override
   String get cropAreaHint =>
@@ -2868,7 +2808,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addEmailExplanation =>
-      'We send a code to this address. Once you have confirmed it, you can open your links on other devices with it.';
+      'We send a code to this address. With the confirmed address you open your links on other devices too.';
 
   @override
   String get addEmailDone => 'Your e-mail address is saved.';
@@ -2889,7 +2829,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelDialogHelp =>
-      'A ticked label is given to every selected photo, an unticked one is taken off them. A label is a view of this album: the chips above the photos show it, and a share link can show the photos of one label alone.';
+      'Tick the labels the selected photos should have. A label filters the album, and a share link can show a single label.';
 
   @override
   String get labelNoneYet => 'This album has no labels yet.';
@@ -2905,12 +2845,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String labelChipTooltip(String label) {
-    return 'Show only the photos labeled “$label”; tap again to show them all';
+    return 'Show only the photos labeled “$label”';
   }
 
   @override
   String labelFilterHidesAll(String label) {
-    return 'No photo with the label “$label” passes the rating filter.';
+    return 'No photo with the label “$label” has the minimum rating.';
   }
 
   @override
@@ -2929,7 +2869,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelRenameHelp =>
-      'The label is renamed on every photo of this album. A share link showing it follows the new name.';
+      'Renames the label on every photo of this album and in its share links.';
 
   @override
   String labelDeleteTitle(String label) {
@@ -2938,7 +2878,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelDeleteExplanation =>
-      'The label is taken off every photo of this album; the photos stay. A share link showing this label will show nothing.';
+      'The photos stay. A share link showing this label becomes empty.';
 
   @override
   String get labelDeleteConfirm => 'Remove';
@@ -2960,8 +2900,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get peopleLeadInviter =>
-      'The invitations you sent that nobody has accepted yet.';
+  String get peopleLeadInviter => 'Your open invitations.';
 
   @override
   String trashSeveralQuestion(int count) {
@@ -3002,12 +2941,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cameraRollInboxTarget(String name) {
-    return 'New photos go into the inbox of the server: $name.';
+    return 'New photos go into the inbox: $name.';
   }
 
   @override
   String get noticeNoInbox =>
-      'The server names no inbox for this device. Ask the administrator for the right to add photos.';
+      'Ask the administrator for the right to add photos.';
 
   @override
   String get duplicatesMenuEntry => 'Photos in several albums';
@@ -3022,7 +2961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String duplicatesIndexing(int total, int done) {
-    return 'The library is still being indexed ($done of $total folders); photos in folders not indexed yet are missing here.';
+    return 'The library is still being read ($done of $total folders). This list is still filling.';
   }
 
   @override
@@ -3082,9 +3021,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The $count copies in $albums become references to the original in \'$original\', each in the same place and with its own description and labels. Their $count files go into the trash of those albums, from where they can be restored until the trash is purged.',
+          'The $count copies in $albums become references to the original in \'$original\'. Their files go into the trash of those albums.',
       one:
-          'The copy in $albums becomes a reference to the original in \'$original\', in the same place and with its own description and labels. Its file goes into the trash of that album, from where it can be restored until the trash is purged.',
+          'The copy in $albums becomes a reference to the original in \'$original\'. Its file goes into the trash of that album.',
     );
     return '$_temp0';
   }
@@ -3113,10 +3052,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count copies are now references to the original; their files are in the trash of their albums.',
-      one:
-          '1 copy is now a reference to the original; its file is in the trash of its album.',
+      other: '$count copies are now references to the original.',
+      one: '1 copy is now a reference to the original.',
     );
     return '$_temp0';
   }
@@ -3173,7 +3110,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsLead =>
-      'The people your personal links were sent to or opened by. Every member sees them.';
+      'The people who received or opened personal links. Every member sees them.';
 
   @override
   String get noContacts => 'No contacts yet.';
@@ -3366,7 +3303,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passkeyExplanation =>
-      'Your phone or browser keeps the passkey and syncs it to your other devices. No password, no code.';
+      'Your phone or browser keeps the passkey, also for your other devices. It replaces password and code.';
 
   @override
   String get passkeyAdd => 'Recognise me on my other devices';
@@ -3406,10 +3343,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String doingAddingReferences(String target) {
     return 'adding photos to the album $target';
   }
-
-  @override
-  String get searchTakesNoPhotos =>
-      'A saved search holds no photos of its own.';
 
   @override
   String get nothingToCollect => 'Select the photos to add first.';
@@ -3459,7 +3392,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeReferencesExplanation =>
-      'Only the references are removed from this album. The photos stay in their own albums.';
+      'The photos stay in their own albums.';
 
   @override
   String removedReferences(int count) {
@@ -3505,14 +3438,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInOptionsMemberLead =>
-      'Optional: how you sign in on a new device without a code from another device of yours.';
+      'Optional: more ways to sign in on a new device.';
 
   @override
   String get memberAddressesHeading => 'E-mail addresses';
 
   @override
   String get memberAddressesExplanation =>
-      'With a confirmed address you sign in by a code sent to it, or with the account it belongs to, on the sign-in page and on every shared link.';
+      'With a confirmed address you sign in by a code sent to it, or with the account it belongs to.';
 
   @override
   String get memberAddAddress => 'Add e-mail address';
@@ -3523,8 +3456,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get memberAddressAdded =>
-      'The address was added to your ways to sign in.';
+  String get memberAddressAdded => 'Address added.';
 
   @override
   String get wayAuthenticator => 'your authenticator app';
@@ -3536,8 +3468,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wayEmailAddress => 'a code sent to your e-mail address';
 
   @override
-  String get noMemberSignIns =>
-      'No other way to sign in set up: no authenticator app, no passkey, no e-mail address.';
+  String get noMemberSignIns => 'No other way to sign in is set up yet.';
 
   @override
   String memberSignInsState(String ways) {
@@ -3565,12 +3496,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String providerReturnsElsewhere(String address) {
-    return 'This sign-in would come back to $address, not to this page, and could not be finished here. Open $address in the browser and sign in there.';
+    return 'Open $address in the browser and sign in there.';
   }
 
   @override
-  String get providerReturnUnknown =>
-      'This page came back from a sign-in it did not start. Start the sign-in again.';
+  String get providerReturnUnknown => 'Please start the sign-in again.';
 
   @override
   String get totpCodeIncomplete =>
@@ -3587,7 +3517,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catchUpHeading => 'Preparing the albums';
 
   @override
-  String get catchUpAsking => 'Asking the server…';
+  String get catchUpAsking => 'Loading…';
 
   @override
   String catchUpUnavailable(String reason) {
@@ -3620,8 +3550,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get catchUpYielding =>
-      'Paused while photos are being shown to somebody.';
+  String get catchUpYielding => 'Paused while somebody looks at photos.';
 
   @override
   String catchUpVideos(int count) {
@@ -3675,7 +3604,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uploadTargetExplanation =>
-      'New photos of this device go to the inbox of the space. For a while, say a holiday, they can go straight to an album instead. Only this device changes; other devices keep filling the inbox.';
+      'New photos of this device go to the inbox. For a while, say a holiday, they can go straight to an album instead. This applies to this device only.';
 
   @override
   String get uploadTargetToInbox => 'New photos go to the inbox.';
@@ -3727,7 +3656,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uploadTargetEndExplanation =>
-      'After the end date this device returns to the inbox by itself, so that a forgotten album does not swallow the next month\'s photos.';
+      'After the end date, new photos go to the inbox again.';
 
   @override
   String get uploadTargetSave => 'Save';
@@ -3834,7 +3763,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupByNothingKeyed =>
-      'None of these photos has this information: no date, or no position with a place of this kind nearby. No heading is created.';
+      'None of these photos has this information.';
 
   @override
   String get groupByPreview => 'Headings to create';
@@ -3893,16 +3822,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchSimilarityTooltip =>
-      'Show more or fewer photos: set how similar a photo must be';
+  String get searchSimilarityTooltip => 'Set how similar a photo must be';
 
   @override
-  String searchSimilarityLead(String score) {
-    return 'Photos less similar than this are not shown. Without a value of its own, the search uses the space\'s $score.';
+  String get searchSimilarityLead => 'Shows photos from this similarity up:';
+
+  @override
+  String searchSimilarityReset(String score) {
+    return 'Default ($score)';
   }
-
-  @override
-  String get searchSimilarityReset => 'Default of the space';
 
   @override
   String get searchSimilarityClose => 'Close';
@@ -3930,11 +3858,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchSimilarNotFound =>
-      'The photo this search compares with is not there, or you cannot see it.';
+      'The photo to compare with is no longer available.';
 
   @override
   String get searchSimilarNotDescribed =>
-      'This photo has not been analysed yet. Try again later.';
+      'This photo is still being analysed. Try again later.';
 
   @override
   String get searchMediaAll => 'Photos and videos';
@@ -3952,8 +3880,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchAnyCamera => 'Any camera';
 
   @override
-  String get searchChooseHint =>
-      'Choose what to look for: persons, a time span, places, labels, a rating, photos or videos, a text or a camera.';
+  String get searchChooseHint => 'Choose what to look for.';
 
   @override
   String get searchNothingFound => 'No photo matches this search.';
@@ -3973,8 +3900,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchNothingToChoose => 'There is nothing to choose from here.';
 
   @override
-  String get searchCannotEdit =>
-      'This search uses conditions this screen cannot show, so it cannot be edited here.';
+  String get searchCannotEdit => 'This search cannot be edited here.';
 
   @override
   String get saveAsView => 'Save as view…';
@@ -3984,7 +3910,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveAsViewHint =>
-      'A saved view shows the photos below the folder it is saved in that match the search, new ones included.';
+      'A saved view shows the matching photos below its folder, new ones included.';
 
   @override
   String get addAllToAlbumAsReference => 'Add all to album (as reference)…';
@@ -4086,11 +4012,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get albumPreparing =>
-      'This album is being prepared. Its photos appear here as the server reads them.';
+      'This album is being prepared. Its photos appear here one by one.';
 
   @override
   String get albumStillPreparing =>
-      'This album is still being prepared. The photos the server has not read yet appear here as it reads them.';
+      'This album is still being prepared. The remaining photos appear here one by one.';
 
   @override
   String get sharedWithYouTitle => 'All shared with you';
@@ -4103,10 +4029,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String sharedAlbumFrom(String name) {
     return 'from $name';
   }
-
-  @override
-  String get identifySharedIntro =>
-      'Confirm the e-mail address the photos were shared with to see everything that was shared with you.';
 
   @override
   String shareMessageOverviewLine(String link) {
@@ -4126,7 +4048,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overviewLinkOnce =>
-      'This link is shown only now. Sending it again makes a new one, and this one stops working.';
+      'This link is shown only now. A new one replaces it.';
 
   @override
   String get overviewMessageSubject => 'Photos shared with you';
@@ -4137,7 +4059,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get overviewLinkWithdrawn => 'The overview link was withdrawn.';
+  String get overviewLinkWithdrawn => 'Overview link withdrawn.';
 
   @override
   String contactOverviewIssued(String day) {
@@ -4151,7 +4073,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get identifyAskOverviewAgain =>
-      'Ask a person who shared photos with you to send you your own link to this overview.';
+      'Ask somebody who shared photos with you to send you the link again.';
 
   @override
   String get openInAppLead => 'This page can also be opened in the VAlbum app.';
@@ -4166,7 +4088,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String appLinkConnectBody(String server, String current) {
-    return 'The link leads to the album server $server. This app is connected to $current; switching to the other server signs this device out of $current.';
+    return 'The link leads to the album server $server. Connecting signs this device out of $current.';
   }
 
   @override
@@ -4246,15 +4168,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newsEntryGone =>
-      'This news is no longer there: its photos were moved or deleted, or they arrived more than 90 days ago.';
+  String get newsEntryGone => 'This news is no longer available.';
 
   @override
   String get sharesHeading => 'Shares';
 
   @override
   String get sharesLead =>
-      'What is shared with whom: the links you handed out, and for an administrator every link of the space. Delete a link, take a person off it, or change what it shows.';
+      'What is shared with whom. Delete a link, take a person off it, or change what it shows.';
 
   @override
   String get sharesOpen => 'Show shares';
@@ -4330,7 +4251,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editLinkNote =>
-      'The address of the link stays the same; the change applies from the next visit on.';
+      'The link stays the same. The change applies from the next visit on.';
 
   @override
   String expiryAsNow(String day) {
@@ -4348,12 +4269,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editLinkConfirm => 'Change';
 
   @override
-  String get linkChanged =>
-      'The link was changed. It applies from the next visit on.';
+  String get linkChanged => 'Link changed.';
 
   @override
-  String get linkDeletedDone =>
-      'The link was deleted. Its address no longer opens anything.';
+  String get linkDeletedDone => 'Link deleted.';
 
   @override
   String get recipientRenew => 'Send a new link';
@@ -4377,7 +4296,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipientRemoveMessage =>
-      'Their own link stops working at once; everybody else keeps theirs. The person stays a contact of the space.';
+      'Their own link stops working at once; everybody else keeps theirs. The person stays in your contacts.';
 
   @override
   String recipientRemoved(String name) {
@@ -4391,7 +4310,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shutOutMessage =>
-      'They can no longer open this link, and the browsers they opened it in are signed out. You can let them in again.';
+      'They can no longer open this link. You can let them in again.';
 
   @override
   String shutOutDone(String name) {
@@ -4417,7 +4336,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posterNotPlaying =>
-      'The video shows no picture yet. Start it and pause it at the moment the thumbnail should show.';
+      'Start the video and pause it at the moment the thumbnail should show.';
 
   @override
   String get tileEditAction => 'Edit';
@@ -4434,20 +4353,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get spaceSettingsHeading => 'Space settings';
+  String get spaceSettingsHeading => 'Library settings';
 
   @override
-  String get spaceSettingsLead =>
-      'The name of this space, whether visitors see its public photos, faces, the map and the time zone.';
+  String get spaceSettingsLead => 'Name, visitors, faces, map and time zone.';
 
   @override
-  String get spaceSettingsOpen => 'Space settings…';
+  String get spaceSettingsOpen => 'Library settings…';
 
   @override
-  String get spaceSettingsTitle => 'Space settings';
+  String get spaceSettingsTitle => 'Library settings';
 
   @override
-  String get spaceSettingsAsking => 'Asking the server…';
+  String get spaceSettingsAsking => 'Loading …';
 
   @override
   String spaceSettingsUnavailable(String reason) {
@@ -4459,28 +4377,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceSettingsNameHelp =>
-      'How this space is called, for example in sign-in e-mails and authenticator apps.';
+      'Shown in sign-in e-mails and authenticator apps.';
 
   @override
   String get spaceSettingsAnonymous => 'Visitors see the public photos';
 
   @override
   String get spaceSettingsAnonymousHelp =>
-      'On: anybody who opens the address of this space sees the photos marked Public, without signing in, and changes nothing. Off: nobody sees anything without signing in.';
+      'Whoever opens the address sees the photos marked Public without signing in.';
 
   @override
   String get spaceSettingsFaces => 'Find faces';
 
   @override
   String get spaceSettingsFacesHelp =>
-      'The server looks for faces in every photo, so that you can name the people in them. After switching on, it works through all photos in the background, and the faces take some disk space. Switching off keeps what was found.';
+      'Finds the faces in all photos in the background, so that you can name persons.';
 
   @override
   String get spaceSettingsMap => 'Map address';
 
   @override
   String spaceSettingsMapHelp(String defaultMap, String lon, String lat) {
-    return 'The web address a photo\'s position opens, with $lat and $lon where the position goes. Empty: $defaultMap';
+    return 'Web address of the map; $lat and $lon stand for the position. Empty: $defaultMap';
   }
 
   @override
@@ -4488,7 +4406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String spaceSettingsTimeZoneHelp(String zone) {
-    return 'Where photos were taken that state no time zone, for example Europe/Berlin. Empty: the server\'s time zone, $zone. Photos already read keep their dates.';
+    return 'For photos without a time zone of their own, e.g. Europe/Berlin. Empty: $zone. Applies to photos read from now on.';
   }
 
   @override
@@ -4496,10 +4414,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spaceSettingsInboxHelp =>
-      'New photos from phones and uploads wait here until they are sorted into albums. It can be renamed while it is empty.';
+      'New photos arrive here until they are sorted into albums. The folder can be renamed while it is empty.';
 
   @override
-  String get spaceSettingsSaved => 'Saved. The settings apply at once.';
+  String get spaceSettingsSaved => 'Saved.';
 
   @override
   String spaceSettingsRefused(String reason) {
@@ -4528,8 +4446,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraRollSourcesNoMatch => 'No album matches.';
 
   @override
-  String get cameraRollNoDeviceAlbums =>
-      'The device names no albums to choose from.';
+  String get cameraRollNoDeviceAlbums => 'No albums on this device.';
 
   @override
   String get cameraRollLooking => 'Looking for new photos...';
@@ -4556,7 +4473,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsWhyBody =>
-      'While new photos are uploaded, VAlbum shows a notification with the progress, also with the screen off. Without the permission the upload runs all the same, but you do not see it.';
+      'While new photos are uploaded, VAlbum shows the progress in a notification, also with the screen off.';
 
   @override
   String get notificationsAllow => 'Allow';
@@ -4566,45 +4483,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cameraRollNotificationsOff =>
-      'Notifications are off: new photos are uploaded all the same, but you do not see the progress. Allow VAlbum\'s notifications in the system settings to see it.';
+      'Allow VAlbum\'s notifications in the system settings to see the upload progress.';
 
   @override
-  String get backgroundSyncBusy =>
-      'Another sync was running and took the new photos along.';
+  String get backgroundSyncBusy => 'The new photos are being uploaded.';
 
   @override
-  String get backgroundSyncHandedOver =>
-      'The new photos were handed to the upload.';
+  String get backgroundSyncHandedOver => 'The new photos are being uploaded.';
 
   @override
   String get backgroundNetworkBlocked =>
       'Android blocked the network for the background run';
 
   @override
-  String get spaceSettingsContent => 'Search by content';
+  String get spaceSettingsContent => 'AI search';
 
   @override
   String get spaceSettingsContentHelp =>
-      'The server describes every photo and video in the background, so that it can be found by what it shows. Each photo is sent as a small preview to the embedder service, which may run on another computer and needs seconds to minutes per photo there. The descriptions take about 2 KB per photo on disk. Switching off keeps what was described.';
+      'Analyses every photo and video in the background, so that it is found by what it shows. For that, a small preview goes to the embedding service.';
 
   @override
-  String get spaceSettingsTextThreshold => 'Lowest similarity of an AI search';
+  String get spaceSettingsTextThreshold =>
+      'Minimum similarity of the AI search';
 
   @override
   String get spaceSettingsSimilarThreshold =>
-      'Lowest similarity of “More like this”';
+      'Minimum similarity for \"More like this\"';
 
   @override
   String spaceSettingsThresholdHelp(String score) {
-    return 'A number between 0 and 1: the higher, the fewer and the more similar the photos found. Empty for the built-in $score. A search can set its own with the slider.';
+    return 'A number between 0 and 1; the higher, the fewer photos. Empty: $score.';
   }
 
   @override
-  String get spaceSettingsBurstThreshold => 'Lowest similarity of a burst';
+  String get spaceSettingsBurstThreshold => 'Minimum similarity of a burst';
 
   @override
   String spaceSettingsBurstThresholdHelp(String score) {
-    return 'A number between 0.5 and 1: photos taken within a few minutes of each other are stacked as one burst where they are at least this similar. The higher, the fewer photos stacked. Empty for the built-in $score.';
+    return 'A number between 0.5 and 1. Photos taken shortly after one another that are at least this similar form a burst. Empty: $score.';
   }
 
   @override
@@ -4620,28 +4536,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get catchUpStepContent => 'Content search';
+  String get catchUpStepContent => 'AI search';
 
   @override
   String catchUpContent(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos waiting for the content search',
-      one: '1 photo waiting for the content search',
-      zero: 'No photo waiting for the content search',
+      other: '$count photos waiting for the AI search',
+      one: '1 photo waiting for the AI search',
+      zero: 'No photo waiting for the AI search',
     );
     return '$_temp0';
   }
 
   @override
   String catchUpContentProgress(int described, int total) {
-    return 'Content search: $described of $total photos and videos described';
+    return 'AI search: $described of $total photos and videos analysed';
   }
 
   @override
   String catchUpContentWaiting(String reason) {
-    return 'The content search waits: $reason';
+    return 'The AI search waits: $reason';
   }
 
   @override
@@ -4657,7 +4573,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get catchUpWaiting => 'Nothing runs right now; work is waiting.';
+  String get catchUpWaiting => 'Work is waiting.';
 
   @override
   String get downloadAlbumAction => 'Download album';
@@ -4693,11 +4609,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get similarOff =>
-      'The AI search is switched off in this space, so photos that look alike cannot be found.';
+      'Switch on the AI search in the library settings to find photos that look alike.';
 
   @override
   String similarDescribing(int total, int done) {
-    return 'So far $done of $total photos have been described for the AI search; photos not described yet are missing here.';
+    return 'So far $done of $total photos are analysed. This list is still filling.';
   }
 
   @override
@@ -4772,8 +4688,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusRetryNow => 'Retry now';
 
   @override
-  String get statusRetryStarted =>
-      'Tried again. The problem leaves the list once it is fixed.';
+  String get statusRetryStarted => 'Trying again.';
 
   @override
   String statusRetryAt(int minutes) {
@@ -4800,7 +4715,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusMemberNote =>
-      'What the server works on and what fails there is shown to the administrator of this space.';
+      'The administrator sees the status of the server.';
 
   @override
   String statusStepProgress(String step, int done, int total) {
@@ -4843,7 +4758,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The entries are in this device\'s log below.';
 
   @override
-  String get statusLogSeen => 'Every entry of this device\'s log was seen.';
+  String get statusLogSeen => 'All entries seen.';
 
   @override
   String get statusShowLog => 'Show the log';
@@ -4914,13 +4829,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusCopyPaths => 'Copy all paths';
 
   @override
-  String get statusPathsCopied => 'The paths are on the clipboard.';
+  String get statusPathsCopied => 'Paths copied.';
 
   @override
-  String get statusEmbedder => 'The content search waits for its embedder';
+  String get statusEmbedder =>
+      'The AI search is waiting for the embedding service';
 
   @override
-  String get statusOpenSpaceSettings => 'Space settings';
+  String get statusOpenSpaceSettings => 'Library settings';
 
   @override
   String get statusFaces => 'Faces cannot be detected on this server';
@@ -4935,8 +4851,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusSeeStatusPage => 'Details on the status page';
 
   @override
-  String get statusLinkSubtitle =>
-      'This device\'s log, and what runs and failed, on the status page';
+  String get statusLinkSubtitle => 'What runs, problems and the log';
 
   @override
   String statusAppVersion(String version) {

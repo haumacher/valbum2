@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(invitationRecipientFieldKey), findsOneWidget);
     expect(
-      find.text("A note to yourself: whom this invitation is for. Optional."),
+      find.text("Only you see this. Optional."),
       findsOneWidget,
     );
 

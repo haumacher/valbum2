@@ -261,7 +261,7 @@ void main() {
       expect(find.byKey(const Key("video-preparing")), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key("video-preparing-line"))).data,
-        "The playable version of this video is still being made.",
+        "This video is still being prepared.",
       );
       // And when it asks again (issue #184).
       expect(

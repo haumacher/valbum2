@@ -601,6 +601,12 @@ class PickedTarget {
   const PickedTarget(this.path, {this.newAlbum, this.title = ""});
 }
 
+/// Whether the picker lists a folder of [kind] at all: a saved search is no
+/// target of any move and holds no folders to open, so it is left out —
+/// browsed to, suggested or found (issue #321). A match the server answered
+/// without its tile has no kind and is listed.
+bool pickerOffers(FolderKind? kind) => kind != FolderKind.search;
+
 /// The one line the picker names a folder with, see issue #113.
 ///
 /// Composed from what the entry carries, never read off the folder name: the
@@ -654,7 +660,7 @@ const double _wideCreateButton = 600;
 /// Every level is fetched through the injected [client], so the picker shows
 /// exactly what the server lets this caller see. Every level shown is a
 /// folder of folders: a tap on a folder of folders opens it, a tap on a leaf
-/// — an album, a saved search, which hold no folders — selects
+/// — an album, which holds no folders — selects
 /// it ([FolderPickerState._choose]), and the confirm then acts on the leaf
 /// selected. `Enter` on the keyboard's highlight does what the tap does.
 ///
@@ -664,7 +670,8 @@ const double _wideCreateButton = 600;
 /// every leaf
 /// ([FolderPickerState._refusal]): a leaf the purpose cannot take is shown
 /// disabled, its row saying why, instead of being declined by the server
-/// afterwards or silently doing nothing.
+/// afterwards or silently doing nothing. A saved search is never listed
+/// ([pickerOffers]).
 ///
 /// The one thing the picker creates is the album of issue #114, and only where
 /// [mayCreateAlbum] says the move is looking for one and the caller may add to
@@ -852,8 +859,9 @@ class FolderPickerState extends State<FolderPicker> {
           near,
           source: source ?? const [],
         );
-        if (found.folders.isNotEmpty) {
-          selection = splitPath(found.folders.first.path);
+        var offered = found.folders.where((m) => pickerOffers(m.folder?.kind));
+        if (offered.isNotEmpty) {
+          selection = splitPath(offered.first.path);
         }
       } catch (error) {
         // A suggestion only: the picker opens as it always did. A log line
@@ -931,7 +939,13 @@ class FolderPickerState extends State<FolderPicker> {
     _highlight.reset();
     setState(() {
       _searching = false;
-      _matches = found;
+      _matches = FolderMatches(
+        folders: [
+          for (var match in found.folders)
+            if (pickerOffers(match.folder?.kind)) match,
+        ],
+        more: found.more,
+      );
       _matched = text;
     });
   }
@@ -1028,7 +1042,10 @@ class FolderPickerState extends State<FolderPicker> {
         _listing = resource;
         // The oldest first at every level, see issue #279: the listing opens
         // on the latest year (issue #270), the picker reads through time.
-        _folders = pickerFolders(resource.folders);
+        _folders = pickerFolders([
+          for (var folder in resource.folders)
+            if (pickerOffers(folder.kind)) folder,
+        ]);
       } else {
         _error = AppLocalizations.of(context)!.folderCannotBeShown;
       }
@@ -1050,8 +1067,8 @@ class FolderPickerState extends State<FolderPicker> {
   ///
   /// The one rule for every leaf, browsed to, suggested or found: an image
   /// goes into an album (issue #113) — a collection is an album (issue #307)
-  /// —, an album or a folder into no leaf at all, and nothing into a saved
-  /// search (issue #227). What only the server can answer — whether
+  /// —, an album or a folder into no leaf at all; a saved search is not
+  /// listed ([pickerOffers]). What only the server can answer — whether
   /// the caller may add photos to an album (issue #240) — is asked when the
   /// leaf is chosen, and remembered in [_refused].
   String? _refusal(FolderInfo folder) {
@@ -1062,11 +1079,9 @@ class FolderPickerState extends State<FolderPicker> {
     if (asked != null) {
       return asked;
     }
-    var l10n = AppLocalizations.of(context)!;
-    return switch (folder.kind) {
-      FolderKind.search => l10n.searchTakesNoPhotos,
-      _ => widget.targetIsAlbum ? null : albumHoldsNoFolders(l10n),
-    };
+    return widget.targetIsAlbum
+        ? null
+        : albumHoldsNoFolders(AppLocalizations.of(context)!);
   }
 
   /// Chooses the leaf [folder] as what the confirm acts on, where the
