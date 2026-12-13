@@ -16,18 +16,31 @@ import de.haumacher.imageServer.shared.model.FolderResource;
 import de.haumacher.imageServer.shared.model.ImageGroup;
 import de.haumacher.imageServer.shared.model.ImagePart;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
@@ -42,10 +55,24 @@ import java.util.regex.Pattern;
  * without a sidecar and without a record holding no file is a folder of folders, not an album.
  * </p>
  *
+ * <h2>Freshness</h2>
+ *
  * <p>
- * The descriptions are kept in memory and read again where the folder, its <code>index.json</code>
- * or its analysis record changed since, compared by their modification times; nothing is written,
- * and a query costs a few file times per folder of the space.
+ * The descriptions are kept in memory; nothing is written. Once the background of the space runs
+ * ({@link #start(File)}, issue #329), a query reads them from memory alone and touches the disk
+ * only for a folder it has never seen or one it was told has changed: by the server's own writes
+ * and the background's watches, through {@link ResourceCache.Changes} ({@link #changed(File)},
+ * {@link #changedTree(File)}). What neither sees (a change behind the server's back where no watch
+ * reaches) is found by a walk in the background comparing the modification times of every folder,
+ * its <code>index.json</code> and its analysis record: started with the server, then at most once a
+ * {@link #REFRESH_MILLIS minute} while queries arrive, never inside a query. A query arriving
+ * during that first walk reads what the walk has not reached yet itself, waiting for nothing.
+ * </p>
+ *
+ * <p>
+ * Without a background (the tests, the offline tools) nobody tells the finder anything, so every
+ * query compares those modification times itself, as the {@link ResourceCache} then records a
+ * folder on the request, see <code>faq/folder-finder-freshness.md</code>.
  * </p>
  *
  * <h2>Matching</h2>
@@ -66,7 +93,68 @@ import java.util.regex.Pattern;
  * matches are ordered newest first, the undated behind them, then by path.
  * </p>
  */
-public final class FolderFinder {
+public final class FolderFinder implements ResourceCache.Changes {
+
+	private static final Logger LOG = Logger.getLogger(FolderFinder.class.getName());
+
+	/**
+	 * How long after the start of one background walk a query starts the next one at the earliest,
+	 * see the class comment.
+	 */
+	public static final long REFRESH_MILLIS = 60_000;
+
+	/**
+	 * Every access of the finder to the disk, so that a test can count it, see issue #329: a query
+	 * that nothing changed for reaches none of these.
+	 */
+	interface Disk {
+		/** The modification time of the given file, <code>0</code> where there is none. */
+		long modified(File file);
+
+		/** The entries of the given folder, <code>null</code> where it is no folder (any more). */
+		File[] list(File dir);
+
+		/** The folder's tile as the listing above it shows it, see {@link ResourceCache#folderInfo(File)}. */
+		FolderInfo tile(File dir);
+
+		/** Whether the background recorded the folder, see {@link AnalysisRecord}. */
+		boolean recorded(File dir);
+
+		/** The time the album in the folder spans, see {@link FolderFinder#span(File, FolderInfo)}. */
+		long[] span(File dir, FolderInfo tile);
+
+		/** The disk itself. */
+		Disk FILES = new Disk() {
+			@Override
+			public long modified(File file) {
+				try {
+					return Files.getLastModifiedTime(file.toPath()).to(TimeUnit.NANOSECONDS);
+				} catch (IOException ex) {
+					return 0L;
+				}
+			}
+
+			@Override
+			public File[] list(File dir) {
+				return dir.listFiles();
+			}
+
+			@Override
+			public FolderInfo tile(File dir) {
+				return ResourceCache.folderInfo(dir);
+			}
+
+			@Override
+			public boolean recorded(File dir) {
+				return AnalysisRecord.read(dir) != null;
+			}
+
+			@Override
+			public long[] span(File dir, FolderInfo tile) {
+				return FolderFinder.span(dir, tile);
+			}
+		};
+	}
 
 	/** How many matches are answered where the request does not say. */
 	public static final int DEFAULT_LIMIT = 50;
@@ -123,6 +211,12 @@ public final class FolderFinder {
 		 */
 		private volatile long[] _span;
 
+		/**
+		 * Whether the finder was told that the folder changed since it was read (see
+		 * {@link FolderFinder#changed(File)}): the next query reads it again.
+		 */
+		volatile boolean _stale;
+
 		Known(long folderStamp, long sidecarStamp, long recordStamp, FolderInfo tile, String[] children) {
 			_folderStamp = folderStamp;
 			_sidecarStamp = sidecarStamp;
@@ -141,17 +235,22 @@ public final class FolderFinder {
 		 * {@link FolderFinder#span(File, FolderInfo)}.
 		 *
 		 * <p>
-		 * Read once, on first demand: the search of issue #261 never asks for it. The description
-		 * is replaced as a whole where its folder, sidecar or record changes, so this goes with it.
+		 * Read once: by the background walk (issue #329), else on first demand. The description is
+		 * replaced as a whole where its folder, sidecar or record changes, so this goes with it.
 		 * </p>
 		 */
-		long[] span(File dir) {
+		long[] span(Disk disk, File dir) {
 			long[] result = _span;
 			if (result == null) {
-				result = FolderFinder.span(dir, _tile);
+				result = disk.span(dir, _tile);
 				_span = result;
 			}
 			return result;
+		}
+
+		/** Whether the given modification times are the ones this was read with. */
+		boolean stampedAs(long[] stamps) {
+			return _folderStamp == stamps[0] && _sidecarStamp == stamps[1] && _recordStamp == stamps[2];
 		}
 
 		/** Whether anything below this folder is a folder of the library: not below a collection or a saved search. */
@@ -163,6 +262,35 @@ public final class FolderFinder {
 
 	/** By the absolute path of the folder. */
 	private final Map<String, Known> _known = new ConcurrentHashMap<>();
+
+	/**
+	 * Counts the changes the finder was told of: a folder read while one arrives may have been read
+	 * before it, and is read again by the next query, see {@link #read(File, String, Known, long, long[])}.
+	 */
+	private final AtomicLong _changes = new AtomicLong();
+
+	private volatile Disk _disk = Disk.FILES;
+
+	/**
+	 * The root of the space once the background keeps the finder current, see {@link #start(File)};
+	 * <code>null</code> before: then every query compares the modification times itself.
+	 */
+	private volatile File _root;
+
+	/** See {@link #REFRESH_MILLIS}; for the tests. */
+	private volatile long _refreshMillis = REFRESH_MILLIS;
+
+	/** When the last background walk started, in milliseconds since the epoch. */
+	private volatile long _lastWalk;
+
+	/** Whether a background walk is under way or waiting to run. */
+	private final AtomicBoolean _walking = new AtomicBoolean();
+
+	/** The thread of the background walks; guarded by this. */
+	private ExecutorService _background;
+
+	/** The last background walk started, for the tests; guarded by this. */
+	private Future<?> _walk;
 
 	/**
 	 * The folders below the given folder that match the given text, the best first.
@@ -195,6 +323,7 @@ public final class FolderFinder {
 			result.addFolder(FolderMatch.create().setPath(match._path).setFolder(copy(match._known._tile)));
 		}
 		result.setMore(found.size() > max);
+		refreshLater();
 		return result;
 	}
 
@@ -244,6 +373,7 @@ public final class FolderFinder {
 			result.addFolder(FolderMatch.create().setPath(near._path).setFolder(copy(near._known._tile)));
 		}
 		result.setMore(found.size() > max);
+		refreshLater();
 		return result;
 	}
 
@@ -286,7 +416,7 @@ public final class FolderFinder {
 			}
 			String path = prefix + name;
 			if (description._tile.getKind() == FolderKind.ALBUM) {
-				long[] span = description.span(dir);
+				long[] span = description.span(_disk, dir);
 				if (span[0] > 0 && target.test(child)) {
 					long distance = day < span[0] ? span[0] - day : day > span[1] ? day - span[1] : 0;
 					found.add(new Near(path, description, distance, span[0]));
@@ -484,35 +614,176 @@ public final class FolderFinder {
 			.setEffectiveDate(tile.getEffectiveDate()).setKind(tile.getKind()).setStarred(tile.isStarred());
 	}
 
+	// --- What is known, and how it is kept current, see the class comment. ---
+
 	/**
-	 * What is known of the given folder, read again where it changed, <code>null</code> where it is
-	 * no folder (any more).
+	 * Starts keeping the finder current from the background of the space whose root is given, see
+	 * the class comment: from now on a query reads from memory, and the first walk of the space
+	 * starts right away, on a thread of its own.
+	 */
+	public synchronized void start(File root) {
+		if (_background != null) {
+			return;
+		}
+		_root = normal(root);
+		String name = root.getName();
+		_background = Executors.newSingleThreadExecutor(task -> {
+			Thread thread = new Thread(task, "folder-finder " + name);
+			thread.setDaemon(true);
+			thread.setPriority(Thread.MIN_PRIORITY);
+			return thread;
+		});
+		walkNow();
+	}
+
+	/** Stops the background walks, see {@link ImageServlet#destroy()}. */
+	public synchronized void close() {
+		if (_background != null) {
+			_background.shutdownNow();
+			_background = null;
+		}
+	}
+
+	/**
+	 * The folder (or the file in it) has changed, and so has the listing above it: both are read
+	 * again by the next query, nothing else.
+	 */
+	@Override
+	public void changed(File folder) {
+		File changed = normal(folder);
+		// Counted before marked, see read(...).
+		_changes.incrementAndGet();
+		stale(changed);
+		stale(changed.getParentFile());
+	}
+
+	/**
+	 * Like {@link #changed(File)}, for a change that may reach anywhere below the folder (a folder
+	 * created, renamed, moved, deleted, photographs filed into folders below): every folder below
+	 * it that is known is compared by its modification times here, in the thread of the change, so
+	 * that the next query reads again exactly what changed and walks nothing.
+	 */
+	@Override
+	public void changedTree(File folder) {
+		File changed = normal(folder);
+		changed(changed);
+		if (_root == null) {
+			// Every query compares the times itself.
+			return;
+		}
+		Disk disk = _disk;
+		String below = changed.getPath() + File.separator;
+		for (Map.Entry<String, Known> entry : _known.entrySet()) {
+			Known known = entry.getValue();
+			if (known._stale || !entry.getKey().startsWith(below)) {
+				continue;
+			}
+			if (!known.stampedAs(stamps(disk, new File(entry.getKey())))) {
+				known._stale = true;
+			}
+		}
+	}
+
+	private void stale(File folder) {
+		if (folder == null) {
+			return;
+		}
+		Known known = _known.get(folder.getPath());
+		if (known != null) {
+			known._stale = true;
+		}
+	}
+
+	/**
+	 * What is known of the given folder, <code>null</code> where it is no folder (any more): from
+	 * memory once the background keeps it current, read where it was never read or was told to have
+	 * changed; compared by its modification times before that.
 	 */
 	private Known known(File dir) {
-		String key = dir.getAbsolutePath();
-		long folderStamp = dir.lastModified();
-		if (folderStamp == 0L || !dir.isDirectory()) {
+		if (_root == null) {
+			return validated(normal(dir));
+		}
+		File folder = normal(dir);
+		String key = folder.getPath();
+		Known before = _known.get(key);
+		if (before != null && !before._stale) {
+			return before;
+		}
+		long changes = _changes.get();
+		return read(folder, key, before, changes, stamps(_disk, folder));
+	}
+
+	/** What is known of the given folder, read again where its modification times differ. */
+	private Known validated(File folder) {
+		String key = folder.getPath();
+		long changes = _changes.get();
+		long[] stamps = stamps(_disk, folder);
+		Known before = _known.get(key);
+		if (before != null && !before._stale && before.stampedAs(stamps)) {
+			return before;
+		}
+		return read(folder, key, before, changes, stamps);
+	}
+
+	/** The modification times of the folder, its <code>index.json</code> and its analysis record. */
+	private static long[] stamps(Disk disk, File dir) {
+		long folderStamp = disk.modified(dir);
+		if (folderStamp == 0L) {
+			return new long[] { 0L, 0L, 0L };
+		}
+		return new long[] { folderStamp, disk.modified(new File(dir, "index.json")),
+			disk.modified(AnalysisRecord.fileOf(dir)) };
+	}
+
+	/**
+	 * Reads the given folder.
+	 *
+	 * @param changes
+	 *        How many changes the finder had been told of before anything of the folder was read: a
+	 *        change told while it was read may have come too late for what was read, so the folder
+	 *        is read again by the next query.
+	 */
+	private Known read(File dir, String key, Known before, long changes, long[] stamps) {
+		Disk disk = _disk;
+		File[] entries = stamps[0] == 0L ? null : disk.list(dir);
+		if (entries == null) {
 			forget(key);
 			return null;
 		}
-		long sidecarStamp = new File(dir, "index.json").lastModified();
-		long recordStamp = AnalysisRecord.fileOf(dir).lastModified();
-		Known before = _known.get(key);
-		if (before != null && before._folderStamp == folderStamp && before._sidecarStamp == sidecarStamp
-			&& before._recordStamp == recordStamp) {
-			return before;
+		List<String> children = new ArrayList<>();
+		boolean holdsFiles = false;
+		for (File entry : entries) {
+			if (!PhotoSearch.isLibraryEntry(entry.getName())) {
+				continue;
+			}
+			if (entry.isDirectory()) {
+				children.add(entry.getName());
+			} else {
+				holdsFiles = true;
+			}
 		}
-		Known now = read(dir, folderStamp, sidecarStamp, recordStamp);
+		children.sort(null);
+		FolderInfo tile = disk.tile(dir);
+		if (tile.getKind() == FolderKind.ALBUM && !holdsFiles && stamps[1] == 0L && !disk.recorded(dir)) {
+			// Not recorded yet and holding no file: a folder of folders, which the tile of a listing
+			// only learns from the background's record, see ResourceCache#folderInfo(File).
+			tile = FolderInfo.create().setName(tile.getName()).setTitle(tile.getTitle())
+				.setSubTitle(tile.getSubTitle()).setEffectiveDate(tile.getEffectiveDate()).setKind(FolderKind.FOLDER);
+		}
+		Known now = new Known(stamps[0], stamps[1], stamps[2], tile, children.toArray(NO_NAMES));
 		if (before != null) {
 			// A subfolder that is gone is forgotten with everything below it.
 			List<String> kept = Arrays.asList(now._children);
 			for (String child : before._children) {
 				if (!kept.contains(child)) {
-					forget(new File(dir, child).getAbsolutePath());
+					forget(key + File.separator + child);
 				}
 			}
 		}
 		_known.put(key, now);
+		if (_changes.get() != changes) {
+			now._stale = true;
+		}
 		return now;
 	}
 
@@ -524,31 +795,87 @@ public final class FolderFinder {
 		_known.keySet().removeIf(other -> other.startsWith(below));
 	}
 
-	private static Known read(File dir, long folderStamp, long sidecarStamp, long recordStamp) {
-		File[] entries = dir.listFiles();
-		List<String> children = new ArrayList<>();
-		boolean holdsFiles = false;
-		if (entries != null) {
-			for (File entry : entries) {
-				if (!PhotoSearch.isLibraryEntry(entry.getName())) {
+	/** The given file as the finder keys it: absolute, normalised. */
+	private static File normal(File file) {
+		return file.toPath().toAbsolutePath().normalize().toFile();
+	}
+
+	/** Starts a background walk where the last one started a {@link #REFRESH_MILLIS minute} ago. */
+	private void refreshLater() {
+		if (_root != null && System.currentTimeMillis() - _lastWalk >= _refreshMillis) {
+			walkNow();
+		}
+	}
+
+	/** Starts a background walk unless one is under way. */
+	private synchronized void walkNow() {
+		if (_background == null || !_walking.compareAndSet(false, true)) {
+			return;
+		}
+		_lastWalk = System.currentTimeMillis();
+		try {
+			_walk = _background.submit((Runnable) this::walk);
+		} catch (RejectedExecutionException ex) {
+			_walking.set(false);
+		}
+	}
+
+	/**
+	 * The background walk: every folder a query reaches compared by its modification times and
+	 * read again where they differ, a folder that is gone forgotten.
+	 */
+	private void walk() {
+		try {
+			File root = _root;
+			Deque<File> pending = new ArrayDeque<>();
+			pending.add(root);
+			while (!pending.isEmpty() && !Thread.currentThread().isInterrupted()) {
+				File dir = pending.removeFirst();
+				Known known = validated(dir);
+				if (known == null) {
 					continue;
 				}
-				if (entry.isDirectory()) {
-					children.add(entry.getName());
-				} else {
-					holdsFiles = true;
+				if (known._tile.getKind() == FolderKind.ALBUM) {
+					// Read here rather than by the first suggestion of a move.
+					known.span(_disk, dir);
+				}
+				if (!known.descends()) {
+					continue;
+				}
+				for (String name : known._children) {
+					File child = new File(dir, name);
+					if (!Inboxes.isInbox(child)) {
+						pending.add(child);
+					}
 				}
 			}
+		} catch (RuntimeException ex) {
+			LOG.log(Level.WARNING, "Cannot look through the folders of '" + _root + "': " + ex.getMessage(), ex);
+		} finally {
+			_walking.set(false);
 		}
-		children.sort(null);
-		FolderInfo tile = ResourceCache.folderInfo(dir);
-		if (tile.getKind() == FolderKind.ALBUM && !holdsFiles && sidecarStamp == 0L
-			&& AnalysisRecord.read(dir) == null) {
-			// Not recorded yet and holding no file: a folder of folders, which the tile of a listing
-			// only learns from the background's record, see ResourceCache#folderInfo(File).
-			tile = FolderInfo.create().setName(tile.getName()).setTitle(tile.getTitle())
-				.setSubTitle(tile.getSubTitle()).setEffectiveDate(tile.getEffectiveDate()).setKind(FolderKind.FOLDER);
+	}
+
+	// --- For the tests. ---
+
+	/** Counts or slows the finder's access to the disk. */
+	void setDisk(Disk disk) {
+		_disk = disk;
+	}
+
+	/** Lets queries start background walks at the given distance instead of {@link #REFRESH_MILLIS}. */
+	void setRefreshMillis(long millis) {
+		_refreshMillis = millis;
+	}
+
+	/** Waits for the last background walk started. */
+	void awaitWalk() throws Exception {
+		Future<?> walk;
+		synchronized (this) {
+			walk = _walk;
 		}
-		return new Known(folderStamp, sidecarStamp, recordStamp, tile, children.toArray(NO_NAMES));
+		if (walk != null) {
+			walk.get(1, TimeUnit.MINUTES);
+		}
 	}
 }
