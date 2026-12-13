@@ -2172,7 +2172,8 @@ class ImageViewState extends State<ImageView>
             var imgY = (_gestureFocus.dy - _gestureTy) / _gestureScale;
 
             var focus = details.localFocalPoint;
-            tx.setCustom(
+            // Within the limits of the page (issue #344).
+            tx.place(
               focus.dx - imgX * newScale,
               focus.dy - imgY * newScale,
               newScale,

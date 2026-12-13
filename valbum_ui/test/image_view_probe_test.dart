@@ -25,12 +25,15 @@ void main() {
     var x0 = imgX(), y0 = imgY();
     t.zoom(1, 300, 100);
     t.zoom(1, 300, 100);
-    expect(imgX(), closeTo(x0, 1e-9));
+    // 0.288: the picture is 576 x 864, narrower than the page and so centred
+    // across it (issue #344); upwards the point stays under the cursor.
+    expect(imgX(), isNot(closeTo(x0, 1e-9)));
+    expect(t.tx, closeTo((800 - 2000 * t.scale) / 2, 1e-9));
     expect(imgY(), closeTo(y0, 1e-9));
     // A zoom about another point keeps *that* point instead.
-    var x1 = (500 - t.tx) / t.scale, y1 = (400 - t.ty) / t.scale;
+    var y1 = (400 - t.ty) / t.scale;
     t.zoom(1, 500, 400);
-    expect((500 - t.tx) / t.scale, closeTo(x1, 1e-9));
+    expect(t.tx, closeTo((800 - 2000 * t.scale) / 2, 1e-9));
     expect((400 - t.ty) / t.scale, closeTo(y1, 1e-9));
     // Zooming out three times returns exactly to the fitted state.
     t.zoom(-1, 0, 0);

@@ -164,13 +164,48 @@ class ImageTransform {
   /// Whether the image is shown fitted and centered, see [reset].
   bool get isInitial => _initial;
 
-  /// Applies a custom zoom and pan, see [isInitial].
+  /// Applies a custom zoom and pan as it is, see [isInitial].
+  ///
+  /// Unlimited: for the fitted image moved on purpose (the drag that pages,
+  /// its sliding back). Every free placement goes through [place] (#344).
   void setCustom(double tx, double ty, double scale) {
     _tx = tx;
     _ty = ty;
     _scale = scale;
     _initial = false;
   }
+
+  /// Places the image freely — a pan, a pinch, the wheel, a click — within
+  /// the limits of the page (issue #344).
+  ///
+  /// The one rule every free placement goes through: the scale is never below
+  /// [fitScale] (which is never below pixel by pixel for a picture smaller
+  /// than the page), and a placement that reaches it shows the fitted image
+  /// ([reset], [isInitial] again, so that the next drag pages). Along each
+  /// axis an image at least as large as the page never shows an edge inside
+  /// it — no black border beside a zoomed picture — and a smaller one is
+  /// centred. What is asked within the limits is kept as it is, so a pinch
+  /// keeps the point it grabbed under the fingers as far as they allow.
+  ///
+  /// Not for the drag of the fitted image that pages to its neighbour, nor
+  /// for its sliding back: those move the fitted image on purpose, see
+  /// [setCustom].
+  void place(double tx, double ty, double scale) {
+    if (scale <= fitScale) {
+      reset();
+      return;
+    }
+    setCustom(
+      _limit(tx, width * scale, pageWidth),
+      _limit(ty, height * scale, pageHeight),
+      scale,
+    );
+  }
+
+  /// The translation [t] of an image of [size] along an axis of the page of
+  /// [pageSize], limited by the rule of [place].
+  static double _limit(double t, double size, double pageSize) =>
+      size >= pageSize ? t.clamp(pageSize - size, 0.0) : (pageSize - size) / 2;
 
   /// Shows the image fitted into the viewport and centered.
   void reset() {
@@ -183,32 +218,19 @@ class ImageTransform {
   /// Zooms by 20% around the given position in page coordinates.
   ///
   /// A positive [direction] zooms in, a negative one zooms out. Zooming out to
-  /// (or below) the fitted scale snaps back to the fitted state, see [reset].
+  /// (or below) the fitted scale snaps back to the fitted state; in and out
+  /// alike the image stays within the limits of [place] (issue #344).
   void zoom(double direction, double posX, double posY) {
     if (direction == 0) {
       return;
     }
     var newScale = _scale * (1 + direction.sign * 0.2);
-    if (newScale <= fitScale) {
-      reset();
-      return;
-    }
 
     // The point of the image that should stay under the given position.
     var imgX = (posX - _tx) / _scale;
     var imgY = (posY - _ty) / _scale;
 
-    var newTx = posX - imgX * newScale;
-    var newTy = posY - imgY * newScale;
-
-    if (direction < 0) {
-      // When zooming out, distribute the empty space evenly, so that the image
-      // approaches its centered position as the fitted scale is reached again.
-      newTx = _distribute(newTx, width * newScale, pageWidth);
-      newTy = _distribute(newTy, height * newScale, pageHeight);
-    }
-
-    setCustom(newTx, newTy, newScale);
+    place(posX - imgX * newScale, posY - imgY * newScale, newScale);
   }
 
   /// Toggles between the fitted state and a pixel-by-pixel display anchored at
@@ -222,25 +244,8 @@ class ImageTransform {
     const newScale = 1.0;
     var imgX = (posX - _tx) / _scale;
     var imgY = (posY - _ty) / _scale;
-    setCustom(posX - imgX * newScale, posY - imgY * newScale, newScale);
-  }
-
-  /// Shifts the translation so that empty space is distributed evenly.
-  ///
-  /// [t] is the translation of the image along one axis, [size] its size along
-  /// that axis and [pageSize] the size of the viewport along that axis. The
-  /// shift is limited so that a side that was filled before does not become
-  /// empty.
-  static double _distribute(double t, double size, double pageSize) {
-    var paddingStart = t;
-    var paddingEnd = pageSize - size - t;
-    if (paddingStart <= 0 && paddingEnd <= 0) {
-      return t;
-    }
-
-    var shift = (paddingEnd - paddingStart) / 2;
-    var amount = min(shift.abs(), max(paddingStart, paddingEnd));
-    return t + amount * shift.sign;
+    // Within the limits of the page, see [place] and issue #344.
+    place(posX - imgX * newScale, posY - imgY * newScale, newScale);
   }
 
   /// The transformation mapping the raw image onto the viewport.
