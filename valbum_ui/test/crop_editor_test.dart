@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide Orientation;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -93,8 +94,22 @@ Future<void> drag(
   Offset to, {
   PointerDeviceKind kind = PointerDeviceKind.mouse,
 }) async {
-  var start = at(tester, from.dx, from.dy);
-  var end = at(tester, to.dx, to.dy);
+  await dragAt(tester, at(tester, from.dx, from.dy), at(tester, to.dx, to.dy),
+      kind: kind);
+}
+
+/// The global position [pixels] logical pixels away from the normalised point
+/// ([x], [y]) of the picture — outside it where it points away.
+Offset beside(WidgetTester tester, double x, double y, Offset pixels) =>
+    at(tester, x, y) + pixels;
+
+/// Drags from one global position to another, in steps.
+Future<void> dragAt(
+  WidgetTester tester,
+  Offset start,
+  Offset end, {
+  PointerDeviceKind kind = PointerDeviceKind.mouse,
+}) async {
   var gesture = await tester.startGesture(start, kind: kind);
   for (var i = 1; i <= 5; i++) {
     await gesture.moveTo(Offset.lerp(start, end, i / 5)!);
@@ -316,6 +331,224 @@ void main() {
     var drawn = current(tester);
     expect(drawn.width * rect.width / (drawn.height * rect.height),
         closeTo(0.5, 1e-6));
+  });
+
+  group("the handles at the picture's edge (#326)", () {
+    // Each corner: where it lies, normalised, and where it is pulled to — a
+    // normalised square, which under the image ratio is the picture's own.
+    const corners = [
+      ("top-left", 0.0, 0.0, Offset(0.4, 0.4)),
+      ("top-right", 1.0, 0.0, Offset(0.6, 0.4)),
+      ("bottom-right", 1.0, 1.0, Offset(0.6, 0.6)),
+      ("bottom-left", 0.0, 1.0, Offset(0.4, 0.6)),
+    ];
+
+    /// [pixels] away from the corner ([x], [y]), outward where positive.
+    Offset outward(double x, double y, double pixels) =>
+        Offset(x == 0 ? -pixels : pixels, y == 0 ? -pixels : pixels);
+
+    /// The frame from the corner opposite ([x], [y]) to [to].
+    Rect anchored(double x, double y, Offset to) =>
+        Rect.fromPoints(Offset(1 - x, 1 - y), to);
+
+    /// Leaves the editor open now by Cancel, so another can be opened.
+    Future<void> leave(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key("crop-cancel")));
+      await tester.pumpAndSettle();
+    }
+
+    for (var aspect in ["image", "free"]) {
+      for (var (name, x, y, to) in corners) {
+        for (var (where, pixels) in [("outside", 3.0), ("inside", -3.0)]) {
+          testWidgets(
+              "the $name corner of the whole frame, taken 3 px $where with "
+              "the mouse, resizes ($aspect)", (tester) async {
+            await pumpEditor(tester, photo());
+            await tester.tap(find.byKey(Key("crop-aspect-$aspect")));
+            await tester.pumpAndSettle();
+            await dragAt(tester, beside(tester, x, y, outward(x, y, pixels)),
+                at(tester, to.dx, to.dy));
+            var rect = current(tester);
+            expectRect(rect, anchored(x, y, to));
+            if (aspect == "image") {
+              expect(pixelRatio(rect), closeTo(2, 1e-6));
+            }
+          });
+        }
+      }
+    }
+
+    for (var (name, x, y, out, to, expected) in [
+      (
+        "top",
+        0.5,
+        0.0,
+        const Offset(0, -3),
+        const Offset(0.5, 0.3),
+        const Rect.fromLTRB(0, 0.3, 1, 1)
+      ),
+      (
+        "right",
+        1.0,
+        0.5,
+        const Offset(3, 0),
+        const Offset(0.7, 0.5),
+        const Rect.fromLTRB(0, 0, 0.7, 1)
+      ),
+      (
+        "bottom",
+        0.5,
+        1.0,
+        const Offset(0, 3),
+        const Offset(0.5, 0.7),
+        const Rect.fromLTRB(0, 0, 1, 0.7)
+      ),
+      (
+        "left",
+        0.0,
+        0.5,
+        const Offset(-3, 0),
+        const Offset(0.3, 0.5),
+        const Rect.fromLTRB(0.3, 0, 1, 1)
+      ),
+    ]) {
+      testWidgets(
+          "the $name edge of the whole frame, taken just outside, "
+          "moves alone (free)", (tester) async {
+        await pumpEditor(tester, photo());
+        await tester.tap(find.byKey(const Key("crop-aspect-free")));
+        await tester.pumpAndSettle();
+        await dragAt(
+            tester, beside(tester, x, y, out), at(tester, to.dx, to.dy));
+        expectRect(current(tester), expected);
+      });
+    }
+
+    testWidgets(
+        "20 px beside a corner: out of the mouse's reach, in a finger's",
+        (tester) async {
+      await pumpEditor(tester, photo());
+      var corner = beside(tester, 1, 1, const Offset(20, 20));
+      await dragAt(tester, corner, at(tester, 0.6, 0.6));
+      expectRect(current(tester), const Rect.fromLTWH(0, 0, 1, 1));
+      await dragAt(tester, corner, at(tester, 0.6, 0.6),
+          kind: PointerDeviceKind.touch);
+      expectRect(current(tester), const Rect.fromLTRB(0, 0, 0.6, 0.6));
+    });
+
+    testWidgets("beside the picture, away from a handle, nothing happens",
+        (tester) async {
+      // The whole frame, the mouse 20 px above the top edge.
+      var outcome = await pumpEditor(tester, photo());
+      var above = beside(tester, 0.3, 0, const Offset(0, -20));
+      await dragAt(tester, above, at(tester, 0.6, 0.6));
+      expectRect(current(tester), const Rect.fromLTWH(0, 0, 1, 1));
+      await tester.tapAt(above, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(outcome.closed, isFalse, reason: "a tap beside does not apply");
+
+      // A smaller frame, a finger beside the picture's corner.
+      await leave(tester);
+      outcome = await pumpEditor(
+          tester, photo(crop: Crop(x: 0.4, y: 0.4, w: 0.2, h: 0.2)));
+      var frame = current(tester);
+      var corner = beside(tester, 0, 0, const Offset(-20, -20));
+      await dragAt(tester, corner, at(tester, 0.3, 0.3),
+          kind: PointerDeviceKind.touch);
+      expectRect(current(tester), frame);
+      await tester.tapAt(corner);
+      await tester.pumpAndSettle();
+      expect(outcome.closed, isFalse, reason: "a tap beside does not apply");
+    });
+
+    testWidgets("a corner of a smaller frame at the picture's corner",
+        (tester) async {
+      await pumpEditor(
+          tester, photo(crop: Crop(x: 0.5, y: 0.5, w: 0.5, h: 0.5)));
+      await dragAt(tester, beside(tester, 1, 1, const Offset(3, 3)),
+          at(tester, 0.8, 0.8));
+      expectRect(current(tester), const Rect.fromLTRB(0.5, 0.5, 0.8, 0.8));
+    });
+
+    for (var (size, label) in [
+      (const Size(1000, 800), "wide"),
+      (const Size(600, 900), "tall"),
+    ]) {
+      testWidgets(
+          "a turned photograph in a $label editor: corners from outside",
+          (tester) async {
+        // 2000 x 1000 turned a quarter: shown 1000 x 2000.
+        for (var (_, x, y, to) in corners) {
+          await pumpEditor(tester, photo(orientation: Orientation.rotL),
+              size: size);
+          await dragAt(tester, beside(tester, x, y, outward(x, y, 3)),
+              at(tester, to.dx, to.dy));
+          var rect = current(tester);
+          expectRect(rect, anchored(x, y, to));
+          var picture = pictureRect(tester);
+          expect(rect.width * picture.width / (rect.height * picture.height),
+              closeTo(0.5, 1e-6),
+              reason: "the image ratio, 1:2");
+          await leave(tester);
+        }
+        await pumpEditor(tester, photo(orientation: Orientation.rotL),
+            size: size);
+        await dragAt(tester, beside(tester, 0, 0, const Offset(-20, -20)),
+            at(tester, 0.4, 0.4),
+            kind: PointerDeviceKind.touch);
+        expectRect(current(tester), const Rect.fromLTRB(0.4, 0.4, 1, 1));
+      });
+    }
+
+    testWidgets("the cursor shows what a press would do", (tester) async {
+      MouseCursor? cursor() =>
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+      await pumpEditor(tester, photo());
+      var mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      Future<MouseCursor?> over(Offset position) async {
+        await mouse.moveTo(position);
+        await tester.pump();
+        return cursor();
+      }
+
+      expect(await over(beside(tester, 1, 1, const Offset(3, 3))),
+          SystemMouseCursors.resizeUpLeftDownRight);
+      expect(await over(beside(tester, 0, 0, const Offset(-3, -3))),
+          SystemMouseCursors.resizeUpLeftDownRight);
+      expect(await over(beside(tester, 1, 0, const Offset(-3, 3))),
+          SystemMouseCursors.resizeUpRightDownLeft);
+      expect(await over(beside(tester, 0.5, 0, const Offset(0, -3))),
+          SystemMouseCursors.resizeUpDown);
+      expect(await over(beside(tester, 0, 0.5, const Offset(-3, 0))),
+          SystemMouseCursors.resizeLeftRight);
+      expect(await over(at(tester, 0.5, 0.5)), SystemMouseCursors.precise,
+          reason: "a press inside the whole frame draws");
+      expect(await over(beside(tester, 0.3, 0, const Offset(0, -20))),
+          SystemMouseCursors.basic,
+          reason: "a press beside the picture does nothing");
+
+      await leave(tester);
+      await pumpEditor(
+          tester, photo(crop: Crop(x: 0.4, y: 0.4, w: 0.2, h: 0.2)));
+      expect(await over(at(tester, 0.5, 0.5)), SystemMouseCursors.move);
+      expect(await over(at(tester, 0.1, 0.1)), SystemMouseCursors.precise);
+    });
+
+    testWidgets("hovering leaves the picture as it is", (tester) async {
+      await pumpEditor(tester, photo());
+      var picture = tester.element(find.byKey(const Key("crop-picture")));
+      var widgetBefore = picture.widget;
+      var mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: at(tester, 0.5, 0.5));
+      await mouse.moveTo(beside(tester, 1, 1, const Offset(3, 3)));
+      await tester.pump();
+      expect(tester.element(find.byKey(const Key("crop-picture"))).widget,
+          same(widgetBefore),
+          reason: "the cursor changes without rebuilding the picture");
+    });
   });
 
   testWidgets("works at phone size", (tester) async {
