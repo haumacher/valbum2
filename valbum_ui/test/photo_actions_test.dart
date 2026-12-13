@@ -202,6 +202,10 @@ void main() {
   group('"Show in album" (issue #289)', () {
     Future<void> showInAlbum(WidgetTester tester, String name) async {
       await rightClick(tester, name);
+      // The editor's menu is long since #327: scrolled to the entry.
+      await tester
+          .ensureVisible(find.byKey(const Key("tile-context-show-in-album")));
+      await settle(tester);
       expect(
           find.byKey(const Key("tile-context-show-in-album")), findsOneWidget);
       expect(
@@ -271,6 +275,91 @@ void main() {
       await rightClick(tester, "trip/a.jpg");
       expect(menuOpen(), isTrue);
       expect(find.byKey(const Key("tile-context-show-in-album")), findsNothing);
+    });
+  });
+
+  group('writing at once (issue #327)', () {
+    var edit = Rights.ofNames(const [rightView, rightDownload, rightEdit]);
+    PhotoFacts facts(
+      PhotoView view,
+      PhotoMode mode, {
+      bool knowsSource = true,
+      bool showsSidecar = true,
+      bool shareLink = false,
+      Rights? rights,
+    }) =>
+        PhotoFacts(
+          view: view,
+          mode: mode,
+          rights: rights ?? edit,
+          signedIn: true,
+          shareLink: shareLink,
+          knowsSource: knowsSource,
+          showsSidecar: showsSidecar,
+        );
+
+    test('is wherever one photo\'s menu is shown outside a selection', () {
+      for (var view in [
+        PhotoView.album,
+        PhotoView.savedSearch,
+        PhotoView.search,
+        PhotoView.news,
+        PhotoView.viewer,
+      ]) {
+        expect(facts(view, PhotoMode.view).writesSource, isTrue,
+            reason: "$view");
+      }
+      expect(facts(PhotoView.album, PhotoMode.edit).writesSource, isFalse,
+          reason: "the edit mode writes into its buffer");
+      expect(facts(PhotoView.album, PhotoMode.select).writesSource, isFalse);
+      expect(facts(PhotoView.inbox, PhotoMode.select).writesSource, isFalse);
+      expect(
+          facts(PhotoView.album, PhotoMode.view, knowsSource: false)
+              .writesSource,
+          isFalse,
+          reason: "nowhere to write to");
+      expect(
+          facts(PhotoView.album, PhotoMode.view, shareLink: true).writesSource,
+          isFalse);
+      expect(
+          facts(PhotoView.album, PhotoMode.view,
+                  rights: Rights.ofNames(const [rightView]))
+              .writesSource,
+          isFalse);
+    });
+
+    test('the moment of a video is the viewer\'s alone; its reset is not',
+        () {
+      var video = ImagePart(
+          name: "v.mp4",
+          kind: ImageKind.video,
+          poster: VideoPoster(millis: 1200));
+      for (var view in [PhotoView.album, PhotoView.search, PhotoView.news]) {
+        var tile = facts(view, PhotoMode.view);
+        expect(PhotoAction.usePoster.offeredOn(video, tile), isFalse,
+            reason: "$view: a thumbnail has no player");
+        expect(PhotoAction.resetPoster.offeredOn(video, tile), isTrue,
+            reason: "$view");
+        expect(PhotoAction.crop.offeredOn(ImagePart(name: "a.jpg"), tile),
+            isTrue,
+            reason: "$view");
+      }
+      var viewer = facts(PhotoView.viewer, PhotoMode.view);
+      expect(PhotoAction.usePoster.offeredOn(video, viewer), isTrue);
+    });
+
+    test('a reference is taken out of the sidecar shown alone', () {
+      var reference = ImagePart(
+          name: "a.jpg", ref: PhotoRef(hash: "abc", path: "trip/a.jpg"));
+      expect(
+          PhotoAction.removeReference
+              .offeredOn(reference, facts(PhotoView.album, PhotoMode.view)),
+          isTrue);
+      expect(
+          PhotoAction.removeReference.offeredOn(reference,
+              facts(PhotoView.news, PhotoMode.view, showsSidecar: false)),
+          isFalse,
+          reason: "the copy of an album an entry of the bell shows");
     });
   });
 }

@@ -191,13 +191,20 @@ class PhotoFacts {
   /// Whether the view offers its edit mode, its own rule.
   final bool mayEnterEdit;
 
-  /// Whether the view knows the album its photo lies in ([photoSourceOf]):
-  /// the viewer's question alone, which writes a crop, a poster or a face
-  /// there at once (issue #294). For the viewer [rights] are the rights on
+  /// Whether the view knows the album the photo of the menu lies in
+  /// ([photoSourceOf]), where what is done to the photo outside a mode with
+  /// a selection is written at once (issues #294, #327): set by the viewer
+  /// for the photo shown, by a grid in its view mode for the photo of the
+  /// tile asked ([PhotoActionHost.photoFactsOn]). [rights] are the rights on
   /// that album — the album's own where the photo lies in the album shown,
   /// and otherwise those of a member (the only caller told where a photo
   /// lies), which are the same in every folder of the space.
   final bool knowsSource;
+
+  /// Whether the view shows a sidecar of its own — an album, a collection,
+  /// a saved search — out of which a reference is taken; not the answer of
+  /// a search, nor the copy of an album an entry of the bell shows.
+  final bool showsSidecar;
 
   /// Whether the space looks for faces, so that faces can be named (#147).
   final bool findsFaces;
@@ -220,6 +227,7 @@ class PhotoFacts {
     this.maySelect = false,
     this.mayEnterEdit = false,
     this.knowsSource = false,
+    this.showsSidecar = false,
     this.findsFaces = false,
     this.inInbox = false,
     this.searchesContent = false,
@@ -259,19 +267,20 @@ class PhotoFacts {
       (mode == PhotoMode.edit && view != PhotoView.inbox) ||
       (view == PhotoView.inbox && mayWrite);
 
-  /// Whether the viewer writes into the album its photo lies in, at once
-  /// (issue #294): it knows that album ([knowsSource]) and may write it.
-  /// Wherever the viewer was opened from — the album, a collection, a saved
-  /// or an unsaved search, an entry of the bell — and whether or not the
-  /// album's edit session is on: a crop, a poster and a face are written at
-  /// once, and need none.
-  bool get writesSource => view == PhotoView.viewer && knowsSource && mayWrite;
+  /// Whether what is done to the one photo of the menu is written into the
+  /// album it lies in, at once (issues #294, #327): wherever the view shows
+  /// one photo's menu outside a mode with a selection — the viewer, a tile
+  /// of an album in its view mode, of a saved search, of the search, of an
+  /// entry of the bell —, knows that album ([knowsSource]) and may write
+  /// it. In the viewer whether or not the album's edit session is on: the
+  /// session decides only where the change goes, see `photo_writer.dart`.
+  bool get writesSource => mode == PhotoMode.view && knowsSource && mayWrite;
 
   /// Whether the properties dialog edits the description, rather than only
-  /// showing what the photo is: in the viewer whoever [writesSource] (the
-  /// edit session decides only where the change goes), on a tile the edit
-  /// mode; never in an inbox (#136).
-  bool get editsProperties => view == PhotoView.viewer
+  /// showing what the photo is: outside a mode with a selection whoever
+  /// [writesSource], in the edit mode of a grid always; never in an inbox
+  /// (#136).
+  bool get editsProperties => mode == PhotoMode.view
       ? writesSource && !inInbox
       : mode == PhotoMode.edit && view != PhotoView.inbox;
 }
@@ -295,6 +304,11 @@ abstract mixin class PhotoActionHost {
 
   /// What the view says about itself.
   PhotoFacts get photoFacts;
+
+  /// What the view says about itself for the menu of the photo of [tile]:
+  /// [photoFacts], and where the view knows it, the album that photo lies in
+  /// ([PhotoFacts.knowsSource], issue #327).
+  PhotoFacts photoFactsOn(PhotoTile tile) => photoFacts;
 
   /// How many photos an action on the selection acts on, asked by its label.
   int get actedOnCount;
@@ -530,9 +544,9 @@ class PhotoAction {
   );
 
   /// Moves the selection into another album (#47, #121) — a reference moves
-  /// as a reference (#307); never out of a search, whose photos lie
-  /// elsewhere. The viewer moves the photo shown out of the album it lies in,
-  /// at once (#322).
+  /// as a reference (#307); never the selection of a search, whose photos lie
+  /// elsewhere. Outside a mode with a selection the photo of the menu moves
+  /// out of the album it lies in, at once (#322, #327).
   static final PhotoAction move = PhotoAction._(
     id: "move",
     icon: Icons.drive_file_move,
@@ -551,8 +565,9 @@ class PhotoAction {
   /// editor, into the trash folder by a contributor of an inbox. Never in a
   /// search, which has no trash of its own, and never a reference, whose
   /// photo is put into the trash of its own album: a reference is removed
-  /// from the album ([removeReference], #307). The viewer rates the photo
-  /// shown as trash in the album it lies in (#322).
+  /// from the album ([removeReference], #307). Outside a mode with a
+  /// selection the photo of the menu is rated as trash in the album it lies
+  /// in (#322, #327).
   static final PhotoAction delete = PhotoAction._(
     id: "delete",
     icon: Icons.delete_outline,
@@ -567,8 +582,9 @@ class PhotoAction {
     run: (host, tile) => host.deletePhotos(tile),
   );
 
-  /// Labels the selection (#213), into the edit buffer; in the viewer the
-  /// photo shown, in the album it lies in (#322). An inbox keeps no label.
+  /// Labels the selection (#213), into the edit buffer; outside a mode with a
+  /// selection the photo of the menu, in the album it lies in (#322, #327).
+  /// An inbox keeps no label.
   static final PhotoAction labels = PhotoAction._(
     id: "label",
     icon: Icons.label_outline,
@@ -600,16 +616,18 @@ class PhotoAction {
 
   /// Takes the references of the selection out of the album (#221, #307):
   /// the photos stay in their own albums. Offered on a reference, where
-  /// [delete] is not; in the viewer on the reference shown (#322).
+  /// [delete] is not; outside a mode with a selection on the reference of
+  /// the menu (#322, #327).
   static final PhotoAction removeReference = PhotoAction._(
     id: "remove-from-collection",
     icon: Icons.link_off,
     onSelection: true,
     label: (l10n, _, __) => l10n.removeReference,
     applies: (image) => isReference(image),
+    // Out of the sidecar shown, which holds it.
     allowed: (facts) =>
         (facts.view == PhotoView.album && facts.mode == PhotoMode.edit) ||
-        facts.writesSource,
+        (facts.writesSource && facts.showsSidecar),
     run: (host, tile) => host.removeReferences(tile),
   );
 
@@ -690,8 +708,9 @@ class PhotoAction {
     },
   );
 
-  /// Corrects the recording time of the selection (#77), in the viewer of
-  /// the photo shown (#322); a file that cannot be read has none (#253).
+  /// Corrects the recording time of the selection (#77), outside a mode with
+  /// a selection of the photo of the menu (#322, #327); a file that cannot
+  /// be read has none (#253).
   static final PhotoAction time = PhotoAction._(
     id: "time",
     icon: Icons.more_time,
@@ -703,7 +722,7 @@ class PhotoAction {
   );
 
   /// Crops the photo, whatever is selected (#212): on a tile in the edit
-  /// mode, in the viewer wherever it [PhotoFacts.writesSource] (#294).
+  /// mode, and wherever the view [PhotoFacts.writesSource] (#294, #327).
   static final PhotoAction crop = PhotoAction._(
     id: "crop",
     icon: Icons.crop,
@@ -813,8 +832,8 @@ class PhotoAction {
   );
 
   /// Makes the photo the picture of the album it lies in, the one standing
-  /// for it in the listing above: on a tile of the edit mode, in the viewer
-  /// wherever it [PhotoFacts.writesSource]. An inbox has none.
+  /// for it in the listing above: on a tile of the edit mode, and wherever
+  /// the view [PhotoFacts.writesSource]. An inbox has none.
   static final PhotoAction albumPicture = PhotoAction._(
     id: "album-picture",
     icon: Icons.photo_album,
@@ -842,16 +861,17 @@ class PhotoAction {
     labelOf: selectSameCameraLabel,
   );
 
-  // --- The viewer's alone: never on a tile. ---
+  // --- What concerns the picture on the screen (issue #327). ---
 
-  /// Makes the moment the player shows the poster of the video (#285).
+  /// Makes the moment the player shows the poster of the video (#285): the
+  /// viewer's alone — a thumbnail has no player, and so no moment.
   static final PhotoAction usePoster = PhotoAction._(
     id: "use-as-poster",
     icon: Icons.photo_size_select_actual_outlined,
     onSelection: false,
     label: (l10n, _, __) => l10n.posterUse,
     applies: (image) => image.kind != ImageKind.image && image.hasPicture,
-    allowed: (facts) => facts.writesSource,
+    allowed: (facts) => facts.view == PhotoView.viewer && facts.writesSource,
     run: (host, tile) => host.usePhotoAsPoster(tile),
   );
 
@@ -869,7 +889,9 @@ class PhotoAction {
     run: (host, tile) => host.resetPhotoPoster(tile),
   );
 
-  /// Names the faces of the photo (#147), in the album it lies in (#294).
+  /// Names the faces of the photo (#147), in the album it lies in (#294): on
+  /// the faces drawn over the photo in the viewer, which a tile opens on it
+  /// in that mode (#327).
   static final PhotoAction namePersons = PhotoAction._(
     id: "edit-persons",
     icon: Icons.people_outline,
@@ -933,7 +955,7 @@ List<PopupMenuEntry<void Function(BuildContext)>> photoMenuEntries({
   )? after,
 }) {
   var context = host.photoContext;
-  var facts = host.photoFacts;
+  var facts = host.photoFactsOn(tile);
   var l10n = AppLocalizations.of(context)!;
   var count = host.actedOnCount;
   var image = tile.image;

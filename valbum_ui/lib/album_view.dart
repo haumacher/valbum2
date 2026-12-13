@@ -50,6 +50,7 @@ import 'not_ready.dart';
 import 'offline.dart';
 import 'persons_view.dart';
 import 'photo_actions.dart';
+import 'photo_writer.dart';
 import 'oriented_thumbnail.dart';
 import 'routes.dart';
 import 'search_grouping.dart' show albumOfHeading;
@@ -2023,7 +2024,16 @@ class AlbumContentState extends State<AlbumContent>
   // --- The actions of a photo, see `photo_actions.dart` (issue #290). ---
 
   @override
-  PhotoFacts get photoFacts => PhotoFacts(
+  PhotoFacts get photoFacts => _facts();
+
+  /// What the view says about itself for the menu of [tile]: in the view
+  /// mode the album its photo lies in as well, where whatever is done to it
+  /// is written at once (issue #327).
+  @override
+  PhotoFacts photoFactsOn(PhotoTile tile) =>
+      _facts(knowsSource: !editMode && !selectMode && sourceOfPhoto(tile) != null);
+
+  PhotoFacts _facts({bool knowsSource = false}) => PhotoFacts(
         view: isSearchView
             ? PhotoView.search
             : isNewsView
@@ -2043,8 +2053,48 @@ class AlbumContentState extends State<AlbumContent>
         maySelect: maySelect,
         // The search view and the view of an entry of the bell have none.
         mayEnterEdit: mayEnterEditMode && !isSearchView && !isNewsView,
+        knowsSource: knowsSource,
+        showsSidecar: _showsSidecar,
+        findsFaces: CallerInfo.facesOf(context),
+        inInbox: widget.album.kind == AlbumKind.inbox,
         searchesContent: CallerInfo.contentOf(context),
       );
+
+  /// Whether the album shown is a sidecar of its own, written whole — not
+  /// the answer of the search view, nor the copy of an album an entry of the
+  /// bell shows (#268).
+  bool get _showsSidecar => !isSearchView && !isNewsView;
+
+  /// The writer of the photo of a tile's menu in the view mode (issue
+  /// #327), the viewer's own ([PhotoWriter]): into the album shown where it
+  /// is a sidecar of its own, into the album the photo lies in otherwise —
+  /// at once, the change drawn on the tile, put back with the reason where
+  /// it is refused.
+  PhotoWriter get photoWriter => PhotoWriter(
+        context: context,
+        redraw: (change) => mounted ? setState(change) : change(),
+        client: client,
+        album: widget.album,
+        sidecar: _showsSidecar ? widget.albumState.path : null,
+        folder: widget.albumState.path,
+        delegate: widget.albumState.navigator.delegate,
+      );
+
+  /// After the photo of a tile left the album shown (moved, a reference
+  /// taken out) outside the edit mode: the album and the listing above,
+  /// which may show it as the album's picture, are fetched anew.
+  void _afterPhotoLeft() {
+    if (!mounted) {
+      return;
+    }
+    setState(_layoutOrientation.clear);
+    var path = widget.albumState.path;
+    if (path.isNotEmpty) {
+      widget.albumState.navigator.delegate
+          .forget(path.sublist(0, path.length - 1));
+    }
+    widget.albumState.reload();
+  }
 
   @override
   BuildContext get photoContext => context;
@@ -2108,13 +2158,31 @@ class AlbumContentState extends State<AlbumContent>
           if (target is AbstractImage) target,
       ];
 
+  // The operations of the photo's menu branch once (issue #327): in the edit
+  // mode on the selection, into the buffer; otherwise on the photo of the
+  // tile alone, written at once by the viewer's writer ([photoWriter]) into
+  // the album it lies in, the change drawn on the tile.
+
+  /// Rates by the button for [value]: the selection into the buffer in the
+  /// edit mode ([rate]), the photo at once otherwise — a tile its new rating
+  /// hides is gone from the grid.
   @override
-  Future<void> ratePhotos(PhotoTile tile, int value) => rate(tile.part, value);
+  Future<void> ratePhotos(PhotoTile tile, int value) async {
+    if (editMode) {
+      return rate(tile.part, value);
+    }
+    await photoWriter.rate(tile, value);
+  }
 
   /// Sets the visibility of the photos of the row (issue #322), a group as a
-  /// whole ([setPrivacyOf]), into the buffer.
+  /// whole ([setPrivacyOf]): into the buffer in the edit mode, at once
+  /// otherwise.
   @override
   Future<void> setPhotoPrivacy(PhotoTile tile, int level) async {
+    if (!editMode) {
+      await photoWriter.setPrivacy(tile, level);
+      return;
+    }
     var targets = _rowTargets(tile);
     editImage(() {
       for (var target in targets) {
@@ -2124,12 +2192,20 @@ class AlbumContentState extends State<AlbumContent>
   }
 
   /// Turns the photos of the row (issue #322), a group by the photo its tile
-  /// shows, the album picture's crop carried along (#115), into the buffer.
+  /// shows, the album picture's crop carried along (#115): into the buffer
+  /// in the edit mode; at once otherwise, the tile laid out turned.
   @override
   Future<void> turnPhotos(
     PhotoTile tile,
     Orientation Function(Orientation) operation,
   ) async {
+    if (!editMode) {
+      var turned = await photoWriter.turn(tile, operation);
+      if (turned == PhotoWrite.done && mounted) {
+        setState(() => _layoutOrientation.remove(tile.image));
+      }
+      return;
+    }
     var targets = [
       for (var target in _rowTargets(tile))
         if (layouter.ToImage.toImage(target) case var image
@@ -2144,10 +2220,16 @@ class AlbumContentState extends State<AlbumContent>
     });
   }
 
-  /// Makes the photo of [tile] the album's picture, see [indexPictureOf].
+  /// Makes the photo of [tile] the album's picture, see [indexPictureOf]:
+  /// into the buffer in the edit mode, at once otherwise.
   @override
-  Future<void> usePhotoAsAlbumPicture(PhotoTile tile) async =>
-      editImage(() => widget.album.indexPicture = indexPictureOf(tile.image));
+  Future<void> usePhotoAsAlbumPicture(PhotoTile tile) async {
+    if (!editMode) {
+      await photoWriter.useAsAlbumPicture(tile);
+      return;
+    }
+    editImage(() => widget.album.indexPicture = indexPictureOf(tile.image));
+  }
 
   @override
   Future<void> selectSameCameraAs(PhotoTile tile) async =>
@@ -2162,16 +2244,27 @@ class AlbumContentState extends State<AlbumContent>
   @override
   void editPhoto(PhotoTile tile) => setEditMode(tile.part);
 
+  /// Moves the selection in the edit mode; otherwise the photo of [tile],
+  /// out of the album it lies in, and the album is fetched anew.
   @override
-  Future<void> movePhotos(PhotoTile tile) =>
-      // The photo under the pointer covers an album made for it (#273).
-      moveSelection(cover: tile.image.name);
+  Future<void> movePhotos(PhotoTile tile) {
+    if (!editMode) {
+      return photoWriter.move(tile, onMoved: _afterPhotoLeft);
+    }
+    // The photo under the pointer covers an album made for it (#273).
+    return moveSelection(cover: tile.image.name);
+  }
 
   /// Puts the photos of the selection into the trash — never a reference,
   /// whose photograph lies in another album: references are taken out of
   /// the album instead (issue #307), the files put into the trash after.
+  /// Outside the edit mode the photo of [tile], rated as trash at once.
   @override
   Future<void> deletePhotos(PhotoTile tile) async {
+    if (!editMode) {
+      await photoWriter.delete(tile);
+      return;
+    }
     if (selectedReferences.isNotEmpty) {
       await removeSelectedReferences();
       return;
@@ -2180,7 +2273,13 @@ class AlbumContentState extends State<AlbumContent>
   }
 
   @override
-  Future<void> labelPhotos(PhotoTile tile) => labelSelection();
+  Future<void> labelPhotos(PhotoTile tile) async {
+    if (!editMode) {
+      await photoWriter.label(tile);
+      return;
+    }
+    await labelSelection();
+  }
 
   @override
   Future<void> collectPhotos(PhotoTile? tile) {
@@ -2202,8 +2301,18 @@ class AlbumContentState extends State<AlbumContent>
     );
   }
 
+  /// Takes the selected references out of the album in the edit mode;
+  /// otherwise the reference of [tile], and the album is fetched anew.
   @override
-  Future<void> removeReferences(PhotoTile tile) => removeSelectedReferences();
+  Future<void> removeReferences(PhotoTile tile) async {
+    if (!editMode) {
+      if (await photoWriter.removeReference(tile.image)) {
+        _afterPhotoLeft();
+      }
+      return;
+    }
+    await removeSelectedReferences();
+  }
 
   @override
   Future<void> downloadPhotos(PhotoTile? tile) {
@@ -2222,18 +2331,28 @@ class AlbumContentState extends State<AlbumContent>
   }
 
   @override
-  Future<void> adjustPhotoTime(PhotoTile tile) =>
-      adjustRecordingTimeOf(tile.part);
+  Future<void> adjustPhotoTime(PhotoTile tile) async {
+    if (!editMode) {
+      await photoWriter.adjustTime(tile);
+      return;
+    }
+    await adjustRecordingTimeOf(tile.part);
+  }
 
-  /// Edits what the photo of [tile] is in the edit mode, the one image
-  /// properties dialog the viewer opens as well (issue #122); shows it
+  /// Edits what the photo of [tile] is, the one image properties dialog the
+  /// viewer opens as well (issue #122): into the buffer in the edit mode, at
+  /// once outside it wherever the view writes the photo's album; shows it
   /// read-only everywhere else — the catalogue's rule,
   /// [PhotoFacts.editsProperties].
   @override
   Future<void> showPhotoProperties(PhotoTile tile) async {
     var image = tile.image;
-    if (!photoFacts.editsProperties) {
+    if (!photoFactsOn(tile).editsProperties) {
       await showImageProperties(context, image, editable: false);
+      return;
+    }
+    if (!editMode) {
+      await photoWriter.describe(image);
       return;
     }
     var answer = await showImageProperties(context, image);
@@ -2243,8 +2362,25 @@ class AlbumContentState extends State<AlbumContent>
     editImage(() => answer.applyTo(image));
   }
 
+  /// Takes the chosen poster of the video of [tile] away, at once (#285).
+  @override
+  Future<void> resetPhotoPoster(PhotoTile tile) async {
+    await photoWriter.storePoster(tile.image, 0);
+  }
+
+  /// Opens the viewer on the photo of [tile] in the edit-persons mode
+  /// (issue #327): the faces are drawn over the photo there alone.
+  @override
+  Future<void> namePersonsOf(PhotoTile tile) async {
+    widget.albumState.navigator.delegate
+        .editPersonsIn(widget.albumState.path, tile.image.name);
+    openPhoto(tile);
+  }
+
   /// Crops the photo of [tile] (issue #212): the editor the viewer's menu
-  /// opens, on this photograph alone whatever is selected, written at once.
+  /// opens, on this photograph alone whatever is selected, written at once —
+  /// outside the edit mode by the viewer's writer, into the album it lies in
+  /// (#327).
   ///
   /// The album's edit session may hold unsaved changes: the crop is its own
   /// action and stores nothing else, and it lands in this very part of the
@@ -2253,6 +2389,15 @@ class AlbumContentState extends State<AlbumContent>
   @override
   Future<void> cropPhotoOf(PhotoTile tile) async {
     var image = tile.image;
+    if (!editMode) {
+      var cropped =
+          await photoWriter.crop(image, imageUrl: "$albumUrl${image.name}");
+      if (cropped && mounted) {
+        // The tile has another aspect now: the album is laid out anew.
+        relayout();
+      }
+      return;
+    }
     var changed = await cropPhoto(
       context,
       client: client,

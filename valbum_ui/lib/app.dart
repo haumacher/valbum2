@@ -2149,6 +2149,10 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
   /// Counts the calls of [markIn], so that a view reveals each mark once.
   int _markVersion = 0;
 
+  /// The photo whose viewer is to open in the edit-persons mode, see
+  /// [editPersonsIn]; `null` for none.
+  (String, String)? _editPersons;
+
   VAlbumRoute _route;
 
   /// Incremented by [reload], so that the view re-runs its load.
@@ -2566,6 +2570,23 @@ class VAlbumRouterDelegate extends RouterDelegate<VAlbumRoute>
 
   /// Which call of [markIn] the current mark stems from.
   int get markVersion => _markVersion;
+
+  /// Asks the viewer opened next on the photo [name] of the view at [path]
+  /// to open in the edit-persons mode — "Edit persons" of a tile's menu
+  /// (issue #327), which works on the faces drawn over the photo.
+  void editPersonsIn(List<String> path, String name) =>
+      _editPersons = (_pathKey(path), name);
+
+  /// Whether the viewer of the photo [name] of the view at [path] is to open
+  /// in the edit-persons mode, see [editPersonsIn]; asked once.
+  bool takeEditPersons(List<String> path, String name) {
+    var asked = _editPersons;
+    if (asked == null || asked.$1 != _pathKey(path) || asked.$2 != name) {
+      return false;
+    }
+    _editPersons = null;
+    return true;
+  }
 
   /// The album of the view of the entry of the bell of [key] in the album at
   /// [path]: its photographs alone, see [newsAlbumOf]. Marks them as new for
