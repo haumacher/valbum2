@@ -3735,22 +3735,10 @@ abstract class AppLocalizations {
   /// **'No face was found in this album.'**
   String get personsEmptyNotice;
 
-  /// The heading of a group of faces nobody has named
+  /// The heading of the group of faces somebody chose to ignore
   ///
   /// In en, this message translates to:
-  /// **'Who is this?'**
-  String get personsUnknownGroup;
-
-  /// The heading of one of several groups of faces nobody has named
-  ///
-  /// In en, this message translates to:
-  /// **'Who is this? (group {number})'**
-  String personsUnknownGroupNumbered(int number);
-
-  /// The heading of the group of boxes that show no face at all
-  ///
-  /// In en, this message translates to:
-  /// **'Not a face'**
+  /// **'Ignored'**
   String get personsNotAFaceGroup;
 
   /// The target faces are dropped onto to make a group of their own
@@ -3759,29 +3747,11 @@ abstract class AppLocalizations {
   /// **'New group'**
   String get personsNewGroup;
 
-  /// How many faces stand in a group
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 face} other{{count} faces}}'**
-  String personsFaceCount(int count);
-
   /// How many faces are selected, shown in the app bar
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 face selected} other{{count} faces selected}}'**
   String personsSelectedCount(int count);
-
-  /// The heading of a group of faces the server believes to be somebody, unconfirmed
-  ///
-  /// In en, this message translates to:
-  /// **'Is this {name}?'**
-  String personsSuggestedHeading(String name);
-
-  /// The button accepting what the server suggested about a group of faces
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get personsConfirmSuggestion;
 
   /// The title of the dialog picking the person a group of faces is
   ///
@@ -3903,17 +3873,11 @@ abstract class AppLocalizations {
   /// **'Defer (new group)'**
   String get personsDeferEntry;
 
-  /// The menu entry saying that the selected boxes show no face at all
+  /// The entry leaving the selected faces unnamed and out of every answer: no face, or not to be named
   ///
   /// In en, this message translates to:
-  /// **'Not a face'**
+  /// **'Ignore'**
   String get personsNotAFaceEntry;
-
-  /// The button naming a different person for the faces the server only suggested
-  ///
-  /// In en, this message translates to:
-  /// **'Someone else…'**
-  String get personsSomeoneElse;
 
   /// The menu entry taking back what was decided about the selected faces
   ///
@@ -3998,12 +3962,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag the box to move it, or a corner to resize it.'**
   String get viewerAdjustFaceHint;
-
-  /// The heading of the sheet that opens when a face is tapped in the viewer's edit-persons mode.
-  ///
-  /// In en, this message translates to:
-  /// **'This face'**
-  String get viewerFaceDecision;
 
   /// Said when a rectangle drawn with the tool for marking a face is too small to mean a face (issue #155); a tap marks a face too, so this only follows a real drag.
   ///

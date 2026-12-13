@@ -36,6 +36,9 @@ public class ThumbnailInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 	/** @see #getPoster() */
 	private static final String POSTER__PROP = "poster";
 
+	/** @see #getAlbum() */
+	private static final String ALBUM__PROP = "album";
+
 	private String _image = "";
 
 	private double _scale = 0.0d;
@@ -49,6 +52,8 @@ public class ThumbnailInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 	private de.haumacher.imageServer.shared.model.Crop _crop = null;
 
 	private de.haumacher.imageServer.shared.model.VideoPoster _poster = null;
+
+	private String _album = "";
 
 	/**
 	 * Creates a {@link ThumbnailInfo} instance.
@@ -246,6 +251,41 @@ public class ThumbnailInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 		return _poster != null;
 	}
 
+	/**
+	 * The title of the album the picture comes from, on the cover of a folder of folders, see
+	 * issue #338.
+	 *
+	 * <p>
+	 * The album's {@link AlbumInfo#getTitle() title} as its own tile shows it, its folder name where
+	 * it has none, so that the app can name the album over the picture of a year that is shown by
+	 * one of its albums. Set only on the {@link FolderInfo#getIndexPicture() cover} of a
+	 * {@link FolderKind#FOLDER folder of folders}, whatever number of folders lie between it and the
+	 * album; empty on an album's own picture and everywhere else. It travels with the picture: a
+	 * caller who may not see the picture is shown neither.
+	 * </p>
+	 *
+	 * <p>
+	 * <b>Derived</b> by the server where it builds the cover of a listing entry and never stored,
+	 * exactly like {@link #getCrop() crop}.
+	 * </p>
+	 */
+	public final String getAlbum() {
+		return _album;
+	}
+
+	/**
+	 * @see #getAlbum()
+	 */
+	public de.haumacher.imageServer.shared.model.ThumbnailInfo setAlbum(String value) {
+		internalSetAlbum(value);
+		return this;
+	}
+
+	/** Internal setter for {@link #getAlbum()} without chain call utility. */
+	protected final void internalSetAlbum(String value) {
+		_album = value;
+	}
+
 	/** Reads a new instance from the given reader. */
 	public static de.haumacher.imageServer.shared.model.ThumbnailInfo readThumbnailInfo(de.haumacher.msgbuf.json.JsonReader in) throws java.io.IOException {
 		de.haumacher.imageServer.shared.model.ThumbnailInfo result = new de.haumacher.imageServer.shared.model.ThumbnailInfo();
@@ -279,6 +319,8 @@ public class ThumbnailInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 			out.name(POSTER__PROP);
 			getPoster().writeTo(out);
 		}
+		out.name(ALBUM__PROP);
+		out.value(getAlbum());
 	}
 
 	@Override
@@ -291,6 +333,7 @@ public class ThumbnailInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 			case ORIENTATION__PROP: setOrientation(de.haumacher.imageServer.shared.model.Orientation.readOrientation(in)); break;
 			case CROP__PROP: setCrop(de.haumacher.imageServer.shared.model.Crop.readCrop(in)); break;
 			case POSTER__PROP: setPoster(de.haumacher.imageServer.shared.model.VideoPoster.readVideoPoster(in)); break;
+			case ALBUM__PROP: setAlbum(de.haumacher.msgbuf.json.JsonUtil.nextStringOptional(in)); break;
 			default: super.readField(in, field);
 		}
 	}

@@ -2110,7 +2110,7 @@ Widget folderPicture(
     );
   }
 
-  return indexPictureTile(
+  var picture = indexPictureTile(
     client,
     // A cropped photograph is asked for cut, by the region the server
     // derived for this cover (issue #212), a video at the moment of its
@@ -2119,5 +2119,17 @@ Widget folderPicture(
     indexPicture,
     width,
     large: large,
+  );
+  if (folder.kind != FolderKind.folder || indexPicture.album.isEmpty) {
+    return picture;
+  }
+  // A folder of folders names the album its picture comes from (issue
+  // #338), with the mouse only: the long press opens the tile's menu.
+  return Tooltip(
+    key: const Key("folder-picture-album"),
+    message: indexPicture.album,
+    triggerMode: TooltipTriggerMode.manual,
+    waitDuration: const Duration(milliseconds: 500),
+    child: picture,
   );
 }

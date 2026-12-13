@@ -3878,40 +3878,15 @@
     "description": "Shown instead of an empty face editor",
     "x-translated": "399e9071"
   },
-  "personsUnknownGroup": "Who is this?",
-  "@personsUnknownGroup": {
-    "description": "The heading of a group of faces nobody has named",
-    "x-translated": "6906c59b"
-  },
-  "personsUnknownGroupNumbered": "Who is this? (group {number})",
-  "@personsUnknownGroupNumbered": {
-    "description": "The heading of one of several groups of faces nobody has named",
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    },
-    "x-translated": "b8469ab8"
-  },
-  "personsNotAFaceGroup": "Not a face",
+  "personsNotAFaceGroup": "Ignored",
   "@personsNotAFaceGroup": {
-    "description": "The heading of the group of boxes that show no face at all",
-    "x-translated": "21bde066"
+    "description": "The heading of the group of faces somebody chose to ignore",
+    "x-translated": "196978d2"
   },
   "personsNewGroup": "New group",
   "@personsNewGroup": {
     "description": "The target faces are dropped onto to make a group of their own",
     "x-translated": "edd33aaf"
-  },
-  "personsFaceCount": "{count, plural, =1{1 face} other{{count} faces}}",
-  "@personsFaceCount": {
-    "description": "How many faces stand in a group",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    },
-    "x-translated": "7ac93e9d"
   },
   "personsSelectedCount": "{count, plural, =1{1 face selected} other{{count} faces selected}}",
   "@personsSelectedCount": {
@@ -3922,21 +3897,6 @@
       }
     },
     "x-translated": "560c2a1a"
-  },
-  "personsSuggestedHeading": "Is this {name}?",
-  "@personsSuggestedHeading": {
-    "description": "The heading of a group of faces the server believes to be somebody, unconfirmed",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    },
-    "x-translated": "4dbf7501"
-  },
-  "personsConfirmSuggestion": "Confirm",
-  "@personsConfirmSuggestion": {
-    "description": "The button accepting what the server suggested about a group of faces",
-    "x-translated": "406e9ad8"
   },
   "personsChooseTitle": "Name these faces",
   "@personsChooseTitle": {
@@ -4038,15 +3998,10 @@
     "description": "The menu entry putting the selected faces into a group of their own, to be named later",
     "x-translated": "48269ee3"
   },
-  "personsNotAFaceEntry": "Not a face",
+  "personsNotAFaceEntry": "Ignore",
   "@personsNotAFaceEntry": {
-    "description": "The menu entry saying that the selected boxes show no face at all",
-    "x-translated": "21bde066"
-  },
-  "personsSomeoneElse": "Someone else…",
-  "@personsSomeoneElse": {
-    "description": "The button naming a different person for the faces the server only suggested",
-    "x-translated": "32b24cde"
+    "description": "The entry leaving the selected faces unnamed and out of every answer: no face, or not to be named",
+    "x-translated": "a24d3d4"
   },
   "personsForgetEntry": "Forget the decision",
   "@personsForgetEntry": {
@@ -4127,11 +4082,6 @@
   "@viewerAdjustFaceHint": {
     "description": "What a face box in the viewer's edit-persons mode offers besides a tap (issue #157), read out by a screen reader: dragging its inside moves the box, dragging one of the four small squares at its corners resizes it. On a touch screen the box is held first, then dragged.",
     "x-translated": "744800c0"
-  },
-  "viewerFaceDecision": "This face",
-  "@viewerFaceDecision": {
-    "description": "The heading of the sheet that opens when a face is tapped in the viewer's edit-persons mode.",
-    "x-translated": "bcb042fc"
   },
   "viewerMarkFaceTooSmall": "Draw a larger rectangle around the person's face.",
   "@viewerMarkFaceTooSmall": {

@@ -2307,29 +2307,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'In diesem Album wurde kein Gesicht gefunden.';
 
   @override
-  String get personsUnknownGroup => 'Wer ist das?';
-
-  @override
-  String personsUnknownGroupNumbered(int number) {
-    return 'Wer ist das? (Gruppe $number)';
-  }
-
-  @override
-  String get personsNotAFaceGroup => 'Kein Gesicht';
+  String get personsNotAFaceGroup => 'Ignoriert';
 
   @override
   String get personsNewGroup => 'Neue Gruppe';
-
-  @override
-  String personsFaceCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Gesichter',
-      one: '1 Gesicht',
-    );
-    return '$_temp0';
-  }
 
   @override
   String personsSelectedCount(int count) {
@@ -2341,14 +2322,6 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String personsSuggestedHeading(String name) {
-    return 'Ist das $name?';
-  }
-
-  @override
-  String get personsConfirmSuggestion => 'Bestätigen';
 
   @override
   String get personsChooseTitle => 'Diese Gesichter benennen';
@@ -2413,10 +2386,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get personsDeferEntry => 'Zurückstellen (neue Gruppe)';
 
   @override
-  String get personsNotAFaceEntry => 'Kein Gesicht';
-
-  @override
-  String get personsSomeoneElse => 'Jemand anderes…';
+  String get personsNotAFaceEntry => 'Ignorieren';
 
   @override
   String get personsForgetEntry => 'Entscheidung zurücknehmen';
@@ -2466,9 +2436,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get viewerAdjustFaceHint =>
       'Ziehen Sie das Feld, um es zu verschieben, oder eine Ecke, um die Größe anzupassen.';
-
-  @override
-  String get viewerFaceDecision => 'Dieses Gesicht';
 
   @override
   String get viewerMarkFaceTooSmall =>

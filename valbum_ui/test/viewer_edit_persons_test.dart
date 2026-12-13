@@ -306,8 +306,9 @@ void main() {
       expect(find.byKey(const Key("face-hover-0")), findsNothing);
 
       expect(find.text("Anna"), findsOneWidget);
-      expect(find.text(testL10n.personsSuggestedHeading("Anna")),
-          findsOneWidget);
+      // A guess is the name with a question mark (issue #340), and nothing
+      // else says "Is this".
+      expect(find.text("Anna?"), findsOneWidget);
       // A face nobody said anything about is a box and nothing else.
       expect(find.byKey(const Key("face-label-2")), findsNothing);
     });
@@ -356,7 +357,18 @@ void main() {
 
       await tapFace(tester, 1);
       expect(find.byKey(const Key("face-decision")), findsOneWidget);
-      await tester.tap(find.byKey(const Key("face-decision-confirm")));
+      // An answer of an older server, without candidates: the suggestion is
+      // the first row, by name (issue #340).
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("face-decision-candidate-0")),
+          matching: find.text("Anna?"),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key("face-decision-candidate-1")), findsNothing);
+      expect(find.byKey(const Key("face-decision-confirm")), findsNothing);
+      await tester.tap(find.byKey(const Key("face-decision-candidate-0")));
       await tester.pumpAndSettle();
 
       expect(assignmentsOf(posted), [
@@ -374,24 +386,24 @@ void main() {
       // And what the server answered is what the picture now says.
       expect(find.text("Anna"), findsNWidgets(2));
       expect(
-        find.text(testL10n.personsSuggestedHeading("Anna")),
+        find.text("Anna?"),
         findsNothing,
       );
     });
 
-    testWidgets('a confirmed face is forgotten', (tester) async {
+    testWidgets('a confirmed face offers naming and ignoring, nothing else',
+        (tester) async {
       var posted = <Map<String, dynamic>>[];
       await pumpEditor(tester, client: facesClient(posted));
       await enterMode(tester);
 
       await tapFace(tester, 0);
-      await tester.tap(find.byKey(const Key("face-decision-forget")));
-      await tester.pumpAndSettle();
-
-      var only = assignmentsOf(posted).first as Map<String, dynamic>;
-      expect(only["face"], 0);
-      expect(only["person"], "");
-      expect(only["state"], "UNDECIDED");
+      expect(find.byKey(const Key("face-decision-name")), findsOneWidget);
+      expect(find.byKey(const Key("face-decision-not-a-face")), findsOneWidget);
+      expect(find.text(testL10n.personsNotAFaceEntry), findsOneWidget);
+      expect(find.byKey(const Key("face-decision-forget")), findsNothing);
+      expect(find.byKey(const Key("face-decision-candidate-0")), findsNothing);
+      expect(find.text(testL10n.personsForgetEntry), findsNothing);
     });
 
     testWidgets('a false detection is said to be one', (tester) async {
@@ -400,9 +412,10 @@ void main() {
       await enterMode(tester);
 
       await tapFace(tester, 2);
-      // Nothing was decided about this face, so there is nothing to forget.
+      // Nothing was decided about this face, so there is nothing to forget,
+      // and nobody is guessed for it.
       expect(find.byKey(const Key("face-decision-forget")), findsNothing);
-      expect(find.byKey(const Key("face-decision-confirm")), findsNothing);
+      expect(find.byKey(const Key("face-decision-candidate-0")), findsNothing);
       await tester.tap(find.byKey(const Key("face-decision-not-a-face")));
       await tester.pumpAndSettle();
 
@@ -428,6 +441,204 @@ void main() {
       var only = assignmentsOf(posted).first as Map<String, dynamic>;
       expect(only["person"], "p-bob");
       expect(only["state"], "CONFIRMED");
+    });
+  });
+
+  group('the guesses (#340)', () {
+    /// The register, Bob with a face picture of his own.
+    const coverRegister = '{"people": ['
+        '{"id": "p-anna", "name": "Anna", "user": "", "aliases": []}, '
+        '{"id": "p-bob", "name": "Bob", "user": "", "aliases": [], '
+        '"cover": {"path": "album/a.jpg", "face": 0}}]}';
+
+    /// The photograph with face `2` guessed to be Anna, then Bob, and face
+    /// `3` rejected for Anna and guessed to be Bob.
+    ImagePart guessed() {
+      var image = facesImage();
+      image.faces[2].candidates = [
+        FaceCandidate(person: "p-anna"),
+        FaceCandidate(person: "p-bob"),
+      ];
+      image.faces[1].candidates = [
+        FaceCandidate(person: "p-anna"),
+        FaceCandidate(person: "p-bob"),
+      ];
+      image.faces = [
+        ...image.faces,
+        faceOf(3,
+            x: 0.3,
+            y: 0.7,
+            w: 0.1,
+            h: 0.2,
+            person: "p-anna",
+            state: FaceState.rejected)
+          ..candidates = [
+            FaceCandidate(person: "p-anna"),
+            FaceCandidate(person: "p-bob"),
+          ],
+      ];
+      return image;
+    }
+
+    /// What the server answers once face `2` is Bob.
+    final bobAlbum = albumWithFaces([
+      faceJson(0, const [0.1, 0.2, 0.2, 0.3],
+          person: "p-anna", confirmed: true, state: "CONFIRMED"),
+      faceJson(2, const [0.8, 0.6, 0.1, 0.2],
+          person: "p-bob", confirmed: true, state: "CONFIRMED"),
+    ]);
+
+    testWidgets('an undecided face offers both guesses, then naming, ignoring',
+        (tester) async {
+      var posted = <Map<String, dynamic>>[];
+      await pumpEditor(
+        tester,
+        client: facesClient(posted, people: coverRegister, answer: bobAlbum),
+        image: guessed(),
+      );
+      await enterMode(tester);
+
+      await tapFace(tester, 2);
+      var rows = [
+        "face-decision-candidate-0",
+        "face-decision-candidate-1",
+        "face-decision-name",
+        "face-decision-not-a-face",
+      ];
+      for (var row in rows) {
+        expect(find.byKey(Key(row)), findsOneWidget, reason: row);
+      }
+      // In this order, and nothing above them.
+      var tops = [
+        for (var row in rows) tester.getTopLeft(find.byKey(Key(row))).dy
+      ];
+      expect(tops, orderedEquals([...tops]..sort()));
+      expect(
+        tester.getTopLeft(find.byKey(const Key("face-decision"))).dy,
+        greaterThanOrEqualTo(tops.first - 1),
+      );
+      expect(find.text("Anna?"), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("face-decision-candidate-1")),
+          matching: find.text("Bob?"),
+        ),
+        findsOneWidget,
+      );
+      // Bob's face picture leads his row; Anna has none.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("face-decision-candidate-1")),
+          matching: find.byKey(const Key("person-avatar-p-bob")),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key("person-avatar-p-anna")), findsNothing);
+      expect(find.byKey(const Key("face-decision-forget")), findsNothing);
+      expect(find.text(testL10n.personsNameEntry), findsOneWidget);
+      expect(find.text(testL10n.personsNotAFaceEntry), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key("face-decision-candidate-1")));
+      await tester.pumpAndSettle();
+
+      var only = assignmentsOf(posted).single as Map<String, dynamic>;
+      expect(only["face"], 2);
+      expect(only["person"], "p-bob");
+      expect(only["state"], "CONFIRMED");
+      // The label over the box is the name now, no guess.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("face-label-2")),
+          matching: find.text("Bob"),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text("Bob?"), findsNothing);
+    });
+
+    testWidgets('Name person… of a guessed face opens the whole register',
+        (tester) async {
+      var posted = <Map<String, dynamic>>[];
+      await pumpEditor(tester, client: facesClient(posted), image: guessed());
+      await enterMode(tester);
+
+      await tapFace(tester, 2);
+      await tester.tap(find.byKey(const Key("face-decision-name")));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key("persons-chooser")), findsOneWidget);
+      expect(find.byKey(const Key("persons-pick-p-anna")), findsOneWidget);
+      expect(find.byKey(const Key("persons-pick-p-bob")), findsOneWidget);
+    });
+
+    testWidgets('a face rejected for somebody is never guessed to be them',
+        (tester) async {
+      await pumpEditor(tester, client: facesClient([]), image: guessed());
+      await enterMode(tester);
+
+      await tapFace(tester, 3);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("face-decision-candidate-0")),
+          matching: find.text("Bob?"),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key("face-decision-candidate-1")), findsNothing);
+      expect(find.text("Anna?"), findsOneWidget, reason: "only face 1's chip");
+    });
+
+    testWidgets('without anybody named, naming and ignoring alone',
+        (tester) async {
+      await pumpEditor(
+        tester,
+        client: facesClient([], people: '{"people": []}'),
+        image: facesImage()
+          ..faces = [faceOf(2, x: 0.8, y: 0.6, w: 0.1, h: 0.2)],
+      );
+      await enterMode(tester);
+
+      await tapFace(tester, 2);
+      expect(find.byKey(const Key("face-decision-candidate-0")), findsNothing);
+      expect(find.byKey(const Key("face-decision-name")), findsOneWidget);
+      expect(find.byKey(const Key("face-decision-not-a-face")), findsOneWidget);
+      expect(find.byKey(const Key("face-decision-forget")), findsNothing);
+    });
+
+    testWidgets('a tap on the chip of a suggestion confirms it',
+        (tester) async {
+      var posted = <Map<String, dynamic>>[];
+      await pumpEditor(tester, client: facesClient(posted));
+      await enterMode(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key("face-label-1")),
+          matching: find.text("Anna?"),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key("face-label-1")));
+      await tester.pumpAndSettle();
+
+      // No sheet: the guess was the question and the tap the answer.
+      expect(find.byKey(const Key("face-decision")), findsNothing);
+      var only = assignmentsOf(posted).single as Map<String, dynamic>;
+      expect(only["face"], 1);
+      expect(only["person"], "p-anna");
+      expect(only["state"], "CONFIRMED");
+      expect(find.text("Anna?"), findsNothing);
+      expect(find.text("Anna"), findsNWidgets(2));
+    });
+
+    testWidgets('the chip of a name is no button', (tester) async {
+      var posted = <Map<String, dynamic>>[];
+      await pumpEditor(tester, client: facesClient(posted));
+      await enterMode(tester);
+
+      await tester.tap(find.byKey(const Key("face-label-0")),
+          warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(posted, isEmpty);
     });
   });
 
@@ -595,14 +806,12 @@ void main() {
 
       expect(find.byKey(const Key("persons-chooser")), findsNothing);
       expect(find.byKey(const Key("face-label-3")), findsOneWidget);
-      expect(find.text(testL10n.personsSuggestedHeading("Anna")),
-          findsOneWidget);
+      expect(find.text("Anna?"), findsOneWidget);
 
-      // One tap on the box, one on Confirm.
+      // One tap on the chip confirms it (issue #340).
       await tester.tap(find.byKey(const Key("viewer-mark-face")));
       await tester.pumpAndSettle();
-      await tapFace(tester, 3);
-      await tester.tap(find.byKey(const Key("face-decision-confirm")));
+      await tester.tap(find.byKey(const Key("face-label-3")));
       await tester.pumpAndSettle();
 
       expect(posted, hasLength(2));
@@ -672,7 +881,7 @@ void main() {
 
       expect(find.byKey(const Key("face-decision")), findsOneWidget);
       expect(posted, isEmpty);
-      await tester.tap(find.byKey(const Key("face-decision-confirm")));
+      await tester.tap(find.byKey(const Key("face-decision-candidate-0")));
       await tester.pumpAndSettle();
       expect(
           ((posted.single["faces"] as List<dynamic>).single
@@ -736,21 +945,23 @@ void main() {
       return image;
     }
 
-    testWidgets('a hand-marked face offers forget and not-a-face',
+    testWidgets('a hand-marked face offers naming and ignoring',
         (tester) async {
       var posted = <Map<String, dynamic>>[];
-      await pumpEditor(tester, client: facesClient(posted), image: handMarked());
+      await pumpEditor(tester,
+          client: facesClient(posted), image: handMarked());
       await enterMode(tester);
 
       await tapFace(tester, 3);
-      expect(find.byKey(const Key("face-decision-forget")), findsOneWidget);
-      expect(find.byKey(const Key("face-decision-not-a-face")), findsOneWidget);
-      await tester.tap(find.byKey(const Key("face-decision-forget")));
+      // A named face is not taken back here (issue #340).
+      expect(find.byKey(const Key("face-decision-forget")), findsNothing);
+      expect(find.byKey(const Key("face-decision-name")), findsOneWidget);
+      await tester.tap(find.byKey(const Key("face-decision-not-a-face")));
       await tester.pumpAndSettle();
 
       var only = assignmentsOf(posted).first as Map<String, dynamic>;
       expect(only["face"], 3);
-      expect(only["state"], "UNDECIDED");
+      expect(only["state"], "NOT_A_FACE");
     });
 
     testWidgets('an undecided region is decided about like a detection',
@@ -783,7 +994,7 @@ void main() {
       await enterMode(tester);
 
       await tapFace(tester, 1);
-      await tester.tap(find.byKey(const Key("face-decision-confirm")));
+      await tester.tap(find.byKey(const Key("face-decision-candidate-0")));
       await tester.pumpAndSettle();
 
       expect(posted, isEmpty);
@@ -829,14 +1040,14 @@ void main() {
       await enterMode(tester);
 
       await tapFace(tester, 1);
-      await tester.tap(find.byKey(const Key("face-decision-confirm")));
+      await tester.tap(find.byKey(const Key("face-decision-candidate-0")));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key("face-tag-failed")), findsOneWidget);
       expect(find.text("Naming needs the edit right."), findsOneWidget);
       // Nothing moved: the suggestion is still a suggestion.
       expect(
-        find.text(testL10n.personsSuggestedHeading("Anna")),
+        find.text("Anna?"),
         findsOneWidget,
       );
     });

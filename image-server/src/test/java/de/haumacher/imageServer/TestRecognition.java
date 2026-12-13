@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Stream;
 import junit.framework.TestCase;
 
@@ -198,6 +199,92 @@ public class TestRecognition extends TestCase {
 		assertEquals("", recognition.matcher(null).personOf(shorter));
 	}
 
+	// --- The candidates of issue #340. ---
+
+	/** Below the threshold: no suggestion, but the two most similar persons, the better first. */
+	public void testCandidatesBelowTheThreshold() {
+		Recognition recognition = new Recognition();
+		recognition.put(new File("/x"), List.of(
+			new Prototype("anna", similar(0.20)),
+			new Prototype("bob", similar(0.30)),
+			new Prototype("carl", similar(0.10))));
+		Match match = recognition.matcher(null);
+		assertEquals("", match.personOf(axis(0)));
+		assertEquals(List.of("bob", "anna"), match.candidatesOf(axis(0), Set.of(), 2));
+		assertEquals(List.of("bob"), match.candidatesOf(axis(0), Set.of(), 1));
+		assertEquals(List.of("bob", "anna", "carl"), match.candidatesOf(axis(0), Set.of(), 5));
+	}
+
+	/** Inside the margin: no suggestion, and both of them. */
+	public void testCandidatesInsideTheMargin() {
+		Recognition recognition = new Recognition();
+		recognition.put(new File("/x"), List.of(
+			new Prototype("anna", similar(0.80)),
+			new Prototype("annie", similar(0.78))));
+		Match match = recognition.matcher(null);
+		assertEquals("", match.personOf(axis(0)));
+		assertEquals(List.of("anna", "annie"), match.candidatesOf(axis(0), Set.of(), 2));
+	}
+
+	/** Where there is a suggestion it is the first candidate. */
+	public void testTheSuggestionIsTheFirstCandidate() {
+		Recognition recognition = new Recognition();
+		recognition.put(new File("/x"), List.of(
+			new Prototype("anna", similar(0.20)),
+			new Prototype("bob", axis(0))));
+		Match match = recognition.matcher(null);
+		assertEquals("bob", match.personOf(axis(0)));
+		assertEquals(List.of("bob", "anna"), match.candidatesOf(axis(0), Set.of(), 2));
+	}
+
+	/** A rejected person is never a candidate; the next one moves up. */
+	public void testARejectedPersonIsNoCandidate() {
+		Recognition recognition = new Recognition();
+		recognition.put(new File("/x"), List.of(
+			new Prototype("anna", similar(0.90)),
+			new Prototype("bob", similar(0.50)),
+			new Prototype("carl", similar(0.10))));
+		Match match = recognition.matcher(null);
+		assertEquals(List.of("bob", "carl"), match.candidatesOf(axis(0), Set.of("anna"), 2));
+	}
+
+	/** One person is one candidate, nobody is none, and nothing to compare is none. */
+	public void testOneNoneAndNothing() {
+		assertEquals(List.of(), new Recognition().matcher(null).candidatesOf(axis(0), Set.of(), 2));
+
+		Recognition recognition = new Recognition();
+		recognition.put(new File("/x"), Collections.singletonList(new Prototype("anna", axis(7))));
+		Match match = recognition.matcher(null);
+		assertEquals("However unlike.", List.of("anna"), match.candidatesOf(axis(0), Set.of(), 2));
+		assertEquals(List.of(), match.candidatesOf(null, Set.of(), 2));
+		assertEquals(List.of(), match.candidatesOf(new float[0], Set.of(), 2));
+		assertEquals("Another model's numbers.", List.of(), match.candidatesOf(new float[64], Set.of(), 2));
+		assertEquals(List.of(), match.candidatesOf(axis(0), Set.of(), 0));
+	}
+
+	/** Merged persons are the survivor, and the survivor stands once. */
+	public void testMergedCandidatesStandOnce() throws Exception {
+		_base = Files.createTempDirectory("valbum-recognition");
+		Files.createDirectories(_base.resolve(de.haumacher.imageServer.auth.UserStore.DIRECTORY_NAME));
+		PeopleStore people = new PeopleStore(_base);
+		PeopleStore.Entry anna = people.create("Anna", "user:haui");
+		PeopleStore.Entry annie = people.create("Annie", "user:haui");
+		PeopleStore.Entry bob = people.create("Bob", "user:haui");
+		Recognition recognition = new Recognition();
+		recognition.put(new File("/x"), List.of(
+			new Prototype(anna.getId(), similar(0.80)),
+			new Prototype(annie.getId(), similar(0.78)),
+			new Prototype(bob.getId(), similar(0.30))));
+		assertEquals(List.of(anna.getId(), annie.getId()),
+			recognition.matcher(people).candidatesOf(axis(0), Set.of(), 2));
+
+		people.merge(anna.getId(), annie.getId());
+		assertEquals(List.of(anna.getId(), bob.getId()),
+			recognition.matcher(people).candidatesOf(axis(0), Set.of(), 2));
+		assertEquals("A rejection of the survivor holds for both.", List.of(bob.getId()),
+			recognition.matcher(people).candidatesOf(axis(0), Set.of(anna.getId()), 2));
+	}
+
 	/**
 	 * A thousand confirmed faces against an album of two hundred, well inside the budget.
 	 *
@@ -235,6 +322,7 @@ public class TestRecognition extends TestCase {
 		Match match = recognition.matcher(null);
 		for (float[] face : album) {
 			match.personOf(face);
+			match.candidatesOf(face, Collections.emptySet(), 2);
 		}
 	}
 

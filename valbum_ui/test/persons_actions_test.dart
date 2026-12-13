@@ -1,6 +1,6 @@
 /// What can be done to a selection of faces without dragging it anywhere
 /// (issue #139): the app bar's menu, the context menu of a tile, the
-/// "Someone else…" of a suggestion, and the photograph a face was cut from.
+/// "Name person…" of a suggestion, and the photograph a face was cut from.
 library;
 
 import 'package:flutter/gestures.dart';
@@ -14,7 +14,6 @@ import 'persons_selection_test.dart'
 import 'persons_view_test.dart'
     show authOf, editorClient, faceOf, faceTile, json, posted, pumpEditor;
 import 'util/fake_image_http.dart';
-import 'util/l10n.dart';
 
 /// The register of the space: the person the server guesses, and another one.
 String annaAndBob() => '{"people": ['
@@ -156,7 +155,8 @@ void main() {
       expect(editorState(tester).placement["t.jpg#0"], group);
       expect(editorState(tester).placement["u.jpg#0"], group);
       expect(selectionOf(tester), isEmpty);
-      expect(find.byKey(Key("persons-heading-$group")), findsOneWidget);
+      // A group of faces nobody named, headed by "Name person…" (#340).
+      expect(find.byKey(Key("persons-name-$group")), findsOneWidget);
     });
 
     testWidgets("forgets a placement that is only in the buffer",
@@ -237,17 +237,20 @@ void main() {
     });
   });
 
-  group("\"Someone else…\" on a suggestion (issue #139)", () {
+  group("\"Name person…\" on a suggestion (issues #139, #340)", () {
     testWidgets("names the right person and rejects nobody", (tester) async {
       var requests = <http.Request>[];
       await pumpActions(tester, requests);
 
       expect(
-        find.text(testL10n.personsSuggestedHeading("Anna")),
+        find.descendant(
+          of: find.byKey(const Key("persons-confirm-suggest:p-anna")),
+          matching: find.text("Anna?"),
+        ),
         findsOneWidget,
       );
       await withFakeImageHttp(() async {
-        await tester.tap(find.byKey(const Key("persons-someone-else-p-anna")));
+        await tester.tap(find.byKey(const Key("persons-name-suggest:p-anna")));
         await tester.pumpAndSettle();
       });
       await pickPerson(tester, "p-bob");
@@ -272,7 +275,7 @@ void main() {
       await pumpActions(tester, requests);
 
       await withFakeImageHttp(() async {
-        await tester.tap(find.byKey(const Key("persons-someone-else-p-anna")));
+        await tester.tap(find.byKey(const Key("persons-name-suggest:p-anna")));
         await tester.pumpAndSettle();
       });
       await pickPerson(tester, "p-anna");

@@ -304,6 +304,95 @@ public class TestFolderPicture extends TestCase {
 			"A/a.jpg", byName(listing("/"), "F").getIndexPicture().getImage());
 	}
 
+	// --- The album the picture comes from, issue #338. ---
+
+	/** A year shown by the second of its albums names that album, by its title. */
+	public void testTheCoverNamesTheAlbumItComesFrom() throws Exception {
+		image("2025/2025-06-01 Lake/a.jpg");
+		image("2025/2025-08-01 Sea/b.jpg");
+		sidecar("2025/2025-06-01 Lake", album("Lake", "\"indexPicture\":{\"image\":\"a.jpg\",\"scale\":1.0},", "a.jpg"));
+		sidecar("2025/2025-08-01 Sea", album("Sea holiday", "\"indexPicture\":{\"image\":\"b.jpg\",\"scale\":1.0},",
+			"b.jpg"));
+		sidecar("2025", "[\"ListingInfo\",{\"title\":\"2025\",\"index\":\"2025-08-01 Sea\"}]");
+
+		ThumbnailInfo cover = byName(listing("/"), "2025").getIndexPicture();
+		assertEquals("2025-08-01 Sea/b.jpg", cover.getImage());
+		assertEquals("The album is named as its own tile names it.", "Sea holiday", cover.getAlbum());
+	}
+
+	/** An album without a title is named by its folder. */
+	public void testAnAlbumWithoutATitleIsNamedByItsFolder() throws Exception {
+		image("F/Lake/a.jpg");
+		sidecar("F/Lake", album("", "\"indexPicture\":{\"image\":\"a.jpg\",\"scale\":1.0},", "a.jpg"));
+		sidecar("F", "[\"ListingInfo\",{\"title\":\"F\",\"index\":\"Lake\"}]");
+
+		assertEquals("Lake", byName(listing("/"), "F").getIndexPicture().getAlbum());
+	}
+
+	/** Through a further folder the album is named, never the folder in between. */
+	public void testANestedFolderPassesTheAlbumUp() throws Exception {
+		image("F/G/A/a.jpg");
+		sidecar("F/G/A", album("Lake", "\"indexPicture\":{\"image\":\"a.jpg\",\"scale\":1.0},", "a.jpg"));
+		sidecar("F/G", "[\"ListingInfo\",{\"title\":\"Summer\",\"index\":\"A\"}]");
+		sidecar("F", "[\"ListingInfo\",{\"title\":\"F\",\"index\":\"G\"}]");
+
+		assertEquals("Lake", byName(listing("/"), "F").getIndexPicture().getAlbum());
+		assertEquals("Lake", byName(listing("/F/"), "G").getIndexPicture().getAlbum());
+	}
+
+	/** An album's own tile names no album: its title stands under it. */
+	public void testAnAlbumsOwnTileNamesNoAlbum() throws Exception {
+		image("F/A/a.jpg");
+		sidecar("F/A", album("Lake", "\"indexPicture\":{\"image\":\"a.jpg\",\"scale\":1.0},", "a.jpg"));
+		sidecar("F", "[\"ListingInfo\",{\"title\":\"F\",\"index\":\"A\"}]");
+
+		FolderInfo tile = byName(listing("/F/"), "A");
+		assertEquals("a.jpg", tile.getIndexPicture().getImage());
+		assertEquals("", tile.getIndexPicture().getAlbum());
+	}
+
+	/**
+	 * A name a sidecar should never hold is read without harm: the album's own tile still names
+	 * none, the folder above names the album by its title, and the next save drops it.
+	 */
+	public void testANameInASidecarIsReadWithoutHarm() throws Exception {
+		image("F/Lake/a.jpg");
+		sidecar("F/Lake", album("Lake", "\"indexPicture\":{\"image\":\"a.jpg\",\"scale\":1.0,\"album\":\"Stale\"},",
+			"a.jpg"));
+		sidecar("F", "[\"ListingInfo\",{\"title\":\"F\",\"index\":\"Lake\"}]");
+
+		assertEquals("", byName(listing("/F/"), "Lake").getIndexPicture().getAlbum());
+		assertEquals("Lake", byName(listing("/"), "F").getIndexPicture().getAlbum());
+
+		FakeResponse stored = put("/F/Lake/", read("F/Lake/index.json"));
+		assertEquals(stored.body(), HttpServletResponse.SC_OK, stored.status());
+		String index = read("F/Lake/index.json");
+		assertFalse("A derived name is never kept: " + index, index.contains("Stale"));
+	}
+
+	/** The name is derived like the cover: a saved listing keeps neither. */
+	public void testTheNameIsNeverStored() throws Exception {
+		image("F/A/a.jpg");
+		sidecar("F/A", album("Lake", "\"indexPicture\":{\"image\":\"a.jpg\",\"scale\":1.0},", "a.jpg"));
+		image("Y/F/B/b.jpg");
+		sidecar("Y/F/B", album("Sea", "\"indexPicture\":{\"image\":\"b.jpg\",\"scale\":1.0},", "b.jpg"));
+		sidecar("Y/F", "[\"ListingInfo\",{\"title\":\"F\",\"index\":\"B\"}]");
+		sidecar("Y", "[\"ListingInfo\",{\"title\":\"Y\",\"index\":\"F\"}]");
+		sidecar("F", "[\"ListingInfo\",{\"title\":\"F\",\"index\":\"A\"}]");
+
+		// The listings as the app read them -- tiles named -- written back as the app writes them.
+		ListingInfo root = listing("/");
+		assertEquals("Lake", byName(root, "F").getIndexPicture().getAlbum());
+		FakeResponse stored = put("/Y/", write(listing("/Y/")));
+		assertEquals(stored.body(), HttpServletResponse.SC_OK, stored.status());
+
+		String index = read("Y/index.json");
+		assertFalse("The name of the album is never frozen into the listing: " + index, index.contains("Sea"));
+		assertFalse(index, index.contains("\"album\""));
+		assertEquals("Read, written and read again says the same thing.",
+			"Sea", byName(listing("/"), "Y").getIndexPicture().getAlbum());
+	}
+
 	// --- The rename of issue #130. ---
 
 	/** A folder renamed by its own properties is still the folder above it chose. */

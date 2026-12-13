@@ -36,7 +36,7 @@ import 'photo_actions.dart';
 import 'photo_writer.dart';
 import 'platform.dart' show isTransportError, platformDescription;
 import 'person_names.dart';
-import 'persons_view.dart' show PersonChooser;
+import 'persons_view.dart' show PersonAvatar, PersonChooser;
 import 'l10n/app_localizations.dart';
 import 'resource.dart';
 import 'rights.dart';
@@ -1255,11 +1255,11 @@ class ImageViewState extends State<ImageView>
 
   /// What stands over a face box, `null` where there is nothing to say.
   ///
-  /// The person for a confirmation, the question of issue #127 for a
-  /// suggestion, and nothing for a face nobody has said anything about — and
-  /// nothing for a decision *against* somebody either: a rejected face and a
-  /// false detection are drawn dimmed, which is the statement.
-  String? faceLabel(FaceInfo face, AppLocalizations l10n) {
+  /// The person for a confirmation, the guess "Anna?" for a suggestion of
+  /// issue #127 (issue #340), and nothing for a face nobody has said anything
+  /// about — and nothing for a decision *against* somebody either: a rejected
+  /// face and a false detection are drawn dimmed, which is the statement.
+  String? faceLabel(FaceInfo face) {
     var person = _people[face.person];
     if (person == null) {
       return null;
@@ -1268,23 +1268,43 @@ class ImageViewState extends State<ImageView>
       // What they are called on a photograph, and this is one (issue #146).
       return displayName(person);
     }
-    if (face.state == FaceState.undecided) {
-      return l10n.personsSuggestedHeading(displayName(person));
+    if (isSuggestion(face)) {
+      return guessLabel(displayName(person));
     }
     return null;
   }
 
+  /// Whether the given face carries a suggestion of issue #127: a person
+  /// nobody confirmed and nobody decided against.
+  static bool isSuggestion(FaceInfo face) =>
+      !face.confirmed &&
+      face.state == FaceState.undecided &&
+      face.person.isNotEmpty;
+
+  /// Confirms the given face as the given person, at once: what a guess does
+  /// on a tap (issue #340).
+  Future<void> confirmFace(FaceInfo face, String person) => tagFace(
+        face: face.index,
+        person: person,
+        state: FaceState.confirmed,
+      );
+
   /// Asks what is to happen to the given face, and does it (issue #147).
   ///
-  /// One sheet with the four decisions the face editor of issue #126 knows,
-  /// each of which posts at once: there is no buffer beside the editor's and
-  /// no Save here, the doctrine of the inbox and of issue #121's properties.
+  /// One sheet, each entry of which posts at once: there is no buffer beside
+  /// the editor's and no Save here, the doctrine of the inbox and of issue
+  /// #121's properties. For a face nobody has said who it is, the two persons
+  /// it looks most like come first as "Anna?", each confirming that person on
+  /// a tap (issue #340); then "Name person…" with the whole register, and
+  /// "Ignore". A named face has the last two alone.
   Future<void> decideFace(FaceInfo face) async {
     var l10n = AppLocalizations.of(context)!;
-    var suggested = !face.confirmed &&
-        face.state == FaceState.undecided &&
-        _people[face.person] != null;
-    var decided = face.state != FaceState.undecided;
+    var guesses = [
+      for (var id in guessesOf(face))
+        if (_people[id] != null) _people[id]!,
+    ];
+    var ignored = face.state == FaceState.notAFace;
+    var labels = disambiguate(guesses);
     var chosen = await showAppModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -1292,33 +1312,30 @@ class ImageViewState extends State<ImageView>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              dense: true,
-              title: Text(
-                l10n.viewerFaceDecision,
-                style: Theme.of(context).textTheme.labelLarge,
+            for (var n = 0; n < guesses.length; n++)
+              ListTile(
+                key: Key("face-decision-candidate-$n"),
+                leading:
+                    PersonAvatar(client: widget.client, person: guesses[n]),
+                title: Text(guessLabel(labels[guesses[n].id]!)),
+                onTap: () => Navigator.of(context).pop("candidate:$n"),
               ),
-            ),
             ListTile(
               key: const Key("face-decision-name"),
               leading: const Icon(Icons.person_outline),
               title: Text(l10n.personsNameEntry),
               onTap: () => Navigator.of(context).pop("name"),
             ),
-            if (suggested)
+            if (!ignored)
               ListTile(
-                key: const Key("face-decision-confirm"),
-                leading: const Icon(Icons.check),
-                title: Text(l10n.personsConfirmSuggestion),
-                onTap: () => Navigator.of(context).pop("confirm"),
+                key: const Key("face-decision-not-a-face"),
+                leading: const Icon(Icons.block),
+                title: Text(l10n.personsNotAFaceEntry),
+                onTap: () => Navigator.of(context).pop("not-a-face"),
               ),
-            ListTile(
-              key: const Key("face-decision-not-a-face"),
-              leading: const Icon(Icons.block),
-              title: Text(l10n.personsNotAFaceEntry),
-              onTap: () => Navigator.of(context).pop("not-a-face"),
-            ),
-            if (decided)
+            // An ignored face is the one decision taken back here: it is
+            // answered again only by the client that has just made it.
+            if (ignored)
               ListTile(
                 key: const Key("face-decision-forget"),
                 leading: const Icon(Icons.undo),
@@ -1332,24 +1349,18 @@ class ImageViewState extends State<ImageView>
     if (chosen == null || !mounted) {
       return;
     }
+    if (chosen.startsWith("candidate:")) {
+      var n = int.parse(chosen.substring("candidate:".length));
+      await confirmFace(face, guesses[n].id);
+      return;
+    }
     switch (chosen) {
       case "name":
         var person = await choosePerson();
         if (person == null || !mounted) {
           return;
         }
-        await tagFace(
-          face: face.index,
-          person: person.id,
-          state: FaceState.confirmed,
-        );
-        break;
-      case "confirm":
-        await tagFace(
-          face: face.index,
-          person: face.person,
-          state: FaceState.confirmed,
-        );
+        await confirmFace(face, person.id);
         break;
       case "not-a-face":
         await tagFace(
@@ -1379,14 +1390,12 @@ class ImageViewState extends State<ImageView>
   /// Opened at once: where the register is still on its way, the chooser
   /// waits for it, and where it failed, it says why (issue #291).
   Future<Person?> choosePerson() async {
-    var l10n = AppLocalizations.of(context)!;
     // The labels under the faces are written once it arrives.
     _loadPeople().ignore();
     var chosen = await showFormDialog<Person>(
       context: context,
       builder: (context) => PersonChooser(
         people: PeopleRegistry.of(widget.client).persons,
-        title: l10n.personsUnknownGroup,
         // Who already carries a face in this album stands at the top, see
         // issue #150 — the people of the shown album, not of this picture.
         inAlbum: _personsOfAlbum,
@@ -2271,7 +2280,10 @@ class ImageViewState extends State<ImageView>
     var rect = adjusted
         ? adjusting.rect
         : pageRectOfBox(tx, face.x, face.y, face.w, face.h);
-    var label = faceLabel(face, l10n);
+    var label = faceLabel(face);
+    // A guess is the button that confirms it (issue #340); a name is only
+    // said.
+    var guess = label != null && isSuggestion(face);
     var handles = face.state != FaceState.notAFace && !_markingFaces;
     // A decision *against* somebody is drawn dimmed rather than written out:
     // "not this person" and "no face at all" are statements about what is not
@@ -2342,13 +2354,18 @@ class ImageViewState extends State<ImageView>
           // Over the box, and inside the page where the box touches the top.
           top: math.max(0, rect.top - _faceLabelHeight),
           child: IgnorePointer(
-            child: Container(
-              key: Key("face-label-${face.index}"),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              color: Colors.black54,
-              child: Text(
-                label,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+            ignoring: !guess,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: guess ? () => confirmFace(face, face.person) : null,
+              child: Container(
+                key: Key("face-label-${face.index}"),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                color: Colors.black54,
+                child: Text(
+                  label,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
               ),
             ),
           ),
@@ -2430,7 +2447,7 @@ class ImageViewState extends State<ImageView>
   /// original around it and answers what it found there — the detector's own
   /// box, with a suggestion of issue #127 where it recognises somebody — or
   /// the box itself as a region nobody decided about. A suggestion is shown on
-  /// the box and asks nothing more: one tap on the box confirms it. Where
+  /// the box and asks nothing more: one tap on its chip confirms it. Where
   /// there is none the chooser asks who it is, and the choice is posted for
   /// that face; cancelling it leaves the region, undecided.
   Future<void> markRegion(MarkedBox box) async {
@@ -2446,10 +2463,8 @@ class ImageViewState extends State<ImageView>
     if (face == null) {
       return;
     }
-    if (!face.confirmed &&
-        face.state == FaceState.undecided &&
-        face.person.isNotEmpty) {
-      // A suggestion: the chip on the box says whom, and the box confirms.
+    if (isSuggestion(face)) {
+      // A suggestion: the chip on the box says whom, and confirms on a tap.
       await _loadPeople();
       return;
     }
