@@ -213,6 +213,81 @@ void main() {
     });
   });
 
+  group('the highlight after an edit (#325)', () {
+    TileHighlight<String> grid(List<String> names) =>
+        TileHighlight<String>(idOf: (name) => name)
+          ..spots = [
+            for (var (index, name) in names.indexed)
+              TileSpot(name, Rect.fromLTWH(index * 10.0, 0, 10, 10)),
+          ];
+
+    testWidgets('goes to the tile taking the place of the one gone',
+        (tester) async {
+      var highlight = grid(["a", "b", "c"]);
+      highlight.move(TileStep.right);
+      highlight.move(TileStep.right);
+      expect(highlight.current, "b");
+      highlight.holdPlace();
+      highlight.spots = [
+        const TileSpot("a", Rect.fromLTWH(0, 0, 10, 10)),
+        const TileSpot("c", Rect.fromLTWH(10, 0, 10, 10)),
+      ];
+      expect(highlight.current, "c");
+      expect(highlight.visible, isTrue);
+      // The last one gone: the one before it.
+      highlight.holdPlace();
+      highlight.spots = [const TileSpot("a", Rect.fromLTWH(0, 0, 10, 10))];
+      expect(highlight.current, "a");
+    });
+
+    testWidgets('stays gone where no edit held its place', (tester) async {
+      var highlight = grid(["a", "b", "c"]);
+      highlight.move(TileStep.right);
+      highlight.move(TileStep.right);
+      highlight.spots = [const TileSpot("a", Rect.fromLTWH(0, 0, 10, 10))];
+      expect(highlight.current, isNull, reason: "a filter hid it");
+    });
+  });
+
+  group('the keys of the edit mode act on the highlighted tile (#325)', () {
+    testWidgets('R turns it, 2 rates it, the others stay', (tester) async {
+      desk(tester);
+      await openSpace(
+          tester, PhotoSpace(), const ListingOrAlbumRoute(["trip"]));
+      await longPressOn(tester, "a.jpg");
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(highlighted(tester), "b.jpg");
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR, character: "r");
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2, character: "2");
+      await settle(tester);
+      var state = tester.state<AlbumContentState>(find.byType(AlbumContent));
+      ImagePart photo(String name) => state.widget.album.parts
+          .whereType<ImagePart>()
+          .firstWhere((image) => image.name == name);
+      expect(photo("b.jpg").orientation, isNot(Orientation.identity));
+      expect(photo("b.jpg").rating, 2);
+      expect(photo("a.jpg").orientation, Orientation.identity);
+      expect(photo("a.jpg").rating, 0);
+      expect(state.session.dirty, isTrue);
+    });
+
+    testWidgets('in the view mode R and 2 change nothing', (tester) async {
+      desk(tester);
+      await openSpace(
+          tester, PhotoSpace(), const ListingOrAlbumRoute(["trip"]));
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR, character: "r");
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2, character: "2");
+      await settle(tester);
+      var state = tester.state<AlbumContentState>(find.byType(AlbumContent));
+      var a = state.widget.album.parts.whereType<ImagePart>().first;
+      expect(a.orientation, Orientation.identity);
+      expect(a.rating, 0);
+      expect(state.session.dirty, isFalse);
+    });
+  });
+
   testWidgets('a collection walks the same way', (tester) async {
     desk(tester);
     await openSpace(tester, PhotoSpace(), const ListingOrAlbumRoute(["Best"]));

@@ -22,7 +22,8 @@ import 'crop.dart';
 import 'diagnostics.dart';
 import 'downloads.dart';
 import 'image_properties.dart';
-import 'album_edit.dart' show PlaneTransform;
+import 'album_edit.dart'
+    show maxMinRating, minMinRating, OrientationOps, PlaneTransform;
 import 'album_model.dart' show AlbumInitializer;
 import 'trash_view.dart' show trashRating;
 import 'form_dialog.dart';
@@ -832,6 +833,45 @@ class ImageViewState extends State<ImageView>
       ? Future.value()
       : ratePhotos(tile, trashRating);
 
+  // --- The keys of the photo (issue #325), see [_buildViewer]. ---
+
+  /// `R`, `L`, `F`: turns the photograph shown, as the menu's row does — for
+  /// whoever the menu offers it to; a reader's key does nothing.
+  void turnByKey(Orientation Function(Orientation) operation) {
+    if (_offers(PhotoAction.turn)) {
+      turnPhotos(_shownTile, operation);
+    }
+  }
+
+  /// `+` and `-`: one rating better or worse, along poor, unrated, good and
+  /// very good, stopping at the ends; never into the trash.
+  void stepRatingByKey(int delta) =>
+      _rateByKey((part.rating.clamp(minMinRating, maxMinRating) + delta)
+          .clamp(minMinRating, maxMinRating));
+
+  /// `2` `1` `0` `9`: very good, good, unrated, poor — toggling nothing.
+  void setRatingByKey(int rating) => _rateByKey(rating);
+
+  /// `Delete`: into the trash, after the question (#325), see [ratePhotos].
+  void trashByKey() {
+    if (_offers(PhotoAction.delete) && part.rating != trashRating) {
+      _rateByKey(trashRating, ask: true);
+    }
+  }
+
+  /// Gives the photograph shown the [rating] by a key, written as the menu's
+  /// row writes it ([PhotoWriter.setRating]); a photo the rating hides leaves
+  /// the screen as after the row ([_leaveHidden]).
+  Future<void> _rateByKey(int rating, {bool ask = false}) async {
+    if (rating != trashRating && !_offers(PhotoAction.rate)) {
+      return;
+    }
+    var written = await _writer?.setRating(_shownTile, rating, ask: ask);
+    if (written == PhotoWrite.done && mounted) {
+      _leaveHidden();
+    }
+  }
+
   /// Sets who sees the photograph shown, see [PhotoWriter.setPrivacy].
   @override
   Future<void> setPhotoPrivacy(PhotoTile tile, int level) async =>
@@ -952,7 +992,6 @@ class ImageViewState extends State<ImageView>
 
   @override
   Future<void> collectPhotos(PhotoTile? tile) => collectShown();
-
 
   @override
   Future<void> cropPhotoOf(PhotoTile tile) => cropShown();
@@ -1991,6 +2030,29 @@ class ImageViewState extends State<ImageView>
           // is what a keyboard has (issue #80).
           // By the character it types (issue #306), on every layout.
           const CharacterActivator("e"): editDescription,
+          // What the edit mode's keys do to a tile, done to the photograph
+          // shown, for whoever may change it (issue #325).
+          for (var letter in ["r", "R"])
+            CharacterActivator(letter, includeRepeats: false): () =>
+                turnByKey(OrientationOps.rotR),
+          for (var letter in ["l", "L"])
+            CharacterActivator(letter, includeRepeats: false): () =>
+                turnByKey(OrientationOps.rotL),
+          for (var letter in ["f", "F"])
+            CharacterActivator(letter, includeRepeats: false): () =>
+                turnByKey(OrientationOps.flipV),
+          const CharacterActivator("+"): () => stepRatingByKey(1),
+          const SingleActivator(LogicalKeyboardKey.numpadAdd): () =>
+              stepRatingByKey(1),
+          const CharacterActivator("-"): () => stepRatingByKey(-1),
+          const SingleActivator(LogicalKeyboardKey.numpadSubtract): () =>
+              stepRatingByKey(-1),
+          const CharacterActivator("2"): () => setRatingByKey(2),
+          const CharacterActivator("1"): () => setRatingByKey(1),
+          const CharacterActivator("0"): () => setRatingByKey(0),
+          const CharacterActivator("9"): () => setRatingByKey(-1),
+          const SingleActivator(LogicalKeyboardKey.delete,
+              includeRepeats: false): trashByKey,
           // The way out of the edit-persons mode a keyboard has (issue #147),
           // and outside it the way out of the viewer (issue #228).
           const SingleActivator(LogicalKeyboardKey.escape): leaveOnEscape,
@@ -2932,8 +2994,7 @@ class ImageViewState extends State<ImageView>
       host: this,
       tile: _shownTile,
       keyPrefix: "viewer",
-      entryKey: (action) =>
-          Key(_entryKeys[action.id] ?? "viewer-${action.id}"),
+      entryKey: (action) => Key(_entryKeys[action.id] ?? "viewer-${action.id}"),
       offers: _offers,
       // The raw shot beside the photograph is the same photograph, and its
       // second original (#191).

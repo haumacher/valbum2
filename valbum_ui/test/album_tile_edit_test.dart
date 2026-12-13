@@ -172,6 +172,9 @@ void main() {
         await tester.tap(find.byKey(const Key("min-rating--1")));
         await tester.pumpAndSettle();
         expect(tile("landscape.jpg"), findsOneWidget);
+        // Hidden, it left the selection (#325): selected again for its tools.
+        await tester.tap(tile("landscape.jpg"));
+        await tester.pumpAndSettle();
         expect(ratingColor(tester, Icons.remove), Colors.amberAccent);
 
         await tapTool(tester, "landscape.jpg", Icons.delete);

@@ -7,6 +7,8 @@
 ///    `guardKeys(...)`, and no handler is set on a node afterwards;
 ///  * no `Shortcuts`, `CallbackShortcuts`, `KeyboardListener` or handler of
 ///    `HardwareKeyboard` binds keys around the guard — `PageShortcuts` does.
+///  * a handler of the focus manager (the shared `Escape` of issue #325) is
+///    given as `guardLateKeys(...)`.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +36,11 @@ final RegExp rawBinding = RegExp(
 /// A named argument `onKeyEvent:`; what follows it must be `guardKeys(`.
 final RegExp keyArgument = RegExp(r"\bonKeyEvent\s*:\s*");
 
+/// A handler of the focus manager asked before or after the focus tree
+/// (issue #325, the shared `Escape`); it must be given as `guardLateKeys(`.
+final RegExp managerHandler =
+    RegExp(r"\badd(Early|Late)KeyEventHandler\s*\(\s*");
+
 /// The places of [source] binding keys around the guard, as `line: what`.
 List<String> unguardedKeys(String source) {
   var code = blankComments(source);
@@ -45,6 +52,9 @@ List<String> unguardedKeys(String source) {
     for (var match in keyArgument.allMatches(code))
       if (!code.startsWith(RegExp(r"guardKeys\s*\("), match.end))
         "${lineOf(match.start)}: onKeyEvent:",
+    for (var match in managerHandler.allMatches(code))
+      if (!code.startsWith(RegExp(r"guardLateKeys\s*\("), match.end))
+        "${lineOf(match.start)}: add${match.group(1)}KeyEventHandler(",
   ];
 }
 
@@ -114,6 +124,14 @@ Widget f() => Focus(
         ["1: addHandler("]);
     expect(
         unguardedKeys("void f() { node.onKeyEvent = h; }"), ["1: onKeyEvent="]);
+    expect(
+        unguardedKeys(
+            "void f() => FocusManager.instance.addLateKeyEventHandler(h);"),
+        ["1: addLateKeyEventHandler("]);
+    expect(
+        unguardedKeys("void f() => FocusManager.instance"
+            ".addLateKeyEventHandler(guardLateKeys(h));"),
+        isEmpty);
     expect(unguardedKeys("Widget f() => KeyboardListener(onKeyEvent: h);"),
         ["1: KeyboardListener(", "1: onKeyEvent:"]);
     // A field of that name, a comment and a string are none.
