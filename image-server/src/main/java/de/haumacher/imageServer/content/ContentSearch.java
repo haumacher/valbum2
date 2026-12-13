@@ -17,8 +17,9 @@ import java.util.Map;
  *
  * <p>
  * <b>Calibrated only in part.</b> The weights below are first guesses, set before the search was
- * ever tried on a real library (the calibration of package 1 of #257 was never run); the cut of a
- * text search ({@link #THRESHOLD}) was set on a real library since (issue #302). They are constants
+ * ever tried on a real library (the calibration of package 1 of #257 was never run); the cuts of a
+ * text search ({@link #THRESHOLD}) and of "More like this" ({@link #SIMILAR_THRESHOLD}) were set on
+ * a real library since (issues #302 and #320). They are constants
  * here so that a calibration changes them in one place. The score of a photograph is
  * <code>IMAGE_WEIGHT · cos(q, v_img) + TEXT_WEIGHT · cos(q, v_txt)</code>; the weights add up to
  * one, so the score is a cosine, and an unrelated photograph scores about <code>0</code>.
@@ -43,25 +44,28 @@ public final class ContentSearch {
 	public static final float TEXT_WEIGHT = 0.3f;
 
 	/**
-	 * The score below which a photograph is not answered by a text search. <b>Calibrated</b> (issue
-	 * #302) on the author's library: searching for "cows", only the photographs scoring above
-	 * <code>0.7</code> showed cows, everything below was unrelated. A space administrator who finds
-	 * it too strict for their library lowers it in the space settings (<code>contentThreshold</code>
-	 * of <code>space.json</code>), and a single search lowers it with its slider; a
-	 * <code>space.json</code> stating no cut of its own follows this one.
+	 * The score below which a photograph is not answered by a text search. <b>Calibrated</b> on the
+	 * author's library: issue #302 set it to <code>0.7</code> (searching for "cows", only the
+	 * photographs scoring above it showed cows), which proved too strict in use, so the author lowered
+	 * it to <code>0.5</code> on 2026-12-13 (issue #320); the answer is ordered by the score, so what
+	 * matches least comes last. A space administrator who finds it wrong for their library changes it
+	 * in the space settings (<code>contentThreshold</code> of <code>space.json</code>), and a single
+	 * search changes it with its slider; a <code>space.json</code> stating no cut of its own follows
+	 * this one.
 	 */
-	public static final float THRESHOLD = 0.7f;
+	public static final float THRESHOLD = 0.5f;
 
 	/**
 	 * The cosine below which a photograph is not answered by "More like this" (a
 	 * {@link de.haumacher.imageServer.shared.model.SearchSimilar}): a cut of its own, for the cosines
 	 * of two pictures lie on another scale than those of a text and a picture &mdash; two unrelated
-	 * photographs are rarely orthogonal, while a text rarely comes near any picture. <b>Not
-	 * calibrated</b>: a first guess, set before "More like this" was tried on a real library, low on
-	 * purpose, for the answer is ordered by the cosine, so a cut too low shows the unrelated
-	 * photographs last, while one too high would say "nothing found" of a library full of matches.
+	 * photographs are rarely orthogonal, while a text rarely comes near any picture.
+	 * <b>Calibrated</b>: <code>0.71</code> is the author's value from use on their library (issue
+	 * #320, 2026-12-13); the first guess of <code>0.3</code> showed far too much. A space
+	 * administrator changes it in the space settings (<code>similarThreshold</code> of
+	 * <code>space.json</code>), and a single search with its slider.
 	 */
-	public static final float SIMILAR_THRESHOLD = 0.3f;
+	public static final float SIMILAR_THRESHOLD = 0.71f;
 
 	/**
 	 * The cosine of their pictures' vectors at or above which two photographs taken one after the
@@ -96,7 +100,7 @@ public final class ContentSearch {
 	 * The cosine of their pictures' vectors at or above which two photographs of the space are
 	 * shots of the same scenery (a {@link de.haumacher.imageServer.shared.model.SimilarGroup}),
 	 * whenever they were taken: lower than {@link #BURST_THRESHOLD}, for the same place seen on
-	 * another day is less alike than two shots of one moment; far above {@link #SIMILAR_THRESHOLD},
+	 * another day is less alike than two shots of one moment; above {@link #SIMILAR_THRESHOLD},
 	 * for the overview links what it finds into groups, and a cut too low would chain the whole
 	 * library into one. <b>Not calibrated</b>: a first guess.
 	 */

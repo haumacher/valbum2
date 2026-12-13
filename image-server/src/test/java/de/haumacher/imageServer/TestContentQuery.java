@@ -82,9 +82,9 @@ import junit.framework.TestCase;
  * <code>b009</code> are like <code>a000</code> above {@link ContentSearch#SIMILAR_THRESHOLD}, the
  * others below it. That needs the cone to be wide enough: two photographs above the cut of a text
  * search must be able to lie further apart than the cut of "More like this", which holds for a
- * {@link ContentSearch#THRESHOLD} up to about <code>0.76</code> (with a
- * {@link ContentSearch#SIMILAR_THRESHOLD} of <code>0.3</code>); above, the fixture refuses to be
- * built.
+ * {@link ContentSearch#THRESHOLD} up to about <code>0.9</code> (with a
+ * {@link ContentSearch#SIMILAR_THRESHOLD} of <code>0.71</code>; with one of <code>0.3</code> it was
+ * about <code>0.76</code>); above, the fixture refuses to be built.
  * </p>
  */
 @SuppressWarnings("javadoc")
@@ -791,8 +791,8 @@ public class TestContentQuery extends TestCase {
 			names(found(search("/", content(SUNSET, 5), ADMIN, "400"))).size());
 		assertEquals("A negative cut is none.", ABOVE, names(found(search("/", content(SUNSET, -0.3), ADMIN, "400"))).size());
 		assertEquals("Not a number is none.", CUT, ContentSearch.cut(Double.NaN, 0, ContentSearch.THRESHOLD), 0.0);
-		assertEquals("The built-in cut as it is written, not as the float holds it.", 0.7,
-			ContentSearch.cut(0, 0, 0.7f), 0.0);
+		assertEquals("The built-in cut as it is written, not as the float holds it.", 0.5,
+			ContentSearch.cut(0, 0, 0.5f), 0.0);
 		assertEquals("None is the default.", ABOVE, names(found(search("/", content(SUNSET, 0), ADMIN, "400"))).size());
 	}
 

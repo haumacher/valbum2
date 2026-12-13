@@ -68,9 +68,10 @@
 /// While the search ranks by what the photos show, a chip "Similarity ≥
 /// 0.45" says the cut (issue #302): the lowest similarity a photo found has,
 /// the query's own or, without one, the space's. A tap on it opens a slider
-/// below the chips — inline, not in a dialog, so that what it finds stays in
-/// view while it is moved — which searches again with the cut set, a moment
-/// after the slider stops moving; the cut travels in the query and is stored
+/// pinned above the results (issue #320) — inline, not in a dialog, so that
+/// what it finds stays in view while it is moved — which searches again with
+/// the cut set, a moment after the slider stops moving, while it is still
+/// held; the cut travels in the query and is stored
 /// by "Save as view…". Every photo found by what it shows says its
 /// similarity in its tooltip.
 ///
@@ -122,7 +123,8 @@ class SearchSession extends ChangeNotifier {
   /// more page with every "Show more"; a new search starts with one page.
   int contentCount = contentSearchPage;
 
-  /// Whether the slider of the cut is open below the chips (issue #302).
+  /// Whether the slider of the cut is open above the results (issue #302,
+  /// #320).
   bool similarityOpen = false;
 
   /// The grouping of the conventional search while the AI search, which
@@ -434,6 +436,8 @@ class SearchViewState extends State<SearchView> {
     // this bar and the criteria while the mode is on, and shows its own line
     // when the app is offline.
     var selecting = _selecting;
+    var options = session.options?.value ?? SearchOptions();
+    var cut = selecting ? null : _cutOf(options);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: selecting
@@ -479,6 +483,10 @@ class SearchViewState extends State<SearchView> {
             search: session.result,
             ranks: session.criteria.ranks,
           ),
+          // The slider of the cut stays above the results while it is open
+          // (issue #320): every result that arrives while it is dragged
+          // makes a new page, which must not take the slider held with it.
+          if (cut != null && session.similarityOpen) _similarityPanel(cut),
           // The criteria scroll away with what was found, one page from
           // the chips down to the last photograph (issue #248): on a phone
           // they would otherwise take most of the screen.
@@ -487,7 +495,7 @@ class SearchViewState extends State<SearchView> {
               selecting
                   ? null
                   // The names of the values chosen, once the options arrived.
-                  : criteriaBar(session.options?.value ?? SearchOptions()),
+                  : criteriaBar(options),
             ),
           ),
         ],
@@ -516,17 +524,10 @@ class SearchViewState extends State<SearchView> {
     var placeNames = {for (var p in options.places) p.geonameId: p.name};
     var ratingNames = _ratingNames(l10n);
     var anyOf = criteria.anyOf && !criteria.ranks;
-    var cut = _cutOf(options);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _chips(options, l10n, criteria, personNames, placeNames, ratingNames,
-              anyOf, cut),
-          if (cut != null && session.similarityOpen) _similarityPanel(cut),
-        ],
-      ),
+      child: _chips(options, l10n, criteria, personNames, placeNames,
+          ratingNames, anyOf, _cutOf(options)),
     );
   }
 
@@ -821,7 +822,7 @@ class SearchViewState extends State<SearchView> {
   }
 
   /// The chip saying the cut, "Similarity ≥ 0.45": a tap opens or closes
-  /// the slider below the chips.
+  /// the slider above the results.
   Widget _similarityChip(_Cut cut) => ActionChip(
         key: const Key("search-similarity"),
         avatar: const Icon(Icons.tune, size: 18),
@@ -841,18 +842,24 @@ class SearchViewState extends State<SearchView> {
   double? _dragged;
 
   /// Searches with the cut the slider was moved to, a moment after it stopped
-  /// moving, see [_cutDelay].
+  /// moving, see [cutDelay].
   Timer? _cutTimer;
 
   /// The slider of the cut (issue #302), over the range the similarities of
-  /// its kind lie in.
+  /// its kind lie in; above the results, never scrolling with them (issue
+  /// #320).
+  ///
+  /// It is one child of the body's column, the same while results arrive,
+  /// so the slider held keeps its state and its drag through every search
+  /// it starts. A search run while it is held shows the cut searched for,
+  /// which is the one the pointer put it at: the thumb stays.
   Widget _similarityPanel(_Cut cut) {
     var l10n = _l10n;
     var (low, high) = similarityRange(cut.kind);
     var value = (_dragged ?? cut.value).clamp(low, high).toDouble();
     return Padding(
       key: const Key("search-similarity-panel"),
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.white10,
@@ -2091,8 +2098,8 @@ const Duration cutDelay = Duration(milliseconds: 400);
 /// The range the slider of the cut of [kind] offers (issue #302): where the
 /// similarities of that kind lie. Two unrelated pictures are seldom below
 /// 0.3, two of one scene come near 1. A text's score blends the photo's
-/// picture and its words and reaches up to 1 as well: on the author's
-/// library a reasonable match lies above 0.7, so its slider must go there.
+/// picture and its words and reaches up to 1 as well: the strictest cut of
+/// the author's library lay at 0.7, so its slider must go there.
 (double, double) similarityRange(SearchRankKind kind) => switch (kind) {
       SearchRankKind.photo => (0.2, 1.0),
       // Above 0, which is no cut but the space's.

@@ -2,7 +2,9 @@
 /// similarity of a photo found by what it shows in its tile's tooltip, in the
 /// language shown; the chip of the cut and its slider in the search view,
 /// shown only while the search ranks, which searches again with the cut a
-/// moment after the slider rests; a saved search's cut shown when it is
+/// moment after the slider rests, the slider pinned above the results and
+/// kept under the pointer while its searches arrive (issue #320); a saved
+/// search's cut shown when it is
 /// edited; and the bar and line of a search on its way (the AI search takes a
 /// while), the results before it dimmed, a search replaced by a newer one
 /// never shown as failed.
@@ -185,7 +187,7 @@ void main() {
       expect(find.byKey(const Key("search-similarity-panel")), findsOneWidget);
       expect(slider(tester).min, 0.01);
       expect(slider(tester).max, 1.0,
-          reason: "A reasonable text match lies above 0.7.");
+          reason: "The strictest text cut lies near 0.7.");
       var searches = space.posts("search").length;
 
       slider(tester).onChanged!(0.2);
@@ -225,6 +227,112 @@ void main() {
       await settle(tester);
       expect(space.lastCut, 0);
       expect(find.text(en.searchSimilarityAtLeast("0.05")), findsOneWidget);
+    });
+
+    testWidgets('the slider stays under the pointer while its search arrives',
+        (tester) async {
+      var space = CutSpace()..searchAnswer = scored;
+      await pumpRoute(tester, space, const SearchRoute([]));
+      await searchByContent(tester, "sea");
+      await tester.tap(find.byKey(const Key("search-similarity")));
+      await settle(tester);
+      // The thumb in the middle of the slider, where the drag starts.
+      slider(tester).onChangeEnd!(0.5);
+      await settle(tester);
+      expect(space.lastCut, 0.5);
+      var searches = space.posts("search").length;
+      var sliderKey = find.byKey(const Key("search-similarity-slider"));
+      var before = tester.state(sliderKey);
+
+      // A real drag, the mouse held down while the photos follow.
+      var drag = await tester.startGesture(tester.getCenter(sliderKey));
+      await tester.pump();
+      await drag.moveBy(const Offset(60, 0));
+      await tester.pump();
+      var first = slider(tester).value;
+      await tester.pump(cutDelay);
+      await settle(tester);
+      expect(space.posts("search").length, searches + 1,
+          reason: "The photos follow the slider while it is held.");
+      expect(space.lastCut, (first * 100).round() / 100);
+
+      for (var step in const [Offset(-150, 0), Offset(-80, 0)]) {
+        await drag.moveBy(step);
+        await tester.pump();
+        expect(tester.state(sliderKey), same(before),
+            reason: "The slider held is never replaced by the answer.");
+        var moved = slider(tester).value;
+        expect(moved, isNot(first), reason: "The thumb follows the pointer.");
+        await tester.pump(cutDelay);
+        await settle(tester);
+        var cut = (moved * 100).round() / 100;
+        expect(space.lastCut, cut);
+        expect(slider(tester).value, moved,
+            reason: "The thumb stays where the pointer put it.");
+        expect(
+          find.text(en.searchSimilarityAtLeast(cut.toStringAsFixed(2))),
+          findsOneWidget,
+        );
+        first = moved;
+      }
+      expect(space.posts("search").length, searches + 3);
+      await drag.up();
+      await settle(tester);
+      expect(tester.state(sliderKey), same(before));
+      expect(space.posts("search").length, searches + 3,
+          reason: "Letting go where it was searched searches no more.");
+    });
+
+    testWidgets(
+        'the slider stays when the first photos arrive, and leaves in the '
+        'select mode', (tester) async {
+      // Tall enough for the photos below the album headings and the slider.
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // Rights to download: the select mode is offered.
+      var space = CutSpace()
+        ..searchAnswer = scored.replaceFirst('"rights":[{"name":"view"}]',
+            '"rights":[{"name":"view"},{"name":"download"}]');
+      await pumpRoute(tester, space, const SearchRoute([]));
+      var hold = Completer<void>();
+      space.hold = hold;
+      await tester.enterText(find.byKey(const Key("search-text")), "sea");
+      await tester.tap(find.byKey(const Key("search-by-content")));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(const Key("search-similarity")));
+      await tester.pump();
+      var panel = find.byKey(const Key("search-similarity-panel"));
+      var sliderKey = find.byKey(const Key("search-similarity-slider"));
+      expect(panel, findsOneWidget, reason: "Open before anything is found.");
+      expect(find.byKey(const ValueKey("2021 Sea/late.jpg")), findsNothing);
+      var before = tester.state(sliderKey);
+
+      hold.complete();
+      space.hold = null;
+      await settle(tester);
+      expect(find.byKey(const ValueKey("2021 Sea/late.jpg")), findsOneWidget);
+      expect(tester.state(sliderKey), same(before),
+          reason: "The first photos found leave the slider as it is.");
+      expect(
+        find.descendant(
+            of: find.byKey(const Key("search-page")), matching: panel),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: find.byType(CustomScrollView), matching: panel),
+        findsNothing,
+        reason: "Above the results, never scrolling with them.",
+      );
+
+      await withFakeImageHttp(() =>
+          tester.longPress(find.byKey(const ValueKey("2021 Sea/late.jpg"))));
+      await settle(tester);
+      expect(find.byKey(const Key("select-mode-count")), findsOneWidget);
+      expect(find.byKey(const Key("search-similarity")), findsNothing,
+          reason: "The select mode hides the criteria.");
+      expect(panel, findsNothing, reason: "And the slider with them.");
     });
 
     testWidgets('"More like this" offers the range of two photos',
