@@ -27,7 +27,6 @@ import 'persons_view_test.dart'
         posted,
         pumpEditor;
 import 'util/fake_image_http.dart';
-import 'util/l10n.dart';
 
 /// Berta, who is called "Tante Berta" on a photograph.
 const String bertaRegister = '{"people": [{"id": "p-berta", '
@@ -128,8 +127,7 @@ void main() {
         ),
       );
 
-      expect(find.text(testL10n.personsSuggestedHeading("Tante Berta")),
-          findsOneWidget);
+      expect(find.text("Tante Berta?"), findsOneWidget);
     });
 
     testWidgets("names both grandmothers in full", (tester) async {

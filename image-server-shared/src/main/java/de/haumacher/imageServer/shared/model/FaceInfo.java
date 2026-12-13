@@ -42,6 +42,9 @@ public class FaceInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 	/** @see #getState() */
 	private static final String STATE__PROP = "state";
 
+	/** @see #getCandidates() */
+	private static final String CANDIDATES__PROP = "candidates";
+
 	private int _index = 0;
 
 	private double _x = 0.0d;
@@ -59,6 +62,8 @@ public class FaceInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 	private boolean _confirmed = false;
 
 	private de.haumacher.imageServer.shared.model.FaceState _state = de.haumacher.imageServer.shared.model.FaceState.UNDECIDED;
+
+	private final java.util.List<de.haumacher.imageServer.shared.model.FaceCandidate> _candidates = new java.util.ArrayList<>();
 
 	/**
 	 * Creates a {@link FaceInfo} instance.
@@ -301,6 +306,68 @@ public class FaceInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 		_state = value;
 	}
 
+	/**
+	 * The named persons this face looks most like, best first, at most two (issue #340).
+	 *
+	 * <p>
+	 * Guesses, not decisions: the persons of the space with the highest similarity to this face,
+	 * whatever that similarity and however close the two are to each other, so that the application
+	 * can offer them to be confirmed with one tap. Where there is a suggestion, see {@link #getPerson()},
+	 * it is the first candidate; the suggestion itself keeps its own, stricter rule (issue #127). A
+	 * person this face was {@link FaceState#REJECTED rejected} for is never among them.
+	 * </p>
+	 *
+	 * <p>
+	 * Empty for a {@link FaceState#CONFIRMED confirmed} face, and where the space has no named person
+	 * to compare with. Always the <em>surviving</em> person of a merge, see {@link #getPerson()}, and no
+	 * person twice. Derived on every read like the suggestion and never stored, see
+	 * {@link ImagePart#getFaces()}.
+	 * </p>
+	 *
+	 * <p>
+	 * A list of messages, not a list of plain strings: the Dart backend of the model generator
+	 * mis-types a <code>repeated string</code> field, see {@link UploadCheck#getHashes()}.
+	 * </p>
+	 */
+	public final java.util.List<de.haumacher.imageServer.shared.model.FaceCandidate> getCandidates() {
+		return _candidates;
+	}
+
+	/**
+	 * @see #getCandidates()
+	 */
+	public de.haumacher.imageServer.shared.model.FaceInfo setCandidates(java.util.List<? extends de.haumacher.imageServer.shared.model.FaceCandidate> value) {
+		internalSetCandidates(value);
+		return this;
+	}
+
+	/** Internal setter for {@link #getCandidates()} without chain call utility. */
+	protected final void internalSetCandidates(java.util.List<? extends de.haumacher.imageServer.shared.model.FaceCandidate> value) {
+		if (value == null) throw new IllegalArgumentException("Property 'candidates' cannot be null.");
+		_candidates.clear();
+		_candidates.addAll(value);
+	}
+
+	/**
+	 * Adds a value to the {@link #getCandidates()} list.
+	 */
+	public de.haumacher.imageServer.shared.model.FaceInfo addCandidate(de.haumacher.imageServer.shared.model.FaceCandidate value) {
+		internalAddCandidate(value);
+		return this;
+	}
+
+	/** Implementation of {@link #addCandidate(de.haumacher.imageServer.shared.model.FaceCandidate)} without chain call utility. */
+	protected final void internalAddCandidate(de.haumacher.imageServer.shared.model.FaceCandidate value) {
+		_candidates.add(value);
+	}
+
+	/**
+	 * Removes a value from the {@link #getCandidates()} list.
+	 */
+	public final void removeCandidate(de.haumacher.imageServer.shared.model.FaceCandidate value) {
+		_candidates.remove(value);
+	}
+
 	/** Reads a new instance from the given reader. */
 	public static de.haumacher.imageServer.shared.model.FaceInfo readFaceInfo(de.haumacher.msgbuf.json.JsonReader in) throws java.io.IOException {
 		de.haumacher.imageServer.shared.model.FaceInfo result = new de.haumacher.imageServer.shared.model.FaceInfo();
@@ -334,6 +401,12 @@ public class FaceInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 		out.value(isConfirmed());
 		out.name(STATE__PROP);
 		getState().writeTo(out);
+		out.name(CANDIDATES__PROP);
+		out.beginArray();
+		for (de.haumacher.imageServer.shared.model.FaceCandidate x : getCandidates()) {
+			x.writeTo(out);
+		}
+		out.endArray();
 	}
 
 	@Override
@@ -348,6 +421,14 @@ public class FaceInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 			case PERSON__PROP: setPerson(de.haumacher.msgbuf.json.JsonUtil.nextStringOptional(in)); break;
 			case CONFIRMED__PROP: setConfirmed(in.nextBoolean()); break;
 			case STATE__PROP: setState(de.haumacher.imageServer.shared.model.FaceState.readFaceState(in)); break;
+			case CANDIDATES__PROP: {
+				in.beginArray();
+				while (in.hasNext()) {
+					addCandidate(de.haumacher.imageServer.shared.model.FaceCandidate.readFaceCandidate(in));
+				}
+				in.endArray();
+			}
+			break;
 			default: super.readField(in, field);
 		}
 	}

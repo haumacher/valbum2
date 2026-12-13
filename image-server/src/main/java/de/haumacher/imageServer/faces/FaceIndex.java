@@ -13,6 +13,7 @@ import de.haumacher.imageServer.coded.CodedPicture;
 import de.haumacher.imageServer.coded.CodedPictures;
 import de.haumacher.imageServer.shared.model.AlbumInfo;
 import de.haumacher.imageServer.shared.model.AlbumPart;
+import de.haumacher.imageServer.shared.model.FaceCandidate;
 import de.haumacher.imageServer.shared.model.FaceInfo;
 import de.haumacher.imageServer.shared.model.FaceState;
 import de.haumacher.imageServer.shared.model.FaceTag;
@@ -1685,8 +1686,28 @@ public class FaceIndex {
 		return wire;
 	}
 
+	/** How many persons a face is answered as its {@link FaceInfo#getCandidates() candidates}. */
+	public static final int CANDIDATES = 2;
+
+	/** The given person ids as the wire carries them. */
+	private static List<FaceCandidate> candidates(List<String> persons) {
+		List<FaceCandidate> result = new ArrayList<>(persons.size());
+		for (String person : persons) {
+			result.add(FaceCandidate.create().setPerson(person));
+		}
+		return result;
+	}
+
 	/**
-	 * Writes a suggestion onto every face nobody has decided anything about, see issue #127.
+	 * Writes a suggestion onto every face nobody has decided anything about, see issue #127, and
+	 * the persons it looks most like onto every face nobody has said who it is, see issue #340.
+	 *
+	 * <p>
+	 * The {@link FaceInfo#getCandidates() candidates} go to every undecided face and to a rejected
+	 * one, without the person it was rejected for: a rejection says whom a face is not, never who
+	 * it is. A confirmed face has none. They are derived and written nowhere, exactly as the
+	 * suggestion.
+	 * </p>
 	 *
 	 * <p>
 	 * Derived here and written nowhere: a suggestion is
@@ -1720,14 +1741,22 @@ public class FaceIndex {
 					// A stored tag no detection matched: no embedding, no guess.
 					continue;
 				}
+				float[] embedding = faces.get(n).getEmbedding();
+				if (face.getState() == FaceState.REJECTED) {
+					// Who this face is, nobody said; only whom it is not (issue #340).
+					face.setCandidates(candidates(match.candidatesOf(embedding,
+						Collections.singleton(face.getPerson()), CANDIDATES)));
+					continue;
+				}
 				if (face.getState() != FaceState.UNDECIDED || !face.getPerson().isEmpty()) {
 					continue;
 				}
-				String person = match.personOf(faces.get(n).getEmbedding());
+				String person = match.personOf(embedding);
 				if (!person.isEmpty()) {
 					face.setPerson(person);
 					face.setConfirmed(false);
 				}
+				face.setCandidates(candidates(match.candidatesOf(embedding, Collections.emptySet(), CANDIDATES)));
 			}
 		}
 	}
