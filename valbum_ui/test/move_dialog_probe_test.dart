@@ -51,7 +51,8 @@ Future<void> addToSelection(WidgetTester tester, String tileKey) async {
 }
 
 void main() {
-  testWidgets('the new album is dated by the earliest member of a group, an '
+  testWidgets(
+      'the new album is dated by the earliest member of a group, an '
       'undated video not counting, and the group moves by its representative',
       (tester) async {
     var requests = <http.Request>[];
@@ -78,7 +79,8 @@ void main() {
       await tester.pumpAndSettle();
     });
     var put = requests.singleWhere((r) => r.method == "PUT");
-    expect(Uri.decodeFull(put.url.toString()), "${k.dataUrl}/2001-01-01 Probe/");
+    expect(Uri.decodeFull(put.url.toString()),
+        "${k.dataUrl}/2001-01-01 Probe/?file=date");
     var post =
         requests.singleWhere((r) => r.url.queryParameters["action"] == "move");
     // The album was created for the move, see issue #277; the photo whose

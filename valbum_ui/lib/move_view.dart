@@ -177,9 +177,10 @@ Future<void> moveWithPicker({
   }
 
   var target = picked.path;
-  // The folder the picker was confirmed on, which is what the move changed
-  // even when the album it created was filed into a year folder inside it.
-  var pickedPath = picked.path;
+  // What the move changed: the folder the picker was confirmed on — or, where
+  // an album was created for it, the tree that creation changed, which may
+  // lie above that folder, see [createdTree] and issue #330.
+  var changed = picked.path;
   var newAlbum = picked.newAlbum;
   var created = false;
   // Said with the summary when the new album was filed somewhere else than it
@@ -189,7 +190,9 @@ Future<void> moveWithPicker({
     // Nothing was created, so nothing is moved: the server's own reason.
     var creation = (await writeAction(
       context,
-      () => client.createAlbum(target, newAlbum),
+      // Filed by its own date, not by the level the picker happened to
+      // open at, see issue #330.
+      () => client.createAlbum(target, newAlbum, fileByDate: true),
     ))
         ?.value;
     if (creation == null) {
@@ -198,6 +201,7 @@ Future<void> moveWithPicker({
     created = true;
     // Where the album landed, never where it was asked for, see issue #48.
     target = splitPath(creation.path);
+    changed = createdTree(picked.path, target);
     placement = creation.message;
     if (!context.mounted) {
       return;
@@ -223,7 +227,7 @@ Future<void> moveWithPicker({
   if (moved == null) {
     if (created) {
       // The tree changed although nothing moved: the new album is in it.
-      delegate?.forgetTree(pickedPath);
+      delegate?.forgetTree(changed);
       onMoved();
     }
     return;
@@ -233,7 +237,7 @@ Future<void> moveWithPicker({
   // What moved is gone from where it was, and it is now in the target: both
   // sides have to be fetched again before the outcome is read out. The source
   // is the caller's own view, the target is the tree this function picked.
-  delegate?.forgetTree(pickedPath);
+  delegate?.forgetTree(changed);
   onMoved();
 
   var movedCount = result.outcomes.length - refusedOutcomes(result).length;
@@ -341,6 +345,25 @@ SnackBar outcomeSnackBar(
             ),
     );
 
+/// The folder whose tree an album asked for in the folder at [picked] and
+/// answered at [created] changed: the deepest folder both lie in, to be
+/// forgotten with everything below it.
+///
+/// The server files a new album by a placement rule (issue #48) — with
+/// `file=date` by the nearest rule above the folder asked for (issue #330) —
+/// so the album, and a year or month folder created for it, may lie beside
+/// or above [picked]: asked in `2019`, filed at `2026/2026-01-05 X`, the root
+/// changed.
+List<String> createdTree(List<String> picked, List<String> created) {
+  var common = 0;
+  while (common < picked.length &&
+      common < created.length &&
+      picked[common] == created[common]) {
+    common++;
+  }
+  return picked.sublist(0, common);
+}
+
 /// Asks for an album and adds [names] of the folder at [source] to it as
 /// references, see issues #221 and #307.
 ///
@@ -390,13 +413,14 @@ Future<void> collectWithPicker({
   if (created != null) {
     var creation = await writeAction(
       context,
-      () => client.createAlbum(target, created),
+      // Filed by its own date, see issue #330.
+      () => client.createAlbum(target, created, fileByDate: true),
     );
     if (creation == null) {
       return;
     }
     target = splitPath(creation.value.path);
-    delegate?.forgetTree(picked.path);
+    delegate?.forgetTree(createdTree(picked.path, target));
     if (!context.mounted) {
       return;
     }
