@@ -204,7 +204,8 @@ void main() {
       expect(confirm(tester).onPressed, isNull);
 
       await tapRow(tester, x);
-      expect(pathLine(tester), "2002 / $x");
+      // The line names the level shown, never the album chosen (#328).
+      expect(pathLine(tester), "2002");
       expect(find.byKey(const Key("picker-up")), findsOneWidget,
           reason: "still the year, not inside the album");
       expect(row(tester, x).selected, isTrue);
@@ -217,13 +218,14 @@ void main() {
 
       // A second tap keeps the choice.
       await tapRow(tester, x);
-      expect(pathLine(tester), "2002 / $x");
+      expect(pathLine(tester), "2002");
       expect(find.byKey(const Key("picker-selected")), findsOneWidget);
 
       // Another album takes its place.
       var y = albumName(4);
       await tapRow(tester, y);
-      expect(pathLine(tester), "2002 / $y");
+      expect(pathLine(tester), "2002");
+      expect(row(tester, y).selected, isTrue);
       expect(find.byKey(const Key("picker-selected")), findsOneWidget);
 
       await tapRow(tester, x);
@@ -269,7 +271,8 @@ void main() {
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(pathLine(tester), "Loose");
+      expect(pathLine(tester), testL10n.pickerTopLevel);
+      expect(row(tester, "Loose").selected, isTrue);
       expect(find.byKey(const Key("picker-up")), findsNothing);
       expect(confirm(tester).onPressed, isNotNull);
 
@@ -300,7 +303,7 @@ void main() {
       await tester.pump(FolderPickerState.searchDelay);
       await tester.pumpAndSettle();
       await tapKey(tester, "picker-match-Trips/Paris");
-      expect(pathLine(tester), "Trips / Paris");
+      expect(pathLine(tester), "Trips");
       expect(find.byKey(const Key("picker-up")), findsOneWidget);
       expect(row(tester, "Paris").selected, isTrue);
       expect(confirm(tester).onPressed, isNotNull);
@@ -365,7 +368,8 @@ void main() {
 
     await tapRow(tester, "Paris");
     expect(refusal(tester, "Paris"), isNull);
-    expect(pathLine(tester), "Trips / Paris");
+    expect(pathLine(tester), "Trips");
+    expect(row(tester, "Paris").selected, isTrue);
     expect(confirm(tester).onPressed, isNotNull);
     await tapKey(tester, "picker-confirm");
     expect(outcome.picked!.path, ["Trips", "Paris"]);

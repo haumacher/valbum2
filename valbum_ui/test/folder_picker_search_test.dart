@@ -158,7 +158,8 @@ void main() {
 
     await search(tester, "mallorca");
     await tapKey(tester, const Key("picker-match-2026/Mallorca 2026"));
-    expect(pathLine(tester), "2026 / Mallorca 2026");
+    // The line names the level shown, never the album chosen (#328).
+    expect(pathLine(tester), "2026");
     expect(find.byKey(const Key("picker-selected")), findsOneWidget);
     expect(confirmEnabled(tester), isTrue);
     // The way up is the tree's, as after browsing there.
@@ -190,7 +191,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(pathLine(tester), "2026 / Mallorca 2026");
+    expect(pathLine(tester), "2026");
+    expect(find.byKey(const Key("picker-selected")), findsOneWidget);
   });
 
   testWidgets('the arrows walk the tree where nothing is typed',
@@ -217,6 +219,30 @@ void main() {
     expect(find.byKey(const Key("picker-folder-2026")), findsOneWidget);
     expect(find.byKey(const Key("folder-picker")), findsOneWidget,
         reason: "the first Escape only clears the field");
+  });
+
+  testWidgets('the line names the folder shown, and gives way to a search',
+      (tester) async {
+    // Issue #328, in the upload target's picker.
+    await openPicker(tester);
+    var line = find.byKey(const Key("picker-path"));
+    var divider = find.descendant(
+        of: find.byKey(const Key("folder-picker")),
+        matching: find.byType(Divider));
+    expect(pathLine(tester), testL10n.pickerTopLevel);
+
+    await tapKey(tester, const Key("picker-folder-2026"));
+    expect(pathLine(tester), "2026");
+    await tapKey(tester, const Key("picker-folder-Mallorca 2026"));
+    expect(find.byKey(const Key("picker-selected")), findsOneWidget);
+    expect(pathLine(tester), "2026", reason: "never the album selected");
+
+    await search(tester, "rom");
+    expect(line, findsNothing);
+    expect(divider, findsNothing);
+    await search(tester, "");
+    expect(pathLine(tester), "2026");
+    expect(divider, findsOneWidget);
   });
 
   testWidgets('says that it is searching as long as the server takes',

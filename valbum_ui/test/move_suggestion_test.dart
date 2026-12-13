@@ -146,8 +146,8 @@ void main() {
       expect(asked.queryParameters["from"], "Holiday",
           reason: "the album they come from is no suggestion");
 
-      expect(pathLine(tester), "2002 / $suggested",
-          reason: "the confirm acts on the album selected");
+      expect(pathLine(tester), "2002",
+          reason: "the folder the list shows, not the album selected");
       expect(row(tester, suggested).selected, isTrue);
       expect(find.byKey(const Key("picker-selected")), findsOneWidget);
       expect(find.byKey(const Key("picker-needs-album")), findsNothing);
@@ -185,7 +185,7 @@ void main() {
     await withFakeImageHttp(() async {
       await pumpSelection(tester, client, "Holiday");
       await openPicker(tester);
-      expect(pathLine(tester), "2002 / $suggested");
+      expect(pathLine(tester), "2002");
 
       await tester.tap(find.byKey(const Key("picker-up")));
       await tester.pumpAndSettle();
@@ -206,7 +206,7 @@ void main() {
       await openPicker(tester);
 
       expect(suggestions(requests), isEmpty, reason: "no day to look near");
-      expect(pathLine(tester), "Scans");
+      expect(pathLine(tester), testL10n.pickerTopLevel);
       expect(row(tester, "Scans").selected, isTrue);
       expect(confirmEnabled(tester), isTrue);
 
