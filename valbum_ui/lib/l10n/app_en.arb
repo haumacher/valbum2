@@ -2381,6 +2381,16 @@
     "description": "Tooltip and dialog title of what an image is",
     "x-translated": "91f8fbb9"
   },
+  "imagePropertiesEdit": "Edit",
+  "@imagePropertiesEdit": {
+    "description": "Button of the image properties dialog switching it from showing the photo's description and labels to editing them",
+    "x-translated": "21077124"
+  },
+  "imagePropertiesLabels": "Labels",
+  "@imagePropertiesLabels": {
+    "description": "Caption above the label chips of a photo in the image properties dialog",
+    "x-translated": "b27d0727"
+  },
   "useAsAlbumPicture": "Use as album picture",
   "@useAsAlbumPicture": {
     "description": "Tooltip of the tool making this image the picture of the album",

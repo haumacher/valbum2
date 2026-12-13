@@ -36,7 +36,7 @@ import 'album_edit.dart'
         syncIndexPictureOrientation,
         toggleRating;
 import 'album_labels.dart'
-    show addLabel, albumLabels, imagesOfPart, removeLabel;
+    show addLabel, albumLabels, imagesOfPart, labelsOf, removeLabel;
 import 'album_model.dart' show AlbumInitializer;
 import 'album_view.dart'
     show
@@ -501,37 +501,88 @@ class PhotoWriter {
     );
   }
 
-  /// Asks for the description of [image] and whether its place stands in
-  /// for a missing one, starting from [initial] (what it says now where
-  /// `null`), and writes what comes back. A refused write asks again,
-  /// holding what was entered: a retry costs no typing.
-  Future<PhotoWrite> describe(
+  /// Opens the properties of [image] (issues #122, #323): reading, with
+  /// "Edit" where [mayEdit], or editing from the start where
+  /// [startEditing]. The description, the place caption and the labels
+  /// entered are written together — the labels offered and written are those
+  /// of the album the photo lies in ([labelsFor]). A refused write opens the
+  /// dialog again, editing, holding everything that was entered ([initial]):
+  /// a retry costs no typing. [showLabels] is `false` for the visitor of a
+  /// link, who is answered none.
+  Future<PhotoWrite> editProperties(
     ImagePart image, {
+    bool mayEdit = true,
+    bool startEditing = false,
+    bool showLabels = true,
     ImagePropertiesResult? initial,
   }) async {
-    var start =
-        initial ?? ImagePropertiesResult(image.comment, image.placeCaption);
-    // The one image properties dialog, which the album's tile editor opens as
-    // well (#122).
+    var labels = const <String>[];
+    AlbumInfo? loaded;
+    // The labels the photo carries where it lies: the loaded album's, which
+    // a photo shown elsewhere may not say.
+    var carried = labelsOf(image);
+    if (mayEdit) {
+      var offered = await labelsFor(image);
+      if (!context.mounted) {
+        return PhotoWrite.notSent;
+      }
+      if (offered == null) {
+        // Not loaded, which was said: what the photo is is still shown.
+        if (startEditing || initial != null) {
+          return PhotoWrite.notSent;
+        }
+        mayEdit = false;
+      } else {
+        (labels, loaded) = offered;
+        var target = sourceOf(image);
+        var stored = loaded == null || target == null
+            ? null
+            : _storedIn(loaded, target);
+        if (stored != null) {
+          carried = labelsOf(stored);
+        }
+      }
+    }
     var answer = await showImageProperties(
       context,
       image,
-      initialDescription: start.description,
-      initialPlaceCaption: start.placeCaption,
+      initialDescription: initial?.description,
+      initialPlaceCaption: initial?.placeCaption,
+      initialLabels: initial?.labels ?? carried,
+      albumLabels: labels,
+      mayEdit: mayEdit,
+      startEditing: mayEdit && (startEditing || initial != null),
+      showLabels: showLabels,
     );
-    if (answer == null || !context.mounted || !answer.changes(image)) {
+    // What the dialog started from; the labels are written by what changed
+    // against it.
+    var base = ImagePart(
+      comment: image.comment,
+      placeCaption: image.placeCaption,
+      labels: [for (var label in carried) LabelName(name: label)],
+    );
+    if (answer == null || !context.mounted || !answer.changes(base)) {
       return PhotoWrite.notSent;
     }
-    var before = ImagePropertiesResult(image.comment, image.placeCaption);
+    var before = image.labels;
     var written = await write(
       image,
-      change: () => answer.applyTo(image),
-      undo: () => before.applyTo(image),
-      intoSource: (_, stored) => answer.applyTo(stored),
+      change: () => answer.applyTo(image, shown: base),
+      undo: () {
+        image.comment = base.comment;
+        image.placeCaption = base.placeCaption;
+        image.labels = before;
+      },
+      intoSource: (_, stored) => answer.applyTo(stored, shown: base),
+      loaded: loaded,
       refusalKey: const Key("image-description-failed"),
     );
     if (written == PhotoWrite.refused && context.mounted) {
-      return describe(image, initial: answer);
+      return editProperties(
+        image,
+        showLabels: showLabels,
+        initial: answer,
+      );
     }
     return written;
   }

@@ -627,7 +627,7 @@ void main() {
         // On the picture, the long press is the description's (issue #80).
         await tester.longPressAt(tester.getCenter(find.byType(ImageView)));
         await tester.pumpAndSettle();
-        expect(find.byType(TextField), findsOneWidget);
+        expect(find.byKey(const Key("image-properties-editing")), findsOneWidget);
       });
     });
 
@@ -701,8 +701,8 @@ void main() {
             isFalse);
         await tester.longPressAt(beside);
         await tester.pumpAndSettle();
-        expect(find.byType(TextField), findsOneWidget);
-        Navigator.of(tester.element(find.byType(TextField))).pop();
+        expect(find.byKey(const Key("image-properties-editing")), findsOneWidget);
+        Navigator.of(tester.element(find.byType(TextField).first)).pop();
         await tester.pumpAndSettle();
 
         // A video pages on a fling, see `ImageViewState.onSwipe`.

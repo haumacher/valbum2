@@ -235,7 +235,11 @@ void main() {
     testWidgets('the properties are those of the clicked photograph',
         (tester) async {
       await withFakeImageHttp(() async {
-        await pumpInbox(tester, accepting());
+        // Even to whoever may write the inbox: it keeps no description.
+        await pumpInbox(
+            tester,
+            accepting(
+                rights: const ["view", "download", "contribute", "edit"]));
         await tapHeading(tester, "inbox-day-2026-03-01");
         await secondaryClick(tester, "b.jpg");
         await tester.tap(entry("properties"));
@@ -244,6 +248,8 @@ void main() {
       expect(find.byType(ImagePropertiesDialog), findsOneWidget);
       expect(
           find.byKey(const Key("image-properties-read-only")), findsOneWidget);
+      // An inbox keeps nothing written about a photo (#136, #323).
+      expect(find.byKey(const Key("image-properties-edit")), findsNothing);
       expect(
         find.descendant(
             of: find.byKey(const Key("property-file")),

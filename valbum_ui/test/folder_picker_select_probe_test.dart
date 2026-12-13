@@ -13,7 +13,9 @@ void main() {
       (tester) async {
     var outcome = await openPicker(
         tester, (api) => imageMove(api, near: DateTime(2002, 12, 20)));
-    expect(pathLine(tester), "2002 / ${albumName(50)}");
+    // The line names the level shown, the selection its row (#328).
+    expect(pathLine(tester), "2002");
+    expect(row(tester, albumName(50)).selected, isTrue);
 
     await tester.scrollUntilVisible(
         find.byKey(Key("picker-folder-${albumName(3)}")), -200,
@@ -26,7 +28,7 @@ void main() {
     expect(find.byKey(const Key("picker-selected")), findsOneWidget,
         reason: "one selection, not two");
     expect(row(tester, albumName(3)).selected, isTrue);
-    expect(pathLine(tester), "2002 / ${albumName(3)}");
+    expect(pathLine(tester), "2002");
 
     await tapKey(tester, "picker-up");
     expect(find.byKey(const Key("picker-selected")), findsNothing);

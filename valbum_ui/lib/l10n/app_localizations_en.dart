@@ -1426,6 +1426,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageProperties => 'Image properties';
 
   @override
+  String get imagePropertiesEdit => 'Edit';
+
+  @override
+  String get imagePropertiesLabels => 'Labels';
+
+  @override
   String get useAsAlbumPicture => 'Use as album picture';
 
   @override

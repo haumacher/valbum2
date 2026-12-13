@@ -172,15 +172,22 @@ void main() {
         await settle(tester);
         expect(find.byKey(const Key("image-properties-read-only")),
             findsOneWidget);
+        expect(find.byKey(const Key("image-properties-edit")), findsNothing,
+            reason: "whoever may not change the photo is offered no Edit");
       });
     }
 
-    testWidgets("open editable to an editor from an unsaved search",
-        (tester) async {
+    testWidgets(
+        "open reading to an editor from an unsaved search, Edit switching "
+        "to the field", (tester) async {
       await openBy(tester, PhotoSpace(), ways[1]);
       await tester.tap(find.byKey(const Key("viewer-menu")));
       await settle(tester);
       await tester.tap(find.byKey(const Key("viewer-properties")));
+      await settle(tester);
+      expect(
+          find.byKey(const Key("image-properties-read-only")), findsOneWidget);
+      await tester.tap(find.byKey(const Key("image-properties-edit")));
       await settle(tester);
       expect(find.byKey(const Key("image-properties-read-only")), findsNothing);
       expect(find.byType(TextInputDialog), findsOneWidget);
@@ -231,6 +238,8 @@ void main() {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
       await tester.tap(find.byKey(const Key("viewer-properties")));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key("image-properties-edit")));
       await settle(tester);
       expect(find.byType(TextInputDialog), findsOneWidget);
     });
@@ -292,8 +301,8 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
     await settle(tester);
-    await tester.enterText(find.byType(TextField), "Am Meer");
-    await tester.tap(find.text(testL10n.apply));
+    await tester.enterText(find.byType(TextField).first, "Am Meer");
+    await tester.tap(find.text(testL10n.save));
     await settle(tester);
 
     var put = space.requests.singleWhere((r) => r.method == "PUT");
