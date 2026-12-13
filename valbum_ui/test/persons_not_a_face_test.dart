@@ -38,25 +38,34 @@ Set<String> groupFaces(WidgetTester tester, String key) => {
           for (var face in group.faces) face.key
     };
 
-/// A [BrowserMenu] that only remembers what it was asked to do, standing in
-/// for the web the test binding is not.
-class RecordingBrowserMenu implements BrowserMenu {
-  /// Whether the browser's menu is there, as far as this double knows.
-  bool enabled = true;
+/// A [BrowserMenu] whose channel only remembers what it was asked to do and
+/// answers at once, standing in for the web the test binding is not.
+class RecordingBrowserMenu extends BrowserMenu {
+  final _BrowserMenuLog _log;
 
-  /// What was asked of it, in order.
+  RecordingBrowserMenu() : this._(_BrowserMenuLog());
+
+  RecordingBrowserMenu._(_BrowserMenuLog log)
+      : _log = log,
+        super(
+            channel: BrowserMenuChannel(
+                disable: () async => log.record("disable"),
+                enable: () async => log.record("enable")));
+
+  /// Whether the browser's menu is there, as far as this double knows.
+  bool get enabled => _log.enabled;
+
+  /// The calls that reached the channel, in order.
+  List<String> get calls => _log.calls;
+}
+
+class _BrowserMenuLog {
+  bool enabled = true;
   final List<String> calls = [];
 
-  @override
-  Future<void> disable() async {
-    calls.add("disable");
-    enabled = false;
-  }
-
-  @override
-  Future<void> enable() async {
-    calls.add("enable");
-    enabled = true;
+  void record(String call) {
+    calls.add(call);
+    enabled = call == "enable";
   }
 }
 
