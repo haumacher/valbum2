@@ -10,6 +10,7 @@ import 'package:valbum_ui/device_code_payload.dart';
 import 'package:valbum_ui/device_code_scanner.dart';
 import 'package:valbum_ui/main.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_ways.dart';
 
 final Finder signInButton = find.widgetWithText(FilledButton, "Sign in");
 
@@ -79,7 +80,10 @@ void main() {
             clientFor: (dataUrl) => VAlbumClient(
               dataUrl: dataUrl,
               httpClient: MockClient((request) async {
-                requests.add(request);
+                // The form's own question of its ways is no sign-in (#347).
+                if (!isWaysQuestion(request)) {
+                  requests.add(request);
+                }
                 return http.Response("{}", 200);
               }),
             ),

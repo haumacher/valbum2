@@ -1003,24 +1003,6 @@ String? _titleOf(Resource? resource) => switch (resource) {
       _ => null,
     };
 
-/// A device name to suggest when this device is paired the first time.
-///
-/// Only a suggestion in the field; the user names the device, and the server
-/// stores whatever it is given.
-String defaultDeviceName(AppLocalizations l10n) {
-  if (kIsWeb) {
-    return l10n.deviceNameThisBrowser;
-  }
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => l10n.deviceNameAndroid,
-    TargetPlatform.iOS => l10n.deviceNameIPhone,
-    TargetPlatform.macOS => l10n.deviceNameMac,
-    TargetPlatform.windows => l10n.deviceNameWindows,
-    TargetPlatform.linux => l10n.deviceNameLinux,
-    TargetPlatform.fuchsia => l10n.deviceNameOther,
-  };
-}
-
 /// The key of the server URL field, so that a test can address it.
 const Key serverUrlFieldKey = Key("settings.serverUrl");
 
@@ -1043,9 +1025,6 @@ String serverUrlHelp(AppLocalizations l10n) => l10n.serverUrlHelp;
 /// enter there, and the screen says which server it is about instead of
 /// offering a field that could only be wrong.
 const Key serverLineKey = Key("settings.serverLine");
-
-/// The key of the device name field, see [serverUrlFieldKey].
-const Key deviceNameFieldKey = Key("settings.deviceName");
 
 /// The key of the user name field, see [serverUrlFieldKey].
 ///

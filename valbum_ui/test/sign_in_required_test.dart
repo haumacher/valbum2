@@ -13,6 +13,7 @@ import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/sign_in_form.dart';
 
+import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
@@ -107,12 +108,11 @@ void main() {
     );
     expect(find.byKey(signInRequiredFormKey), findsOneWidget);
     expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
-    expect(find.byKey(deviceNameFieldKey), findsOneWidget);
     // Nothing is asked for that the code does not need.
     expect(find.byKey(userNameFieldKey), findsNothing);
 
     await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
-    await tester.enterText(find.byKey(deviceNameFieldKey), "Tablet");
+    nameThisDevice("Tablet");
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byKey(signInButtonKey));
 

@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/resource.dart';
 
+import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
@@ -385,7 +386,7 @@ void main() {
 
       expect(find.text("Not signed in"), findsOneWidget);
 
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Kamera");
+      nameThisDevice("Kamera");
       // One field and one thing in it: the code (issue #89).
       await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
       await tester.pumpAndSettle();

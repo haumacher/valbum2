@@ -28,6 +28,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'action_guard.dart';
 import 'client.dart';
 import 'contact_session.dart';
+import 'device_name.dart';
 import 'form_dialog.dart';
 import 'l10n/app_localizations.dart';
 import 'loadable.dart' show reasonOf;
@@ -35,7 +36,6 @@ import 'manage_view.dart' show DeviceCodeQr, dayOf;
 import 'identify_view.dart' show oidcMethodPrefix, usePasskey;
 import 'passkeys.dart';
 import 'resource.dart';
-import 'settings.dart' show defaultDeviceName;
 import 'sign_in_form.dart'
     show
         leaveForProvider,
@@ -264,7 +264,7 @@ class SignInOptionsDialogState extends State<SignInOptionsDialog> {
         memberSignInStore.keepMemberSignIn(PendingMemberSignIn(
           dataUrl: widget.client.dataUrl,
           binding: started.binding,
-          deviceName: defaultDeviceName(l10n),
+          deviceName: await thisDeviceName(l10n),
           adding: true,
         ));
         leaveForProvider(started.url);

@@ -285,13 +285,17 @@ void main() {
       expect(find.text("Album server"), findsNothing);
       expect(find.text("Test-album"), findsOneWidget);
 
-      // ... loaded from the new server.
+      // ... loaded from the new server. The sign-in form of the settings
+      // asked the address typed which ways it offers (#347).
+      var loads = requests
+          .where((request) => request.url.queryParameters["type"] != "auth")
+          .toList();
       expect(store.value, "http://nas.local:8080/valbum/");
       expect(
-        requests.last.url.toString(),
+        loads.last.url.toString(),
         "http://nas.local:8080/valbum/data/?type=json",
       );
-      expect(requests.length, 2);
+      expect(loads.length, 2);
     });
   });
 

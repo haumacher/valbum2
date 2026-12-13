@@ -108,9 +108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userNameLabel => 'User name';
 
   @override
-  String get deviceNameLabel => 'Device name';
-
-  @override
   String get signInCodeLabel => 'Sign-in code';
 
   @override
@@ -866,9 +863,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invitationGuestNote => 'A guest sees what others share with them.';
-
-  @override
-  String get deviceNameHelp => 'Which of your devices this is.';
 
   @override
   String get joining => 'Joining...';
@@ -3368,13 +3362,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String propertySource(String album) {
     return 'In album: $album';
   }
-
-  @override
-  String get otherWaysToSignIn => 'Other ways to sign in…';
-
-  @override
-  String get noOtherWaysToSignIn =>
-      'This server offers no other way to sign in.';
 
   @override
   String get signInWithCode => 'Use a sign-in code';

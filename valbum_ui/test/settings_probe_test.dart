@@ -13,6 +13,7 @@ import 'package:valbum_ui/main.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_ways.dart';
 
 Future<void> pump(WidgetTester tester, Widget app) async {
   await withFakeImageHttp(() async {
@@ -97,8 +98,9 @@ void main() {
     expect(find.text("Album server"), findsNothing);
     expect(find.text("Test-album"), findsNothing);
     expect(find.text("Bewertungen"), findsOneWidget);
+    // The form's own question of its ways is no load (#347).
     expect(
-      requests.last.url.toString(),
+      requests.lastWhere((r) => !isWaysQuestion(r)).url.toString(),
       "http://nas.local/valbum/data/?type=json",
     );
 

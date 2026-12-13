@@ -14,6 +14,7 @@ import 'package:valbum_ui/device_code_payload.dart';
 import 'package:valbum_ui/device_code_scanner.dart';
 import 'package:valbum_ui/main.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_ways.dart';
 
 /// The server the screen starts at, and the one the QR code names.
 const String serverUrl = "http://server/valbum/";
@@ -76,7 +77,10 @@ void main() {
       tester,
       settings,
       MockClient((request) async {
-        requests.add(request);
+        // The form's own question of its ways is no sign-in (#347).
+        if (!isWaysQuestion(request)) {
+          requests.add(request);
+        }
         return http.Response("{}", 200);
       }),
       scanner,
@@ -128,7 +132,10 @@ void main() {
       tester,
       settings,
       MockClient((request) async {
-        requests.add(request);
+        // The form's own question of its ways is no sign-in (#347).
+        if (!isWaysQuestion(request)) {
+          requests.add(request);
+        }
         return http.Response("{}", 200);
       }),
       // An invitation link is a credential of this very server, and still not
@@ -178,7 +185,10 @@ void main() {
       tester,
       settings,
       MockClient((request) async {
-        requests.add(request);
+        // The form's own question of its ways is no sign-in (#347).
+        if (!isWaysQuestion(request)) {
+          requests.add(request);
+        }
         return http.Response("{}", 200);
       }),
       FakeDeviceCodeScanner(payload),

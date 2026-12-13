@@ -11,6 +11,7 @@ import 'package:valbum_ui/main.dart';
 
 import 'util/fake_image_http.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_ways.dart';
 
 String refusal(String message) => '["ErrorInfo",{"message":"$message"}]';
 
@@ -67,7 +68,10 @@ void main() {
       settings,
       MockClient((request) async {
         if (request.url.query.contains("type=auth")) {
-          authRequests.add(request.url);
+          // The form's own question of its ways carries no token (#347).
+          if (!isWaysQuestion(request)) {
+            authRequests.add(request.url);
+          }
           // Only the server that issued the token knows the device.
           return http.Response(
             request.url.host == "server" ? authAsHaui : authUnknownDevice,

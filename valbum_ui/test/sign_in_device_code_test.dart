@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
+import 'util/device_name.dart';
 import 'util/l10n.dart';
 
 /// The server the tests talk to.
@@ -99,7 +100,7 @@ void main() {
     // Typed in lower case, as it is read off the other screen; the field
     // spells it the way the code is shown.
     await tester.enterText(find.byKey(deviceCodeFieldKey), "abcd-2345");
-    await tester.enterText(find.byKey(deviceNameFieldKey), "Tablet");
+    nameThisDevice("Tablet");
     await tester.pumpAndSettle();
     await tapVisible(tester, signInButton);
 

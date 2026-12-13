@@ -101,6 +101,10 @@ dependencies:
   # recipient (issue #201); reached only through `lib/recipient_send.dart`.
   # BSD-3-Clause.
   share_plus: ^13.3.1
+  # The maker and model an Android phone names itself with (issue #346);
+  # reached only through `lib/device_name_plugin.dart`, and only on Android.
+  # BSD-3-Clause.
+  device_info_plus: ^13.3.0
 
 dev_dependencies:
   flutter_test:

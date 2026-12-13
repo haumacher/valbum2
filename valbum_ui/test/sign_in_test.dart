@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 
+import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
@@ -74,7 +75,7 @@ void main() {
       );
 
       await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Kamera");
+      nameThisDevice("Kamera");
       await tester.pumpAndSettle();
       await tapVisible(tester, signInButton);
 
@@ -129,7 +130,12 @@ void main() {
         tester.widget<Text>(find.byKey(signInErrorKey)).data,
         codeRequiredRefusal(testL10n),
       );
-      expect(requests, isEmpty, reason: "nothing is sent without a code");
+      // The form asks its server which ways it offers by itself (#347).
+      expect(
+          requests.where(
+              (request) => request.url.queryParameters["type"] != "auth"),
+          isEmpty,
+          reason: "nothing is sent without a code");
       expect(store.token, isNull);
       expect(find.text("Not signed in"), findsOneWidget);
     });

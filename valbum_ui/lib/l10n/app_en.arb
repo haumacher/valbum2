@@ -166,11 +166,6 @@
     "description": "Label of the name field when a code signs in a user who has no name yet",
     "x-translated": "ddd1c772"
   },
-  "deviceNameLabel": "Device name",
-  "@deviceNameLabel": {
-    "description": "Label of the field naming this device at the server",
-    "x-translated": "2a0453f5"
-  },
   "signInCodeLabel": "Sign-in code",
   "@signInCodeLabel": {
     "description": "Label of the code field",
@@ -1476,11 +1471,6 @@
   "@invitationGuestNote": {
     "description": "Explains the retired guest role on the welcome screen of an invitation",
     "x-translated": "a69f55f8"
-  },
-  "deviceNameHelp": "Which of your devices this is.",
-  "@deviceNameHelp": {
-    "description": "Explains the device name field",
-    "x-translated": "63324f41"
   },
   "joining": "Joining...",
   "@joining": {
@@ -5626,16 +5616,6 @@
       }
     },
     "x-translated": "8019bc1a"
-  },
-  "otherWaysToSignIn": "Other ways to sign in…",
-  "@otherWaysToSignIn": {
-    "description": "Opens the ways a member signs a new browser in besides a sign-in code, on the sign-in form (issue #233)",
-    "x-translated": "fe6daa88"
-  },
-  "noOtherWaysToSignIn": "This server offers no other way to sign in.",
-  "@noOtherWaysToSignIn": {
-    "description": "Said on the sign-in form where the server offers a member no way in besides a code (issue #233)",
-    "x-translated": "dcb8867e"
   },
   "signInWithCode": "Use a sign-in code",
   "@signInWithCode": {

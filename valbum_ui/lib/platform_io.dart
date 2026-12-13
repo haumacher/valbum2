@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'background.dart';
 import 'client.dart';
 import 'diagnostics.dart';
+import 'device_name.dart';
 import 'diagnostics_file.dart';
 import 'downloads.dart';
 import 'hash_cache.dart';
@@ -19,6 +20,7 @@ import 'connectivity_plugin.dart';
 import 'contact_session.dart';
 import 'device_code_scanner.dart';
 import 'device_code_scanner_plugin.dart';
+import 'device_name_plugin.dart';
 import 'offline.dart';
 import 'offline_file.dart';
 import 'passkeys.dart';
@@ -375,6 +377,28 @@ Future<List<String>> hostResolution(String host) async {
 /// link session of its own and has nothing to remember.
 ContactCredentialStore defaultContactCredentialStore() =>
     ContactCredentialStore.memory();
+
+/// The name this device gives itself, `null` where it gives none (issue
+/// #346): an Android phone its maker and model, a desktop the computer's name,
+/// see `device_name.dart`; an iPhone nothing, the generic name stands.
+///
+/// `Platform` rather than `defaultTargetPlatform` for the plugin, exactly as
+/// [defaultWakelock]: a widget test runs on a desktop while it says it is a
+/// phone, and must reach no plugin channel. The desktop's name is taken only
+/// where the target agrees, so that such a test does not send the name of the
+/// machine it runs on.
+Future<String?> platformDeviceName() async {
+  if (Platform.isAndroid) {
+    return androidPhoneName();
+  }
+  var desktop = switch (defaultTargetPlatform) {
+    TargetPlatform.linux => Platform.isLinux,
+    TargetPlatform.macOS => Platform.isMacOS,
+    TargetPlatform.windows => Platform.isWindows,
+    _ => false,
+  };
+  return desktop ? computerName(Platform.localHostname) : null;
+}
 
 /// No browser, no user agent: the offer "Open in app" is the web app's
 /// (issue #275).

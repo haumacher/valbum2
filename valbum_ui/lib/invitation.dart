@@ -34,6 +34,7 @@ import 'caller.dart';
 import 'dialog_style.dart';
 import 'l10n/app_localizations.dart';
 import 'client.dart';
+import 'device_name.dart';
 import 'form_dialog.dart';
 import 'manage_view.dart';
 import 'platform.dart';
@@ -139,9 +140,6 @@ String? invitationNoticeText(
 /// The key of the user name field of the welcome screen.
 const Key invitationUserFieldKey = Key("invitation.userName");
 
-/// The key of the device name field of the welcome screen.
-const Key invitationDeviceFieldKey = Key("invitation.deviceName");
-
 /// The field the inviter's memento is entered in, see issue #89.
 ///
 /// Whom the invitation is meant for, in the inviter's own words. It is stored
@@ -206,21 +204,6 @@ class InvitationWelcomeScreen extends StatefulWidget {
 class InvitationWelcomeScreenState extends State<InvitationWelcomeScreen> {
   final TextEditingController _user = TextEditingController();
 
-  final TextEditingController _device = TextEditingController();
-
-  /// Whether [_device] was filled with its suggested name.
-  bool _deviceNameFilled = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_deviceNameFilled) {
-      return;
-    }
-    _deviceNameFilled = true;
-    _device.text = defaultDeviceName(AppLocalizations.of(context)!);
-  }
-
   /// The server's reason for refusing the last attempt, shown at the field.
   String? _refusal;
 
@@ -233,7 +216,6 @@ class InvitationWelcomeScreenState extends State<InvitationWelcomeScreen> {
   @override
   void dispose() {
     _user.dispose();
-    _device.dispose();
     super.dispose();
   }
 
@@ -291,17 +273,6 @@ class InvitationWelcomeScreenState extends State<InvitationWelcomeScreen> {
         ),
         onChanged: (_) => setState(() => _refusal = null),
         onSubmitted: (_) => _join(),
-      ),
-      const SizedBox(height: 16),
-      TextField(
-        key: invitationDeviceFieldKey,
-        controller: _device,
-        autocorrect: false,
-        decoration: InputDecoration(
-          labelText: l10n.deviceNameLabel,
-          helperText: l10n.deviceNameHelp,
-          border: const OutlineInputBorder(),
-        ),
       ),
       const SizedBox(height: 24),
       if (_joining)
@@ -364,19 +335,21 @@ class InvitationWelcomeScreenState extends State<InvitationWelcomeScreen> {
       setState(() => _refusal = said);
       return;
     }
+    // The name the device gives itself (issue #346): a device joining by an
+    // invitation has signed in nowhere here and has no name stored.
+    var l10n = AppLocalizations.of(context)!;
     setState(() {
       _joining = true;
       _refusal = null;
     });
     PairResponse answer;
     try {
+      var deviceName = await thisDeviceName(l10n);
       answer = await widget.client.pair(
         // An invitation is a code since issue #89, and it travels in the field
         // every other code travels in.
         deviceCode: widget.token,
-        deviceName: _device.text.trim().isEmpty
-            ? defaultDeviceName(AppLocalizations.of(context)!)
-            : _device.text.trim(),
+        deviceName: deviceName,
         userName: name,
       );
     } on VAlbumException catch (failure) {

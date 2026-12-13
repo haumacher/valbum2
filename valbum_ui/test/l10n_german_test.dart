@@ -120,7 +120,6 @@ void main() {
     expect(find.text(de.signInHeading), findsWidgets);
     expect(find.text(de.signInCodeExplanation), findsOneWidget);
     expect(find.text(de.signOut), findsOneWidget);
-    expect(find.text(de.deviceNameLabel), findsOneWidget);
     expect(find.text(de.signInCodeLabel), findsOneWidget);
 
     // The devices, the people, the cache and the diagnostics.
@@ -1022,8 +1021,6 @@ void sliceTwo() {
 
       expect(find.text(de.yourName), findsOneWidget);
       expect(find.text(de.yourNameHelp), findsOneWidget);
-      expect(find.text(de.deviceNameLabel), findsOneWidget);
-      expect(find.text(de.deviceNameHelp), findsOneWidget);
       expect(find.text(de.joinAction), findsOneWidget);
     });
 

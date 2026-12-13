@@ -19,6 +19,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_ways.dart';
 
 /// The server the tests talk to.
 const String serverUrl = "http://server/valbum/";
@@ -251,7 +252,8 @@ void main() {
       );
       // Asked with the token the pairing answered, at the server in the field.
       var auth = requests
-          .where((r) => r.url.queryParameters["type"] == "auth")
+          .where((r) =>
+              r.url.queryParameters["type"] == "auth" && !isWaysQuestion(r))
           .first;
       expect(auth.headers["Authorization"], "Bearer tok-9");
     });

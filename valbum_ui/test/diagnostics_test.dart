@@ -459,7 +459,13 @@ void main() {
           home: ServerSettingsScreen(
             settings: settings,
             diagnostics: log,
-            clientFor: (dataUrl) => VAlbumClient(dataUrl: dataUrl, log: log),
+            // A server that answers: the sign-in form asks it which ways it
+            // offers by itself (#347), and nothing of that is a problem.
+            clientFor: (dataUrl) => VAlbumClient(
+                dataUrl: dataUrl,
+                log: log,
+                httpClient: MockClient(
+                    (_) async => http.Response('{"mode": "writes"}', 200))),
           ),
         ),
       );

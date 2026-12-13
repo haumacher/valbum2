@@ -290,12 +290,6 @@ abstract class AppLocalizations {
   /// **'User name'**
   String get userNameLabel;
 
-  /// Label of the field naming this device at the server
-  ///
-  /// In en, this message translates to:
-  /// **'Device name'**
-  String get deviceNameLabel;
-
   /// Label of the code field
   ///
   /// In en, this message translates to:
@@ -1555,12 +1549,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A guest sees what others share with them.'**
   String get invitationGuestNote;
-
-  /// Explains the device name field
-  ///
-  /// In en, this message translates to:
-  /// **'Which of your devices this is.'**
-  String get deviceNameHelp;
 
   /// Shown while the invitation is being accepted
   ///
@@ -5312,18 +5300,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In album: {album}'**
   String propertySource(String album);
-
-  /// Opens the ways a member signs a new browser in besides a sign-in code, on the sign-in form (issue #233)
-  ///
-  /// In en, this message translates to:
-  /// **'Other ways to sign in…'**
-  String get otherWaysToSignIn;
-
-  /// Said on the sign-in form where the server offers a member no way in besides a code (issue #233)
-  ///
-  /// In en, this message translates to:
-  /// **'This server offers no other way to sign in.'**
-  String get noOtherWaysToSignIn;
 
   /// Switches the sign-in form back to the sign-in code (issue #233)
   ///

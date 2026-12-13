@@ -111,9 +111,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get userNameLabel => 'Benutzername';
 
   @override
-  String get deviceNameLabel => 'Gerätename';
-
-  @override
   String get signInCodeLabel => 'Anmeldecode';
 
   @override
@@ -877,9 +874,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get invitationGuestNote =>
       'Ein Gast sieht, was andere mit ihm teilen.';
-
-  @override
-  String get deviceNameHelp => 'Um welches Ihrer Geräte es sich handelt.';
 
   @override
   String get joining => 'Beitreten...';
@@ -3414,13 +3408,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String propertySource(String album) {
     return 'Im Album: $album';
   }
-
-  @override
-  String get otherWaysToSignIn => 'Andere Anmeldewege…';
-
-  @override
-  String get noOtherWaysToSignIn =>
-      'Dieser Server bietet keinen anderen Anmeldeweg an.';
 
   @override
   String get signInWithCode => 'Anmeldecode verwenden';

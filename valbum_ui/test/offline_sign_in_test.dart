@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/resource.dart';
 
+import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
@@ -93,7 +94,7 @@ void main() {
       await tester.pumpAndSettle();
       // One field and one thing in it: the code the server printed (issue #89).
     await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Phone");
+      nameThisDevice("Phone");
       await tester.pumpAndSettle();
 
       await withFakeImageHttp(() async {
