@@ -226,8 +226,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("crop-editor")), findsOneWidget);
       await settleViewer(tester, () async {
+        // Out of a finger's reach of the whole frame's top edge.
         await drawAndApply(
-            tester, const Offset(0.5, 0.1), const Offset(0.9, 0.6));
+            tester, const Offset(0.5, 0.2), const Offset(0.9, 0.6));
       });
 
       var post = requests.singleWhere((r) => r.method == "POST");
@@ -237,9 +238,9 @@ void main() {
           AbstractImage.read(JsonReader.fromString(post.body)) as ImagePart;
       expect(sent.name, "a.jpg");
       expect(sent.crop!.x, closeTo(0.5, 0.01));
-      expect(sent.crop!.y, closeTo(0.1, 0.01));
+      expect(sent.crop!.y, closeTo(0.2, 0.01));
       expect(sent.crop!.w, closeTo(0.4, 0.01));
-      expect(sent.crop!.h, closeTo(0.5, 0.01));
+      expect(sent.crop!.h, closeTo(0.4, 0.01));
       expect(image.crop!.x, closeTo(0.5, 0.01), reason: "adopted");
       expect(find.byKey(const Key("image-region")), findsNWidgets(2),
           reason: "the viewer shows the region at once");
