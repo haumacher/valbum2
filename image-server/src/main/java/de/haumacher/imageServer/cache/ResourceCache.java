@@ -33,6 +33,7 @@ import de.haumacher.imageServer.shared.model.ThumbnailInfo;
 import de.haumacher.imageServer.shared.util.AlbumUtil;
 import de.haumacher.imageServer.shared.util.UpdateTransient;
 import de.haumacher.msgbuf.json.JsonReader;
+import de.haumacher.msgbuf.json.JsonToken;
 import de.haumacher.msgbuf.server.io.ReaderAdapter;
 import de.haumacher.util.servlet.Util;
 import java.io.File;
@@ -214,9 +215,37 @@ public class ResourceCache {
 	 * Asked before anything is written into the folder, its sidecar above all, see issue #254: a
 	 * file that could not be read may hold what the user wrote, and is never overwritten.
 	 * </p>
+	 *
+	 * <p>
+	 * A file of an old form is readable (issue #336): it is written over only by
+	 * {@link #replaceSidecar(File, File)}, which keeps it.
+	 * </p>
 	 */
 	public static void checkSidecar(File dir) throws UnreadableSidecar {
 		readSidecar(dir);
+	}
+
+	/**
+	 * Puts the sidecar written to the given temporary file in place of the given
+	 * <code>index.json</code>: the last step of a save, after {@link #checkSidecar(File)}.
+	 *
+	 * <p>
+	 * A file of today's form is kept as <code>index.json.&lt;lastModified&gt;</code> and the new one
+	 * renamed after it, as every save did. A file of an old form is kept as
+	 * <code>index.json.old</code> (where that name is taken:
+	 * <code>index.json.old.&lt;lastModified&gt;</code>) and never deleted; a save that fails leaves it
+	 * as <code>index.json</code>, see issue #336.
+	 * </p>
+	 */
+	public static void replaceSidecar(File tmpFile, File indexFile) throws IOException {
+		if (indexFile.exists() && LegacySidecar.isOldForm(indexFile)) {
+			LegacySidecar.replace(tmpFile, indexFile);
+			return;
+		}
+		if (indexFile.exists()) {
+			indexFile.renameTo(new File(indexFile.getParentFile(), "index.json." + indexFile.lastModified()));
+		}
+		tmpFile.renameTo(indexFile);
 	}
 
 	/**
@@ -1088,10 +1117,42 @@ public class ResourceCache {
 				return null;
 			}
 			FolderResource resource;
+			LegacySidecar.Upgrade upgrade = null;
 			try {
-				resource = loadJSON(indexFile, FolderResource::readFolderResource);
+				// The first token chooses the reader: the typed form is an array and is read as it
+				// always was; every old form is an object, see issue #336.
+				Object read = loadJSON(indexFile, json -> json.peek() == JsonToken.BEGIN_OBJECT
+					? LegacySidecar.read(dir, json) : FolderResource.readFolderResource(json));
+				if (read == LegacySidecar.UNKNOWN) {
+					// An object of none of the old forms: refused with what the typed reader says.
+					read = loadJSON(indexFile, FolderResource::readFolderResource);
+				}
+				if (read instanceof LegacySidecar.Upgrade) {
+					upgrade = (LegacySidecar.Upgrade) read;
+					resource = upgrade.resource();
+				} else {
+					resource = (FolderResource) read;
+				}
 			} catch (IOException | RuntimeException ex) {
 				throw new UnreadableSidecar(dir, ex);
+			}
+			if (upgrade != null) {
+				// What the old file does not say is what a folder without a sidecar says.
+				PathInfo path = new PathInfo(dir.getAbsoluteFile().getParentFile().toPath(),
+					dir.getAbsoluteFile().toPath().getFileName());
+				if (resource instanceof AlbumInfo) {
+					AlbumInfo album = (AlbumInfo) resource;
+					AlbumInfo generic = createGenericAlbumInfo(path);
+					if (isEmpty(album.getTitle())) {
+						album.setTitle(generic.getTitle());
+					}
+					if (isEmpty(album.getSubTitle())) {
+						album.setSubTitle(generic.getSubTitle());
+					}
+				} else if (resource instanceof ListingInfo && isEmpty(((ListingInfo) resource).getTitle())) {
+					((ListingInfo) resource).setTitle(createGenericListingInfo(path).getTitle());
+				}
+				LegacySidecar.report(dir, indexFile, upgrade);
 			}
 			if (resource == null) {
 				throw new UnreadableSidecar(dir, new IOException("it describes no album and no folder"));
@@ -1110,6 +1171,10 @@ public class ResourceCache {
 			dropZeroLocations(resource);
 			dropIgnoredParts(resource);
 			return resource;
+		}
+
+		private static boolean isEmpty(String text) {
+			return text == null || text.isEmpty();
 		}
 
 		/**

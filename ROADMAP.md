@@ -272,6 +272,7 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **Folder dialog (#328):** the line under its search field names the folder you are looking at, no longer the album chosen below.
   - **Faster folder dialog (#329):** "Move to…" lists its folders at once, without waking a sleeping disk.
   - **Old portrait videos (#334):** if an old video filmed upright stands sideways with black bars in the overview, choose "Re-read photo details" in the album's menu.
+  - **Albums of early VAlbum versions (#336):** albums whose index file was written by an early VAlbum (back to 2016) open again by themselves; the old file is kept beside the new one as `index.json.old`.
   - **Videos (#335):** the clip that plays under the mouse is turned like the video.
   - **Right-click in the browser (#331):** the app's own menu opens reliably instead of the browser's.
   - **Sorting by keyboard (#325):** while editing an album, R, L and F turn the marked photo or the selection, + and - rate one step better or worse, 2, 1, 0 and 9 give very good, good, unrated and poor, and Delete moves to the trash after a question; the same keys work in the full view. Turning a group turns all of its photos. Escape now goes one level up on every page.
