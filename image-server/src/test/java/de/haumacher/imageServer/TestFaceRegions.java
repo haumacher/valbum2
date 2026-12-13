@@ -75,6 +75,9 @@ public class TestFaceRegions extends FacesTestCase {
 		/** What the pass over the preview finds, by photograph. */
 		final Map<String, double[]> _preview = new HashMap<>();
 
+		/** The embedding of the faces the pass over the preview finds, by photograph; Anna's by default. */
+		final Map<String, float[]> _previewEmbedding = new HashMap<>();
+
 		/** Whether the look into a marked region finds a face. */
 		boolean _finds = true;
 
@@ -97,7 +100,7 @@ public class TestFaceRegions extends FacesTestCase {
 				if (preview.getName().contains(entry.getKey())) {
 					double[] box = entry.getValue();
 					found.add(new FaceDetection.Detected(box[0] * width, box[1] * height, box[2] * width,
-						box[3] * height, 0.99, embedding(0)));
+						box[3] * height, 0.99, _previewEmbedding.getOrDefault(entry.getKey(), embedding(0))));
 				}
 			}
 			return new FaceDetection.Result(width, height, found);
@@ -177,9 +180,13 @@ public class TestFaceRegions extends FacesTestCase {
 	/** A face somebody pointed at is suggested as the person recognition knows. */
 	public void testTheFoundFaceIsSuggestedWhenRecognitionKnowsThePerson() throws Exception {
 		_detector._preview.put(OTHER, DETECTED);
+		// The photograph's own detection is somebody else, and the other photograph is another
+		// file: in one photograph a person is at most once, and of two faces equally like Anna only
+		// the first would be suggested (issue #342).
+		_detector._previewEmbedding.put(PHOTO, embedding(2));
 		createSpace();
 		photograph(PHOTO);
-		photograph(OTHER);
+		photograph(OTHER, Color.GREEN);
 		index();
 		Person anna = created("Anna");
 		// Anna is confirmed on the other photograph, and what the region finds looks like her.
@@ -510,12 +517,17 @@ public class TestFaceRegions extends FacesTestCase {
 
 	/** A plain synthetic photograph; the stub decides where its faces are. */
 	private File photograph(String name) throws Exception {
+		return photograph(name, Color.ORANGE);
+	}
+
+	/** A plain synthetic photograph with a patch of the given colour, another file for another one. */
+	private File photograph(String name, Color patch) throws Exception {
 		BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
 		Graphics2D graphics = image.createGraphics();
 		try {
 			graphics.setColor(new Color(0x40, 0x80, 0xC0));
 			graphics.fillRect(0, 0, WIDTH, HEIGHT);
-			graphics.setColor(Color.ORANGE);
+			graphics.setColor(patch);
 			graphics.fillRect(900, 600, 300, 300);
 		} finally {
 			graphics.dispose();

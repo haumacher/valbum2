@@ -4,8 +4,11 @@
 package de.haumacher.imageServer.faces;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Grouping the faces of one album into the people they most likely are, see issue #124.
@@ -52,12 +55,72 @@ public final class Clustering {
 	}
 
 	/**
-	 * Puts every face into a group and writes the group's identifier on it.
+	 * Groups every face of the given album's cache, two faces of the same photograph never in one
+	 * group, and marks the cache to be written (issue #342).
+	 *
+	 * <p>
+	 * The photograph of a face is the hash of the file it was found in, which is what the cache is
+	 * keyed by; the faces are taken in the order of {@link FaceCache#allFaces()}.
+	 * </p>
+	 */
+	public static void cluster(FaceCache cache) {
+		List<FaceCache.Face> faces = new ArrayList<>();
+		List<String> photographs = new ArrayList<>();
+		for (String hash : cache.hashes()) {
+			for (FaceCache.Face face : cache.facesOf(hash)) {
+				faces.add(face);
+				photographs.add(hash);
+			}
+		}
+		cluster(faces, photographs);
+		cache.clustered();
+	}
+
+	/**
+	 * Whether a group of the given cache holds two faces of the same photograph — one grouped before
+	 * issue #342 — so that the album has to be grouped again.
+	 */
+	public static boolean joinsAPhotograph(FaceCache cache) {
+		for (String hash : cache.hashes()) {
+			Set<String> seen = new HashSet<>();
+			for (FaceCache.Face face : cache.facesOf(hash)) {
+				String cluster = face.getCluster();
+				if (cluster != null && !cluster.isEmpty() && !seen.add(cluster)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Puts every face into a group and writes the group's identifier on it, without regard to which
+	 * photograph a face is in.
 	 *
 	 * @param faces
 	 *        Every face of one album, in a stable order.
 	 */
 	public static void cluster(List<FaceCache.Face> faces) {
+		cluster(faces, null);
+	}
+
+	/**
+	 * Puts every face into a group and writes the group's identifier on it; two faces of the same
+	 * photograph are never in one group (issue #342).
+	 *
+	 * <p>
+	 * In one photograph every person is at most once, so a pair of groups that holds faces of the
+	 * same photograph is never joined, however alike they are: a cannot-link constraint in the
+	 * average-linkage loop. The pair is skipped and the next best one is joined instead.
+	 * </p>
+	 *
+	 * @param faces
+	 *        Every face of one album, in a stable order.
+	 * @param photographs
+	 *        Per face, in the same order, the photograph it is in (the hash of the file); a
+	 *        <code>null</code> list or entry constrains nothing.
+	 */
+	public static void cluster(List<FaceCache.Face> faces, List<String> photographs) {
 		int count = faces.size();
 		double[][] similarity = new double[count][count];
 		for (int i = 0; i < count; i++) {
@@ -69,10 +132,17 @@ public final class Clustering {
 		}
 
 		List<List<Integer>> groups = new ArrayList<>();
+		List<Set<String>> pictures = new ArrayList<>();
 		for (int n = 0; n < count; n++) {
 			List<Integer> group = new ArrayList<>();
 			group.add(Integer.valueOf(n));
 			groups.add(group);
+			Set<String> in = new HashSet<>();
+			String photograph = photographs == null ? null : photographs.get(n);
+			if (photograph != null) {
+				in.add(photograph);
+			}
+			pictures.add(in);
 		}
 
 		for (;;) {
@@ -81,6 +151,10 @@ public final class Clustering {
 			double best = THRESHOLD;
 			for (int i = 0; i < groups.size(); i++) {
 				for (int j = i + 1; j < groups.size(); j++) {
+					if (!Collections.disjoint(pictures.get(i), pictures.get(j))) {
+						// Two faces of one photograph are two persons.
+						continue;
+					}
 					double average = average(similarity, groups.get(i), groups.get(j));
 					if (average >= best) {
 						best = average;
@@ -94,6 +168,8 @@ public final class Clustering {
 			}
 			groups.get(bestLeft).addAll(groups.get(bestRight));
 			groups.remove(bestRight);
+			pictures.get(bestLeft).addAll(pictures.get(bestRight));
+			pictures.remove(bestRight);
 		}
 
 		// The largest group first, ties broken by the first face in it: the same faces always

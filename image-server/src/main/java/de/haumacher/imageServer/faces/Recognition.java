@@ -846,6 +846,40 @@ public class Recognition {
 		return new Match(flat._embeddings, person, ids.toArray(new String[ids.size()]), threshold(), margin());
 	}
 
+	/** How many persons a face is answered as its candidates, see issue #340. */
+	public static final int CANDIDATES = 2;
+
+	/**
+	 * What {@link Match#assign(List, Set, int)} answers for one undecided face of a photograph
+	 * (issue #342).
+	 */
+	public static final class Assignment {
+
+		private final String _person;
+
+		private final List<String> _candidates;
+
+		Assignment(String person, List<String> candidates) {
+			_person = person;
+			_candidates = candidates;
+		}
+
+		/** The person suggested for the face, the empty string when nobody is. */
+		public String getPerson() {
+			return _person;
+		}
+
+		/** The persons the face is guessed as, best first; the suggestion, if any, is the first. */
+		public List<String> getCandidates() {
+			return _candidates;
+		}
+
+		@Override
+		public String toString() {
+			return _person + " " + _candidates;
+		}
+	}
+
 	/** What a face is compared against, see {@link Recognition#matcher(PeopleStore)}. */
 	public static final class Match {
 
@@ -890,10 +924,27 @@ public class Recognition {
 			if (best == null) {
 				return "";
 			}
+			int winner = suggestion(best, null);
+			return winner < 0 ? "" : _ids[winner];
+		}
+
+		/**
+		 * The rule of the suggestion on the given per-person maxima: the position of the best person
+		 * not excluded if it reaches {@link #threshold()} and leads the next person not excluded by
+		 * {@link #margin()}, <code>-1</code> otherwise.
+		 *
+		 * @param excluded
+		 *        By position in {@link #_ids}, the persons that do not take part at all;
+		 *        <code>null</code> for nobody.
+		 */
+		private int suggestion(double[] best, boolean[] excluded) {
 			int winner = -1;
 			double first = Double.NEGATIVE_INFINITY;
 			double second = Double.NEGATIVE_INFINITY;
 			for (int n = 0; n < best.length; n++) {
+				if (excluded != null && excluded[n]) {
+					continue;
+				}
 				if (best[n] > first) {
 					second = first;
 					first = best[n];
@@ -903,13 +954,151 @@ public class Recognition {
 				}
 			}
 			if (winner < 0 || first < _threshold) {
-				return "";
+				return -1;
 			}
 			if (second > Double.NEGATIVE_INFINITY && first - second < _margin) {
 				// Two people the numbers cannot tell apart: no suggestion is better than a coin.
-				return "";
+				return -1;
 			}
-			return _ids[winner];
+			return winner;
+		}
+
+		/**
+		 * Who the undecided faces of <em>one photograph</em> most likely are, judged together
+		 * (issue #342): in one photograph every person is at most once.
+		 *
+		 * <p>
+		 * The one entry point for everybody who has the faces of a photograph in hand — the
+		 * suggestions of an album answer and the search alike — so that &quot;recognised as
+		 * Anna&quot; means the same everywhere.
+		 * </p>
+		 *
+		 * <ol>
+		 * <li>The persons in <code>taken</code> — those confirmed on another face of the photograph —
+		 * are neither suggested nor a candidate for any of these faces.</li>
+		 * <li>The suggestions: of all faces not yet suggested anybody, every face whose best person
+		 * not taken passes the rule of {@link #personOf(float[])} — the threshold, and the margin to
+		 * its next person not taken — is a contender; the most similar (face, person) pair is
+		 * assigned and the person counts as taken from then on. This repeats until no face is left
+		 * whose best remaining person passes the rule, so a face that lost its best person to a more
+		 * similar face is judged again without them.</li>
+		 * <li>The candidates: a suggested face has its suggestion first. Every other pair of a face
+		 * and a person nobody is suggested or confirmed as is handed out most similar first: the
+		 * person becomes a candidate of the face unless the face already has <code>count</code> of
+		 * them or the person is already a candidate of another face. So a person is a candidate of
+		 * one face of the photograph only, the most similar one that still has room, and every face
+		 * lists its candidates best first.</li>
+		 * </ol>
+		 *
+		 * <p>
+		 * Deterministic: ties are broken by the face's position in <code>undecided</code>, then by
+		 * the person's. For a single face and nobody taken, the answer is exactly
+		 * {@link #personOf(float[])} and {@link #candidatesOf(float[], Set, int)} without a
+		 * rejection.
+		 * </p>
+		 *
+		 * @param undecided
+		 *        The embeddings of the faces of one photograph nobody decided anything about, in the
+		 *        order of their numbers; an entry with nothing to compare gets nothing.
+		 * @param taken
+		 *        The persons confirmed on other faces of the same photograph, as the ids this matcher
+		 *        answers (merges resolved); never <code>null</code>.
+		 * @param count
+		 *        How many candidates a face gets at most.
+		 * @return One {@link Assignment} per face, in the order of <code>undecided</code>.
+		 */
+		public List<Assignment> assign(List<float[]> undecided, Set<String> taken, int count) {
+			int faces = undecided.size();
+			int persons = _ids.length;
+			double[][] best = new double[faces][];
+			for (int f = 0; f < faces; f++) {
+				best[f] = maxima(undecided.get(f));
+			}
+			boolean[] confirmed = new boolean[persons];
+			for (int p = 0; p < persons; p++) {
+				confirmed[p] = taken.contains(_ids[p]);
+			}
+
+			// The suggestions: the most similar contender first, the losers judged again.
+			boolean[] blocked = confirmed.clone();
+			int[] suggested = new int[faces];
+			Arrays.fill(suggested, -1);
+			for (;;) {
+				int winnerFace = -1;
+				int winnerPerson = -1;
+				for (int f = 0; f < faces; f++) {
+					if (suggested[f] >= 0 || best[f] == null) {
+						continue;
+					}
+					int p = suggestion(best[f], blocked);
+					if (p < 0) {
+						continue;
+					}
+					if (winnerFace < 0 || best[f][p] > best[winnerFace][winnerPerson]) {
+						winnerFace = f;
+						winnerPerson = p;
+					}
+				}
+				if (winnerFace < 0) {
+					break;
+				}
+				suggested[winnerFace] = winnerPerson;
+				blocked[winnerPerson] = true;
+			}
+
+			// The candidates: the suggestion first, then every other pair most similar first.
+			List<List<String>> candidates = new ArrayList<>(faces);
+			boolean[] handed = blocked.clone();
+			for (int f = 0; f < faces; f++) {
+				List<String> list = new ArrayList<>(Math.max(count, 0));
+				if (suggested[f] >= 0 && count > 0) {
+					list.add(_ids[suggested[f]]);
+				}
+				candidates.add(list);
+			}
+			List<int[]> pairs = new ArrayList<>();
+			for (int f = 0; f < faces; f++) {
+				if (best[f] == null) {
+					continue;
+				}
+				for (int p = 0; p < persons; p++) {
+					if (!handed[p] && best[f][p] != Double.NEGATIVE_INFINITY) {
+						pairs.add(new int[] { f, p });
+					}
+				}
+			}
+			pairs.sort((left, right) -> {
+				int byValue = Double.compare(best[right[0]][right[1]], best[left[0]][left[1]]);
+				if (byValue != 0) {
+					return byValue;
+				}
+				int byFace = Integer.compare(left[0], right[0]);
+				return byFace != 0 ? byFace : Integer.compare(left[1], right[1]);
+			});
+			for (int[] pair : pairs) {
+				int f = pair[0];
+				int p = pair[1];
+				if (handed[p] || candidates.get(f).size() >= count) {
+					continue;
+				}
+				candidates.get(f).add(_ids[p]);
+				handed[p] = true;
+			}
+
+			List<Assignment> result = new ArrayList<>(faces);
+			for (int f = 0; f < faces; f++) {
+				result.add(new Assignment(suggested[f] < 0 ? "" : _ids[suggested[f]],
+					Collections.unmodifiableList(candidates.get(f))));
+			}
+			return result;
+		}
+
+		/**
+		 * {@link #assign(List, Set, int)} with the {@link Recognition#CANDIDATES usual number} of
+		 * candidates.
+		 */
+		public List<Assignment> assign(List<float[]> undecided, Set<String> taken) {
+			return assign(undecided, taken, CANDIDATES);
 		}
 
 		/**

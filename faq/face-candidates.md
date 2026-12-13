@@ -9,6 +9,7 @@ offered in a face's sheet, a group header and a face's menu, never as a question
 
 Both are derived per answer in `FaceIndex.suggest` and never stored (`ImagePart.faces` is cleared
 before a sidecar is written). A `REJECTED` face gets candidates without the rejected person; a
-`CONFIRMED` face gets none. The wire type is `repeated FaceCandidate`, not `repeated string`, because
+`CONFIRMED` face gets none. Within one photograph a person is at most once, see
+`face-once-per-photograph.md`. The wire type is `repeated FaceCandidate`, not `repeated string`, because
 of the Dart generator (see `generated-model.md`). No similarity reaches the app: a tie between the
 guesses of a group is broken by how many faces guess the person at all.

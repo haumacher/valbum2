@@ -661,10 +661,10 @@ public class FaceIndex {
 					changed = true;
 				}
 			}
-			if (changed) {
-				List<FaceCache.Face> faces = cache.allFaces();
-				Clustering.cluster(faces);
-				cache.clustered();
+			// A cache grouped before issue #342 may hold two faces of one photograph in one group;
+			// the walk groups it again once.
+			if (changed || Clustering.joinsAPhotograph(cache)) {
+				Clustering.cluster(cache);
 			}
 			try {
 				cache.flush();
@@ -790,8 +790,7 @@ public class FaceIndex {
 					}
 				}
 				if (changed) {
-					Clustering.cluster(cache.allFaces());
-					cache.clustered();
+					Clustering.cluster(cache);
 					cache.flush();
 				}
 				return result;
@@ -1687,7 +1686,7 @@ public class FaceIndex {
 	}
 
 	/** How many persons a face is answered as its {@link FaceInfo#getCandidates() candidates}. */
-	public static final int CANDIDATES = 2;
+	public static final int CANDIDATES = Recognition.CANDIDATES;
 
 	/** The given person ids as the wire carries them. */
 	private static List<FaceCandidate> candidates(List<String> persons) {
@@ -1733,31 +1732,73 @@ public class FaceIndex {
 			if (faces == null || faces.isEmpty()) {
 				continue;
 			}
-			for (FaceInfo face : entry.getValue()) {
-				// By its number, which is its position in the cache for a detection: a hidden
-				// detection is not answered, so the answered list is not the cache's (issue #155).
-				int n = face.getIndex();
-				if (n < 0 || n >= faces.size()) {
-					// A stored tag no detection matched: no embedding, no guess.
-					continue;
-				}
-				float[] embedding = faces.get(n).getEmbedding();
-				if (face.getState() == FaceState.REJECTED) {
-					// Who this face is, nobody said; only whom it is not (issue #340).
-					face.setCandidates(candidates(match.candidatesOf(embedding,
-						Collections.singleton(face.getPerson()), CANDIDATES)));
-					continue;
-				}
-				if (face.getState() != FaceState.UNDECIDED || !face.getPerson().isEmpty()) {
-					continue;
-				}
-				String person = match.personOf(embedding);
-				if (!person.isEmpty()) {
-					face.setPerson(person);
-					face.setConfirmed(false);
-				}
-				face.setCandidates(candidates(match.candidatesOf(embedding, Collections.emptySet(), CANDIDATES)));
+			suggest(match, entry.getValue(), faces);
+		}
+	}
+
+	/**
+	 * The suggestions and candidates of the faces of one photograph, judged together through
+	 * {@link Recognition.Match#assign(List, Set, int)} (issue #342): in one photograph every person
+	 * is at most once.
+	 *
+	 * <p>
+	 * A person confirmed on any face of the photograph — a stored tag no detection matched
+	 * included — is taken: never suggested, never a candidate of another face. The undecided faces
+	 * share out the rest. A rejected face is not part of that sharing: it neither takes a person
+	 * from an undecided face nor loses one to it, and gets the persons it looks most like without
+	 * the one it was rejected for and without the persons confirmed in the photograph. A face called
+	 * no face is not answered at all, so it takes and blocks nobody.
+	 * </p>
+	 *
+	 * @param answered
+	 *        The answered faces of the photograph, see {@link FaceTags#merge}.
+	 * @param faces
+	 *        The photograph's detections, by number.
+	 */
+	private static void suggest(Recognition.Match match, List<FaceInfo> answered, List<FaceCache.Face> faces) {
+		Set<String> confirmed = new LinkedHashSet<>();
+		for (FaceInfo face : answered) {
+			if (face.getState() == FaceState.CONFIRMED && !face.getPerson().isEmpty()) {
+				// Already resolved through the merges, see FaceTags.merge.
+				confirmed.add(face.getPerson());
 			}
+		}
+		List<FaceInfo> open = new ArrayList<>();
+		List<float[]> embeddings = new ArrayList<>();
+		for (FaceInfo face : answered) {
+			// By its number, which is its position in the cache for a detection: a hidden
+			// detection is not answered, so the answered list is not the cache's (issue #155).
+			int n = face.getIndex();
+			if (n < 0 || n >= faces.size()) {
+				// A stored tag no detection matched: no embedding, no guess.
+				continue;
+			}
+			float[] embedding = faces.get(n).getEmbedding();
+			if (face.getState() == FaceState.REJECTED) {
+				// Who this face is, nobody said; only whom it is not (issue #340).
+				Set<String> excluded = new LinkedHashSet<>(confirmed);
+				excluded.add(face.getPerson());
+				face.setCandidates(candidates(match.candidatesOf(embedding, excluded, CANDIDATES)));
+				continue;
+			}
+			if (face.getState() != FaceState.UNDECIDED || !face.getPerson().isEmpty()) {
+				continue;
+			}
+			open.add(face);
+			embeddings.add(embedding);
+		}
+		if (open.isEmpty()) {
+			return;
+		}
+		List<Recognition.Assignment> assignments = match.assign(embeddings, confirmed, CANDIDATES);
+		for (int n = 0; n < open.size(); n++) {
+			FaceInfo face = open.get(n);
+			Recognition.Assignment assignment = assignments.get(n);
+			if (!assignment.getPerson().isEmpty()) {
+				face.setPerson(assignment.getPerson());
+				face.setConfirmed(false);
+			}
+			face.setCandidates(candidates(assignment.getCandidates()));
 		}
 	}
 

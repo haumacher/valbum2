@@ -139,6 +139,74 @@ public class TestFaceCacheFormat extends TestCase {
 		assertFalse(faces.get(2).getCluster().equals(faces.get(0).getCluster()));
 	}
 
+	/** Two very similar faces of one photograph are two groups; in two photographs one (#342). */
+	public void testTwoFacesOfOnePhotographAreNeverOneGroup() {
+		List<FaceCache.Face> together = List.of(face(1f, 0f, 0f), face(0.99f, 0.05f, 0f));
+		Clustering.cluster(together, List.of("photo", "photo"));
+		assertFalse("One photograph, two persons.",
+			together.get(0).getCluster().equals(together.get(1).getCluster()));
+
+		List<FaceCache.Face> apart = List.of(face(1f, 0f, 0f), face(0.99f, 0.05f, 0f));
+		Clustering.cluster(apart, List.of("photo", "other"));
+		assertEquals("Two photographs, one person.", apart.get(0).getCluster(), apart.get(1).getCluster());
+	}
+
+	/**
+	 * A face of a third photograph like both joins one of them, and the two are still apart: the
+	 * constraint holds for groups, not only for pairs of faces.
+	 */
+	public void testTheConstraintHoldsForGrownGroups() {
+		List<FaceCache.Face> faces = List.of(face(1f, 0f, 0f), face(0.98f, 0.2f, 0f), face(0.99f, 0.1f, 0f),
+			face(0f, 0f, 1f));
+		Clustering.cluster(faces, List.of("x", "x", "y", "z"));
+		assertFalse(faces.get(0).getCluster().equals(faces.get(1).getCluster()));
+		assertTrue("The third joins one of them.", faces.get(2).getCluster().equals(faces.get(0).getCluster())
+			|| faces.get(2).getCluster().equals(faces.get(1).getCluster()));
+		assertFalse(faces.get(3).getCluster().equals(faces.get(0).getCluster()));
+	}
+
+	/** Without photographs nothing is constrained, exactly as before issue #342. */
+	public void testNoPhotographsNoConstraint() {
+		List<FaceCache.Face> faces = List.of(face(1f, 0f, 0f), face(0.99f, 0.05f, 0f));
+		Clustering.cluster(faces, null);
+		assertEquals(faces.get(0).getCluster(), faces.get(1).getCluster());
+	}
+
+	/**
+	 * The cache is grouped by the photograph each face is in, and a cache grouped before #342 is
+	 * recognised.
+	 */
+	public void testTheCacheIsGroupedByPhotograph() throws Exception {
+		FaceCache cache = new FaceCache(_folder.toFile());
+		cache.put("aaa", List.of(face(1f, 0f, 0f), face(0.99f, 0.05f, 0f)));
+		cache.put("bbb", List.of(face(0.995f, 0.02f, 0f)));
+		Clustering.cluster(cache.allFaces());
+		assertTrue("Grouped without the photographs, two faces of 'aaa' are one group.",
+			Clustering.joinsAPhotograph(cache));
+
+		Clustering.cluster(cache);
+		assertFalse(Clustering.joinsAPhotograph(cache));
+		List<FaceCache.Face> aaa = cache.facesOf("aaa");
+		assertFalse(aaa.get(0).getCluster().equals(aaa.get(1).getCluster()));
+		String other = cache.facesOf("bbb").get(0).getCluster();
+		assertTrue(other.equals(aaa.get(0).getCluster()) || other.equals(aaa.get(1).getCluster()));
+	}
+
+	/** The same faces in the same order are always grouped the same way. */
+	public void testTheConstrainedGroupingIsDeterministic() {
+		List<String> first = new ArrayList<>();
+		List<String> second = new ArrayList<>();
+		for (List<String> result : List.of(first, second)) {
+			List<FaceCache.Face> faces = List.of(face(1f, 0f, 0f), face(0.99f, 0.05f, 0f), face(0.98f, 0.1f, 0f),
+				face(0f, 1f, 0f), face(0.05f, 0.99f, 0f));
+			Clustering.cluster(faces, List.of("x", "x", "y", "y", "z"));
+			for (FaceCache.Face face : faces) {
+				result.add(face.getCluster());
+			}
+		}
+		assertEquals(first, second);
+	}
+
 	/** Every face of an empty album is grouped without anything blowing up. */
 	public void testNothingToGroup() {
 		Clustering.cluster(new ArrayList<>());
