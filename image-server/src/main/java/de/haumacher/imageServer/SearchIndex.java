@@ -93,8 +93,8 @@ import org.apache.lucene.util.Bits;
  * ({@link #facets(Collection)}). Its words
  * &mdash; the title and subtitle of its album, its description, its labels and the names of its
  * places &mdash; are a document of the Lucene index beside it, keyed by the row's id, analysed for
- * German and English ({@link TextAnalysis}). One store per criterion: the text criterion asks
- * Lucene, every other one H2.
+ * German and English ({@link TextAnalysis}), and its own words once more without its album's
+ * (issue #332). One store per criterion: the text criterion asks Lucene, every other one H2.
  * </p>
  *
  * <h2>A query</h2>
@@ -103,7 +103,8 @@ import org.apache.lucene.util.Bits;
  * The criteria form a free tree of "all", "any" and "not", text and structure mixed. Each leaf is
  * answered by one indexed lookup (a person, a label, a place, a date range, ... in H2, the words in
  * Lucene) as a set of row ids, and the tree is combined on those sets; "not" is the scope less its
- * criterion. The scope &mdash; the folder searched, less the trash, and less what the caller may
+ * criterion. A text that stands alone ({@link #standingAlone(SearchCriterion)}) finds a photograph
+ * only where one of its words at least is the photograph's own. The scope &mdash; the folder searched, less the trash, and less what the caller may
  * not see by their clearance, a link's rating floor and label &mdash; is one more such set, so
  * that a result is not emptied afterwards by photographs it may not show. Only the rows of the
  * result are read: their folder, name and date. What the caller is shown of each is still decided
@@ -161,6 +162,23 @@ public final class SearchIndex implements FolderPipeline.Step {
 
 	/** The doc value of a document that holds the id of its row, for an answer. */
 	static final String PHOTO = "photo";
+
+	/**
+	 * What the text index holds of a photograph, see {@link #upgradeText()}: <code>2</code> its own
+	 * words beside the whole text (issue #332); an index without the key holds the whole text alone.
+	 * An index written by a later version is left as it is: it holds at least what this build asks.
+	 */
+	static final int TEXT_VERSION = 2;
+
+	/** The key of {@link #TEXT_VERSION} in the meta table of the {@link SpaceIndex}. */
+	static final String TEXT_VERSION_KEY = "search_text";
+
+	/**
+	 * For the tests: whether the text index is written as the build before issue #332 wrote it, the
+	 * whole text alone, its hash and no {@link #TEXT_VERSION_KEY}, so that the upgrade can start
+	 * from an index as that build left it.
+	 */
+	static volatile boolean _writeAsBefore332;
 
 	/** The indexes of the spaces this process serves, see {@link #sidecarWritten(File)}. */
 	private static final List<SearchIndex> INSTANCES = new CopyOnWriteArrayList<>();
@@ -252,7 +270,11 @@ public final class SearchIndex implements FolderPipeline.Step {
 		/** The tags of {@link #_places}, as the photograph names them, see the table <code>places</code>. */
 		final List<PlaceTag> _placeTags;
 
+		/** Its words with the title and subtitle of its album, see {@link TextAnalysis#FOLDED}. */
 		final String _text;
+
+		/** Its own words alone, see {@link TextAnalysis#OWN_FOLDED}. */
+		final String _ownText;
 
 		final long _rowHash;
 
@@ -278,8 +300,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 			_places = new LinkedHashSet<>();
 			_placeTags = new ArrayList<>();
 			StringBuilder places = new StringBuilder();
-			StringBuilder text = new StringBuilder(albumText);
-			text.append('\n').append(image.getComment() == null ? "" : image.getComment());
+			StringBuilder text = new StringBuilder(image.getComment() == null ? "" : image.getComment());
 			for (String label : _labels) {
 				text.append('\n').append(label);
 			}
@@ -296,10 +317,13 @@ public final class SearchIndex implements FolderPipeline.Step {
 					}
 				}
 			}
-			_text = text.toString();
+			_ownText = text.toString();
+			_text = albumText + '\n' + _ownText;
 			_rowHash = hash(_name + '\u0000' + _date + '\u0000' + _rating + '\u0000' + _privacy + '\u0000' + _camera
 				+ '\u0000' + _video + '\u0000' + _persons + '\u0000' + _labels + '\u0000' + places);
-			_textHash = hash(_text);
+			// Both texts: a photograph whose own text was not indexed yet is written again, see
+			// TEXT_VERSION.
+			_textHash = _writeAsBefore332 ? hash(_text) : hash(_text + '\u0000' + _ownText);
 		}
 	}
 
@@ -408,6 +432,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 		_placesEpoch = placesEpoch;
 		_background = background;
 		INSTANCES.add(this);
+		upgradeText();
 		recoverText();
 	}
 
@@ -468,6 +493,53 @@ public final class SearchIndex implements FolderPipeline.Step {
 			}
 			return result;
 		}, null);
+	}
+
+	/**
+	 * Marks every album to be read again where the text index was written by a build that indexed
+	 * less of a photograph's text than this one ({@link #TEXT_VERSION}), and records that it did: the
+	 * background then reads the library again, as after a restart with every folder changed, and
+	 * writes every photograph's text anew (its hash covers what is indexed). Until it reached an
+	 * album, its photographs answer as the earlier build wrote them, see faq/text-search-own-words.md.
+	 */
+	private void upgradeText() {
+		_store.write(connection -> {
+			if (_writeAsBefore332) {
+				try (PreparedStatement delete = connection.prepareStatement("DELETE FROM meta WHERE name = ?")) {
+					delete.setString(1, TEXT_VERSION_KEY);
+					delete.executeUpdate();
+				}
+				return;
+			}
+			int done = 1;
+			try (PreparedStatement select = connection.prepareStatement("SELECT val FROM meta WHERE name = ?")) {
+				select.setString(1, TEXT_VERSION_KEY);
+				try (ResultSet rows = select.executeQuery()) {
+					if (rows.next()) {
+						try {
+							done = Integer.parseInt(rows.getString(1).trim());
+						} catch (NumberFormatException ex) {
+							done = 1;
+						}
+					}
+				}
+			}
+			if (done >= TEXT_VERSION) {
+				return;
+			}
+			try (Statement statement = connection.createStatement()) {
+				int albums = statement.executeUpdate("UPDATE albums SET folder_stamp = -1");
+				if (albums > 0) {
+					LOG.info("The text of the " + albums + " album(s) of '" + _root + "' is indexed anew in the background.");
+				}
+			}
+			try (PreparedStatement record =
+				connection.prepareStatement("MERGE INTO meta (name, val) KEY (name) VALUES (?, ?)")) {
+				record.setString(1, TEXT_VERSION_KEY);
+				record.setString(2, String.valueOf(TEXT_VERSION));
+				record.executeUpdate();
+			}
+		});
 	}
 
 	/**
@@ -763,7 +835,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 		}
 
 		List<Long> removed = new ArrayList<>();
-		Map<Long, String> texts = new HashMap<>();
+		Map<Long, Row> texts = new HashMap<>();
 		try (PreparedStatement insert = connection.prepareStatement(
 			"INSERT INTO photos (album, name, taken, rating, privacy, camera, video) VALUES (?, ?, ?, ?, ?, ?, ?)",
 			Statement.RETURN_GENERATED_KEYS);
@@ -802,13 +874,13 @@ public final class SearchIndex implements FolderPipeline.Step {
 					update.executeUpdate();
 					setHashes(hashes, id, row);
 					if (before[1] == row._rowHash) {
-						texts.put(Long.valueOf(id), row._text);
+						texts.put(Long.valueOf(id), row);
 						continue;
 					}
 					deleteDetails(connection, id);
 				}
 				if (before == null || before[2] != row._textHash) {
-					texts.put(Long.valueOf(id), row._text);
+					texts.put(Long.valueOf(id), row);
 				}
 				for (String person : row._persons) {
 					persons.setLong(1, id);
@@ -870,15 +942,21 @@ public final class SearchIndex implements FolderPipeline.Step {
 			for (Long id : removed) {
 				writer.deleteDocuments(new Term(KEY, id.toString()));
 			}
-			for (Map.Entry<Long, String> entry : texts.entrySet()) {
+			for (Map.Entry<Long, Row> entry : texts.entrySet()) {
 				long id = entry.getKey().longValue();
+				Row row = entry.getValue();
 				Document document = new Document();
 				document.add(new StringField(KEY, Long.toString(id), Field.Store.NO));
 				document.add(new StringField(ALBUM, albumKey, Field.Store.NO));
 				document.add(new NumericDocValuesField(PHOTO, id));
-				document.add(new TextField(TextAnalysis.FOLDED, entry.getValue(), Field.Store.NO));
-				document.add(new TextField(TextAnalysis.ENGLISH, entry.getValue(), Field.Store.NO));
-				document.add(new TextField(TextAnalysis.GERMAN, entry.getValue(), Field.Store.NO));
+				document.add(new TextField(TextAnalysis.FOLDED, row._text, Field.Store.NO));
+				document.add(new TextField(TextAnalysis.ENGLISH, row._text, Field.Store.NO));
+				document.add(new TextField(TextAnalysis.GERMAN, row._text, Field.Store.NO));
+				if (!_writeAsBefore332) {
+					document.add(new TextField(TextAnalysis.OWN_FOLDED, row._ownText, Field.Store.NO));
+					document.add(new TextField(TextAnalysis.OWN_ENGLISH, row._ownText, Field.Store.NO));
+					document.add(new TextField(TextAnalysis.OWN_GERMAN, row._ownText, Field.Store.NO));
+				}
 				writer.updateDocument(new Term(KEY, Long.toString(id)), document);
 			}
 		};
@@ -1069,7 +1147,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 			BitSet scoped = scope(evaluation, prefix, visibility);
 			BitSet found = (BitSet) scoped.clone();
 			if (root != null) {
-				found.and(evaluation.eval(root, scoped));
+				found.and(evaluation.evalQuery(root, scoped));
 			}
 			return evaluation.matches(found, prefix);
 		}, new ArrayList<>());
@@ -1544,7 +1622,8 @@ public final class SearchIndex implements FolderPipeline.Step {
 			}
 			Evaluation evaluation = new Evaluation(connection, people, id, 0);
 			BitSet scoped = evaluation.scope(path, Visibility.ALL);
-			return Boolean.valueOf(scoped.get((int) id) && (root == null || evaluation.eval(root, scoped).get((int) id)));
+			return Boolean.valueOf(
+				scoped.get((int) id) && (root == null || evaluation.evalQuery(root, scoped).get((int) id)));
 		}, Boolean.FALSE).booleanValue();
 	}
 
@@ -1743,6 +1822,25 @@ public final class SearchIndex implements FolderPipeline.Step {
 		}
 
 		/**
+		 * The rows the given root of a query matches, among the given scope: {@link #eval} of it,
+		 * and where its text stands alone ({@link SearchIndex#standingAlone(SearchCriterion)}), only
+		 * the rows one of whose words at least is the photograph's own (issue #332). Never changed
+		 * by the caller.
+		 */
+		BitSet evalQuery(SearchCriterion root, BitSet scope) throws SQLException {
+			BitSet result = eval(root, scope);
+			List<String> words = standingAlone(root);
+			if (words == null || words.isEmpty() || result.isEmpty()) {
+				return result;
+			}
+			String key = "own\u0000" + String.join("\u0000", words);
+			BitSet own = _only >= 0 ? ownWords(words) : cached(_leaves, key, _version, () -> ownWords(words));
+			BitSet narrowed = (BitSet) result.clone();
+			narrowed.and(own);
+			return narrowed;
+		}
+
+		/**
 		 * The rows the given criterion matches, among the given scope (a superset of them, where
 		 * the scope does not matter). Never changed by the caller: it may be kept for the next
 		 * query, see {@link SearchIndex#_leaves}.
@@ -1928,17 +2026,28 @@ public final class SearchIndex implements FolderPipeline.Step {
 			BooleanQuery.Builder all = new BooleanQuery.Builder();
 			for (String word : words) {
 				BooleanQuery.Builder any = new BooleanQuery.Builder();
-				any.add(new PrefixQuery(new Term(TextAnalysis.FOLDED, word)), BooleanClause.Occur.SHOULD);
-				String english = TextAnalysis.word(TextAnalysis.ENGLISH, word);
-				if (english != null) {
-					any.add(new TermQuery(new Term(TextAnalysis.ENGLISH, english)), BooleanClause.Occur.SHOULD);
-				}
-				String german = TextAnalysis.word(TextAnalysis.GERMAN, word);
-				if (german != null) {
-					any.add(new TermQuery(new Term(TextAnalysis.GERMAN, german)), BooleanClause.Occur.SHOULD);
-				}
+				addWord(any, word, TextAnalysis.FOLDED, TextAnalysis.ENGLISH, TextAnalysis.GERMAN);
 				all.add(any.build(), BooleanClause.Occur.MUST);
 			}
+			return collectText(all);
+		}
+
+		/**
+		 * The rows one of whose own words ({@link TextAnalysis#OWN_FOLDED}) is one of the given
+		 * words of a query, matched as {@link #text(String, BitSet)} matches them.
+		 */
+		private BitSet ownWords(List<String> words) {
+			BooleanQuery.Builder any = new BooleanQuery.Builder();
+			for (String word : new LinkedHashSet<>(words)) {
+				addWord(any, word, TextAnalysis.OWN_FOLDED, TextAnalysis.OWN_ENGLISH, TextAnalysis.OWN_GERMAN);
+			}
+			BooleanQuery.Builder all = new BooleanQuery.Builder();
+			all.add(any.build(), BooleanClause.Occur.MUST);
+			return collectText(all);
+		}
+
+		/** The rows of the given query, of the one row asked about where there is one. */
+		private BitSet collectText(BooleanQuery.Builder all) {
 			if (_only >= 0) {
 				all.add(new TermQuery(new Term(KEY, Long.toString(_only))), BooleanClause.Occur.FILTER);
 			}
@@ -2053,6 +2162,49 @@ public final class SearchIndex implements FolderPipeline.Step {
 	 */
 	private static final int CHUNK = 32768;
 
+	/**
+	 * The words of the text of a query whose text stands alone, see issue #332: its root is a
+	 * {@link SearchText}, or a {@link SearchAnd} all of whose members are; <code>null</code> where
+	 * anything else stands beside the text (it narrows then, and the album's title alone is enough).
+	 * A photograph is then found only where one word at least is its own, see
+	 * {@link Evaluation#evalQuery(SearchCriterion, BitSet)}. Decided once per query, on its root.
+	 */
+	static List<String> standingAlone(SearchCriterion root) {
+		List<SearchCriterion> texts;
+		if (root instanceof SearchText) {
+			texts = List.of(root);
+		} else if (root instanceof SearchAnd) {
+			texts = ((SearchAnd) root).getCriteria();
+			for (SearchCriterion member : texts) {
+				if (!(member instanceof SearchText)) {
+					return null;
+				}
+			}
+		} else {
+			return null;
+		}
+		List<String> result = new ArrayList<>();
+		for (SearchCriterion text : texts) {
+			result.addAll(TextAnalysis.words(TextAnalysis.FOLDED, ((SearchText) text).getText()));
+		}
+		return result;
+	}
+
+	/**
+	 * Adds to the given "any" the ways the given word of a query matches in the given fields: as
+	 * the start of a word as written, or as an English or a German stem.
+	 */
+	private static void addWord(BooleanQuery.Builder any, String word, String folded, String english, String german) {
+		any.add(new PrefixQuery(new Term(folded, word)), BooleanClause.Occur.SHOULD);
+		String englishStem = TextAnalysis.word(TextAnalysis.ENGLISH, word);
+		if (englishStem != null) {
+			any.add(new TermQuery(new Term(english, englishStem)), BooleanClause.Occur.SHOULD);
+		}
+		String germanStem = TextAnalysis.word(TextAnalysis.GERMAN, word);
+		if (germanStem != null) {
+			any.add(new TermQuery(new Term(german, germanStem)), BooleanClause.Occur.SHOULD);
+		}
+	}
 
 	/** The rows of the documents the given query finds. */
 	private static BitSet collect(IndexSearcher searcher, Query query) throws IOException {

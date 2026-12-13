@@ -264,6 +264,7 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
 
 - **2.19.0** — open, not released yet.
   - **AI search (#320):** a text search shows photos from a similarity of 0.5 on by default, "More like this" from 0.71; the similarity slider stays above the photos and under your finger while the photos follow it.
+  - **Search finds albums (#332):** typing a word into the search shows the albums and folders it names above the photos, and a photo is found when the word is about the photo itself (description, label or place), not just its album's title. A saved search whose only criterion is an album's title therefore shows fewer photos. After the update the server reads the library again in the background; until it has, a text on its own may find fewer photos.
   - **Plainer texts (#321):** shorter, plainer texts throughout the app; "Bereich" is now "Bibliothek".
   - **One menu per photo (#322):** the ⋮ on a photo — on the tile while editing, in the full view, or by a right-click — offers everything for that photo or the selection, with buttons for rating, visibility and turning; in the full view you can now rate, turn, label, move and delete. A right-click on a photo offers the same as the full view (#327), Crop… included, and changes the photo at once. The album's ⋮ is shorter; "About VAlbum" is in the settings.
   - **Open where it went (#324):** after moving photos or adding them to an album, the message offers "Open" and shows the album at the first photo that arrived.
@@ -273,6 +274,8 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
   - **Folder dialog (#328):** the line under its search field names the folder you are looking at, no longer the album chosen below.
   - **Faster folder dialog (#329):** "Move to…" lists its folders at once, without waking a sleeping disk.
   - **Old portrait videos (#334):** if an old video filmed upright stands sideways with black bars in the overview, choose "Re-read photo details" in the album's menu.
+  - **Albums of early VAlbum versions (#336):** albums whose index file was written by an early VAlbum (back to 2016) open again by themselves; the old file is kept beside the new one as `index.json.old`.
+  - **Albums of the first VAlbum (#339):** for a library with albums made by the first VAlbum, `valbum-admin import-valbum1 <folder>` takes over titles, order, descriptions, ratings, privacy, rotations, crops and corrected camera clocks from the old `index.xml` files, once; try it with `--dry-run` first, with the server stopped.
   - **Videos (#335):** the clip that plays under the mouse is turned like the video.
   - **Right-click in the browser (#331):** the app's own menu opens reliably instead of the browser's.
   - **Sorting by keyboard (#325):** while editing an album, R, L and F turn the marked photo or the selection, + and - rate one step better or worse, 2, 1, 0 and 9 give very good, good, unrated and poor, and Delete moves to the trash after a question; the same keys work in the full view. Turning a group turns all of its photos. Escape now goes one level up on every page.

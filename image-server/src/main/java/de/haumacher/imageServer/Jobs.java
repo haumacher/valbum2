@@ -176,6 +176,19 @@ public final class Jobs {
 				"Print what would be replaced and skipped, and touch nothing")),
 			ns -> Main.replaceOriginals(Main.basePath(ns), Path.of(ns.getString("replace_originals")),
 				Main.spaceMode(ns), Boolean.TRUE.equals(ns.getBoolean("dry_run")))),
+		new Job("import-valbum1", "FOLDER",
+			"Take over titles, order, descriptions, ratings, privacy, rotations and crops from the index.xml "
+				+ "files of the first VAlbum.",
+			"Write the index.json of every album at and below the given folder (absolute, or relative to the "
+				+ "base folder) that has an index.xml of the first VAlbum and a photo: title, subtitle, the order "
+				+ "of the pictures, descriptions, ratings, privacy, rotations, crops and corrected camera clocks "
+				+ "come from the index.xml, everything else from the files; views and album settings are dropped. "
+				+ "An index.json already there is kept as index.json.before-import, and index.xml is renamed to "
+				+ "index.xml.imported, so a second run leaves the album alone. No photo is changed. Prints one "
+				+ "line per album; run with --dry-run first",
+			List.of(new Option("--dry-run", null, null, List.of(), "Print the same report and touch nothing")),
+			ns -> Main.importValbum1(Main.basePath(ns), ns.getString("import_valbum1"), Main.spaceMode(ns),
+				Boolean.TRUE.equals(ns.getBoolean("dry_run")))),
 		new Job("migrate-to-user", "NAME",
 			"For libraries from before spaces existed: move the albums into a folder named after the owner.",
 			"For libraries from before spaces existed: move the albums at the base folder into a folder "

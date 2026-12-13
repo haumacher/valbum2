@@ -3894,6 +3894,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchNothingFound => 'Kein Foto entspricht dieser Suche.';
 
   @override
+  String get searchAlbumsHeading => 'Alben';
+
+  @override
   String searchCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

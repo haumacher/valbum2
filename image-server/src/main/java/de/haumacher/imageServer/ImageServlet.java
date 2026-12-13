@@ -81,6 +81,7 @@ import de.haumacher.imageServer.shared.model.FaceInfo;
 import de.haumacher.imageServer.shared.model.FaceState;
 import de.haumacher.imageServer.shared.model.FaceTag;
 import de.haumacher.imageServer.shared.model.FolderInfo;
+import de.haumacher.imageServer.shared.model.FolderMatch;
 import de.haumacher.imageServer.shared.model.FolderMatches;
 import de.haumacher.imageServer.shared.model.FolderResource;
 import de.haumacher.imageServer.shared.model.ImageCount;
@@ -8157,11 +8158,7 @@ public class ImageServlet extends HttpServlet {
 			stream.write(contents);
 		}
 
-		if (indexFile.exists()) {
-			indexFile.renameTo(new File(directory, "index.json." + indexFile.lastModified()));
-		}
-
-		tmpFile.renameTo(indexFile);
+		ResourceCache.replaceSidecar(tmpFile, indexFile);
 
 		// The record of what the folder holds, which a move or a delete changed, see issue #253.
 		AnalysisRecord.sidecarWritten(directory);
@@ -11387,6 +11384,15 @@ public class ImageServlet extends HttpServlet {
 	public static final String FOLDERS_BAD_NEAR = "The day to look near cannot be read.";
 
 	/**
+	 * The parameter asking the folders matching a text with their pictures, <code>true</code>: each
+	 * match then carries its tile as the listing of the folder it lies in shows it the caller, its
+	 * index picture included, see issue #332 (the albums a search finds) and
+	 * {@link #withPictures(Context, Caller, PathInfo, FolderMatches, int)}. Without it no picture is
+	 * answered and nothing is read for one.
+	 */
+	public static final String FOLDERS_PICTURES_PARAMETER = "pictures";
+
+	/**
 	 * Answers <code>&lt;folder&gt;/?type=folders&amp;q=&lt;text&gt;</code>: the albums and folders
 	 * below the folder whose title, name or date matches the text, best first, see {@link FolderFinder}
 	 * and issue #261; with <code>&amp;near=&lt;millis&gt;</code> the albums nearest to that day
@@ -11396,7 +11402,9 @@ public class ImageServlet extends HttpServlet {
 	 * Members only, as the search of issue #227 ({@link #maySearch(Caller)}): the picker that asks
 	 * is the one of a move, of a collection, of an upload target and of a saved search, all of them
 	 * members' business. Only folders the caller may see are answered, the inbox never (it is no
-	 * tile of any listing). No picture is answered, so no photograph's privacy is touched.
+	 * tile of any listing). No picture is answered, so no photograph's privacy is touched &mdash;
+	 * except where {@link #FOLDERS_PICTURES_PARAMETER} asks for them: then each match is the tile
+	 * the listing request answers the caller, see issue #332.
 	 * </p>
 	 *
 	 * <p>
@@ -11451,8 +11459,47 @@ public class ImageServlet extends HttpServlet {
 			serveJsonObject(context.response(), found);
 			return;
 		}
-		serveJsonObject(context.response(), _folderFinder.find(folder, context.getParameter(FOLDERS_TEXT_PARAMETER),
-			limit, path -> _auth.mayView(caller, path)));
+		FolderMatches found = _folderFinder.find(folder, context.getParameter(FOLDERS_TEXT_PARAMETER), limit,
+			path -> _auth.mayView(caller, path));
+		if ("true".equals(context.getParameter(FOLDERS_PICTURES_PARAMETER))) {
+			found = withPictures(context, caller, folder, found, viewAs);
+		}
+		serveJsonObject(context.response(), found);
+	}
+
+	/**
+	 * The given matches below the given folder, each with its tile as the listing of the folder it
+	 * lies in shows it the given caller (its index picture, cut and filtered by their rights and
+	 * clearance), see {@link #levelOf(Context, Caller, PathInfo, String, int)} and issue #332. A match
+	 * whose listing the caller is not answered, or that lists no such tile, stays as the finder
+	 * answered it, without a picture. The given matches, which the finder may keep, are never
+	 * changed.
+	 */
+	private FolderMatches withPictures(Context context, Caller caller, PathInfo folder, FolderMatches found,
+			int viewAs) throws IOException {
+		FolderMatches result = FolderMatches.create().setMore(found.isMore());
+		// One listing per level, however many of its entries matched.
+		Map<String, ListingInfo> levels = new HashMap<>();
+		for (FolderMatch match : found.getFolders()) {
+			String path = match.getPath();
+			int slash = path.lastIndexOf('/');
+			String level = slash < 0 ? "" : path.substring(0, slash);
+			String name = path.substring(slash + 1);
+			ListingInfo listing = levels.containsKey(level) ? levels.get(level)
+				: levelOf(context, caller, folder, path, viewAs);
+			levels.put(level, listing);
+			FolderInfo tile = null;
+			if (listing != null) {
+				for (FolderInfo entry : listing.getFolders()) {
+					if (name.equals(entry.getName())) {
+						tile = entry;
+						break;
+					}
+				}
+			}
+			result.addFolder(FolderMatch.create().setPath(path).setFolder(tile != null ? tile : match.getFolder()));
+		}
+		return result;
 	}
 
 	/**

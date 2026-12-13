@@ -6069,6 +6069,12 @@ abstract class AppLocalizations {
   /// **'No photo matches this search.'**
   String get searchNothingFound;
 
+  /// Heading in the search results above the albums and folders whose title matches the text searched for; the photos found follow under the heading 'Photos'
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get searchAlbumsHeading;
+
   /// Shown at the end of the criteria of the search view: how many photographs the search found (issue #243). German: "{count, plural, =1{1 Foto} other{{count} Fotos}}"
   ///
   /// In en, this message translates to:

@@ -41,6 +41,14 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
  * </ul>
  *
  * <p>
+ * The text of a photograph is indexed twice, each three times so: once whole, the title and
+ * subtitle of its album included ({@link #FOLDED}, {@link #ENGLISH}, {@link #GERMAN}), and once
+ * its own words alone, its description, labels and place names ({@link #OWN_FOLDED},
+ * {@link #OWN_ENGLISH}, {@link #OWN_GERMAN}), analysed as their counterparts: a text that stands
+ * alone in a query must match the photograph itself with one word at least, see issue #332.
+ * </p>
+ *
+ * <p>
  * A query word matches a text where any of the three matches. Words are found by the Unicode word
  * rules of Lucene's standard tokenizer, so any script is cut into words; only German and English
  * are stemmed. No stop words are dropped: "the" typed is "the" looked for. The analysers are built
@@ -58,6 +66,15 @@ public final class TextAnalysis {
 
 	/** The field of the German stems, see {@link TextAnalysis}. */
 	public static final String GERMAN = "de";
+
+	/** {@link #FOLDED} of the photograph's own words alone, see {@link TextAnalysis}. */
+	public static final String OWN_FOLDED = "own";
+
+	/** {@link #ENGLISH} of the photograph's own words alone, see {@link TextAnalysis}. */
+	public static final String OWN_ENGLISH = "own_en";
+
+	/** {@link #GERMAN} of the photograph's own words alone, see {@link TextAnalysis}. */
+	public static final String OWN_GERMAN = "own_de";
 
 	private static final Analyzer FOLDING = new Analyzer() {
 		@Override
@@ -99,7 +116,8 @@ public final class TextAnalysis {
 	};
 
 	/** The analyser of every field: {@link #FOLDED} for any field not named here. */
-	static final Analyzer ANALYZER = new PerFieldAnalyzerWrapper(FOLDING, Map.of(ENGLISH, ENGLISH_STEMS, GERMAN, GERMAN_STEMS));
+	static final Analyzer ANALYZER = new PerFieldAnalyzerWrapper(FOLDING,
+		Map.of(ENGLISH, ENGLISH_STEMS, GERMAN, GERMAN_STEMS, OWN_ENGLISH, ENGLISH_STEMS, OWN_GERMAN, GERMAN_STEMS));
 
 	private TextAnalysis() {
 		// Static only.
@@ -109,7 +127,7 @@ public final class TextAnalysis {
 	 * The words of the given text as the given field of the index holds them, in their order.
 	 *
 	 * @param field
-	 *        {@link #FOLDED}, {@link #ENGLISH} or {@link #GERMAN}.
+	 *        {@link #FOLDED}, {@link #ENGLISH} or {@link #GERMAN}, or one of their own counterparts.
 	 */
 	public static List<String> words(String field, String text) {
 		List<String> result = new ArrayList<>();

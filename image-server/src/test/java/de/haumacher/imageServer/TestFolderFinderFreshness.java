@@ -309,6 +309,51 @@ public class TestFolderFinderFreshness extends ShareTestCase {
 		assertFalse(link.body().contains("\"folders\""));
 	}
 
+	// --- Pictures, asked by the search of issue #332. ---
+
+	public void testATextSearchWithPicturesCarriesTheListingsTiles() throws Exception {
+		// The album picture of the zoo is a private photograph: the listing shows it alice, not carol.
+		Path sidecar = _base.resolve(SharingFixture.ZOO).resolve("index.json");
+		String contents = new String(Files.readAllBytes(sidecar), StandardCharsets.UTF_8);
+		Files.write(sidecar, contents.replace("{\"title\":\"Zoo\",",
+			"{\"title\":\"Zoo\",\"indexPicture\":{\"image\":\"private.jpg\",\"scale\":1.0},")
+			.getBytes(StandardCharsets.UTF_8));
+		restartServer();
+		started();
+		List<String> pictures = new ArrayList<>();
+		for (String member : Arrays.asList(SharingFixture.ALICE, SharingFixture.CAROL)) {
+			FolderMatches found = find("zoo", member, true);
+			assertEquals(member, Arrays.asList(SharingFixture.ZOO), paths(found));
+			FolderInfo tile = found.getFolders().get(0).getFolder();
+			assertEquals("The tile as the listing request answers it " + member + ".",
+				json(tileOf(listingJson("/" + SharingFixture.YEAR + "/", member), "2024-05-01 Zoo")), json(tile));
+			pictures.add(tile.getIndexPicture() == null ? "" : tile.getIndexPicture().getImage());
+		}
+		assertEquals("private.jpg", pictures.get(0));
+		assertFalse("Carol is never shown the private picture.", "private.jpg".equals(pictures.get(1)));
+	}
+
+	public void testATextSearchWithoutPicturesReadsNothingAndAnswersNone() throws Exception {
+		CountingDisk disk = started();
+		FolderMatches found = find("rom", SharingFixture.ALICE, false);
+		assertEquals(Arrays.asList(ROMANTIK, BROMBERG), paths(found));
+		for (FolderMatch match : found.getFolders()) {
+			assertNull(match.getPath(), match.getFolder().getIndexPicture());
+		}
+		assertEquals(Arrays.asList(SharingFixture.ZOO), paths(near(day(2024, 5, 3), null, SharingFixture.ALICE)));
+		assertEquals("Nothing changed: the disk is not touched.", 0, disk.total());
+		find("rom", SharingFixture.ALICE, true);
+		assertEquals("The finder itself reads nothing for the pictures either.", 0, disk.total());
+	}
+
+	public void testAShareLinkIsRefusedPictures() throws Exception {
+		started();
+		String token = issue("alice", "2024", "Grandma", "", Privacy.PUBLIC, 0);
+		FakeResponse link = getWithParameters("/", token, findParameters("zoo", true));
+		assertEquals(HttpServletResponse.SC_FORBIDDEN, link.status());
+		assertFalse(link.body().contains("\"folders\""));
+	}
+
 	// --- The same answers as a fresh walk. ---
 
 	public void testTheSameAnswersAsAFreshWalk() throws Exception {
@@ -425,6 +470,40 @@ public class TestFolderFinderFreshness extends ShareTestCase {
 		parameters.put("type", ImageServlet.FOLDERS_TYPE);
 		parameters.put(ImageServlet.FOLDERS_TEXT_PARAMETER, text);
 		return FolderMatches.readFolderMatches(reader(body(getWithParameters("/", SharingFixture.ALICE, parameters))));
+	}
+
+	private FolderMatches find(String text, String token, boolean pictures) throws Exception {
+		FakeResponse response = getWithParameters("/", token, findParameters(text, pictures));
+		assertEquals(response.body(), HttpServletResponse.SC_OK, response.status());
+		return FolderMatches.readFolderMatches(reader(body(response)));
+	}
+
+	private static Map<String, String> findParameters(String text, boolean pictures) {
+		Map<String, String> parameters = new HashMap<>();
+		parameters.put("type", ImageServlet.FOLDERS_TYPE);
+		parameters.put(ImageServlet.FOLDERS_TEXT_PARAMETER, text);
+		if (pictures) {
+			parameters.put(ImageServlet.FOLDERS_PICTURES_PARAMETER, "true");
+		}
+		return parameters;
+	}
+
+	/** The tile of the given name in the given listing JSON. */
+	private static FolderInfo tileOf(String listing, String name) throws Exception {
+		for (FolderInfo tile : ((ListingInfo) Resource.readResource(reader(listing))).getFolders()) {
+			if (tile.getName().equals(name)) {
+				return tile;
+			}
+		}
+		throw new AssertionError("No tile '" + name + "' in " + listing);
+	}
+
+	private static String json(FolderInfo tile) throws Exception {
+		StringWriter buffer = new StringWriter();
+		try (JsonWriter json = new JsonWriter(new WriterAdapter(buffer))) {
+			tile.writeTo(json);
+		}
+		return buffer.toString();
 	}
 
 	protected FolderMatches near(long day, String source, String token) throws Exception {

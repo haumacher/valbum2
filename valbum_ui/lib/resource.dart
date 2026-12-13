@@ -14790,8 +14790,18 @@ class SearchMedia extends SearchCriterion {
 
 }
 
-///  The given text occurs, ignoring case, in the photograph's {@link ImagePart#comment} or in the
-///  {@link AlbumInfo#title} or {@link AlbumInfo#subTitle} of the album it lies in.
+///  Every word of the given text occurs, ignoring case, as the start of a word or by its German or
+///  English stem, in the photograph's {@link ImagePart#comment}, its {@link ImagePart#labels}, the
+///  names of its {@link ImagePart#places}, or the {@link AlbumInfo#title} or
+///  {@link AlbumInfo#subTitle} of the album it lies in.
+/// 
+///  <p>
+///  Where the text stands alone &mdash; the root of the query is a {@link SearchText}, or a
+///  {@link SearchAnd} all of whose members are &mdash; one word of it at least must occur in the
+///  photograph itself (its comment, labels or place names): the album's title alone finds no
+///  photograph then. Beside any other criterion, and inside a {@link SearchNot}, the album's title
+///  counts as the photograph's own words do.
+///  </p>
 class SearchText extends SearchCriterion {
 	///  The text looked for; blanks around it are ignored, and an empty text matches everything.
 	String text;
@@ -15429,8 +15439,10 @@ class FolderMatch extends _JsonObject {
 	///  never empty.
 	String path;
 
-	///  The folder as the listing above it shows its tile: its name, title, subtitle, date and kind,
-	///  never a picture.
+	///  The folder as the listing above it shows its tile: its name, title, subtitle, date and kind;
+	///  no picture, unless the request asked for pictures (<code>&amp;pictures=true</code> with a text,
+	///  issue #332): then the tile exactly as the listing above it shows it the caller, its index
+	///  picture included.
 	FolderInfo? folder;
 
 	/// Creates a FolderMatch.

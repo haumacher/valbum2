@@ -511,7 +511,26 @@ docker compose exec valbum valbum-admin create-space family --name "The Family"
 | `create-space <folder>` | Makes a folder below the library folder a space (`--name`, `--anonymous none\|public`, `--faces on\|off`, `--time-zone <zone>`). The new space's sign-in code appears in the log when the server starts again. |
 | `move-into-space <folder>` | Moves a one-space library, with its users, devices, links, invitations and people, into a space of its own, so further spaces fit beside it. Only renames. The old addresses keep working until you delete `.valbum/moved.json`. |
 | `replace-originals <folder>` | Puts downloaded originals in the place of the copies older phone apps uploaded without their position; each copy is kept in `.valbum/replaced/`. `--dry-run` only reports. |
+| `import-valbum1 <folder>` | Takes over titles, order, descriptions, ratings, privacy, rotations, crops and corrected camera clocks from the `index.xml` files of the first VAlbum at and below the folder. See below. |
 | `migrate-to-user`, `migrate-to-spaces` | For libraries from before spaces existed. |
+
+### Albums of the first VAlbum
+
+Albums made with the first VAlbum (2001–2012) carry an `index.xml` beside their photos. One run takes it over:
+
+```
+sudo valbum-admin import-valbum1 /path/to/library/Photos --dry-run
+sudo valbum-admin import-valbum1 /path/to/library/Photos
+```
+
+- The folder is absolute or relative to the library folder; every album at and below it is imported.
+- Run with `--dry-run` first: it prints the same report and changes nothing. One line per album says what was
+  taken over, which listed photos are missing and which values were ignored.
+- Views and album settings (passwords, size limits) are dropped. No photo is changed; `web/` and `index.xml~`
+  stay as they are.
+- An `index.json` already there is kept as `index.json.before-import`; `index.xml` becomes `index.xml.imported`,
+  so a second run leaves the album alone. To import an album again, rename it back.
+- `valbum-admin` stops the server for the run. Without it, stop the server yourself.
 
 ### Importing an existing library
 

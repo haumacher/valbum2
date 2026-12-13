@@ -19,6 +19,7 @@
 /// | `/2005-08-24 Blumen/IMG_0417.JPG/alternatives/IMG_0418.JPG` | [MemberRoute]          |
 /// | `/.duplicates/`                              | [DuplicatesRoute]                         |
 /// | `/2005-08-24 Blumen/.search/?q=…`            | [SearchRoute], the criteria in `q`        |
+/// | `/2005/.search/2005-08-24 Blumen/`            | [ListingOrAlbumRoute] opened from the search of `2005` |
 /// | `/.duplicates/2005-08-24 Blumen/IMG_0417.JPG` | [ImageRoute] seen from the overview     |
 /// | `/.duplicates/2005-08-24 Blumen/IMG_0417.JPG/alternatives/` | [AlternativesRoute] seen from the overview |
 /// | `/.duplicates/2005-08-24 Blumen/IMG_0417.JPG/alternatives/IMG_0418.JPG` | [MemberRoute] seen from the overview |
@@ -158,6 +159,13 @@ sealed class VAlbumRoute {
   /// [albumPath] and returns there, see [SearchRoute] (issue #227).
   bool get fromSearch => false;
 
+  /// The folder whose search view this view was opened from and returns to,
+  /// `null` for a view that leads elsewhere: [albumPath] for a photo
+  /// [fromSearch], and the folder searched for a listing or album opened
+  /// from the albums a search found (issue #332), see
+  /// [ListingOrAlbumRoute.searchedFrom].
+  List<String>? get searchedFrom => null;
+
   /// The key of the entry of the bell this view shows the photographs of,
   /// `null` for any other view, see [NewsRoute] (issue #268).
   String? get newsKey => null;
@@ -167,32 +175,65 @@ sealed class VAlbumRoute {
 }
 
 /// A folder listing or an album, addressed with a trailing slash.
+///
+/// One opened from the albums a search found ([searchedFrom], issue #332) is
+/// the same listing or album, but it sits on that search, as a photo opened
+/// from the search does ([ImageRoute.fromSearch]): it is addressed below the
+/// search's segment (`/2005/.search/2005-08-24 Blumen/`), and its way [up]
+/// (the app bar, `Escape`, the system's and the browser's back button) leads
+/// back to the search, which stays mounted beneath it.
 class ListingOrAlbumRoute extends VAlbumRoute {
   @override
   final List<String> albumPath;
 
-  const ListingOrAlbumRoute(this.albumPath);
+  /// The folder whose search this listing or album was opened from and
+  /// returns to, `null` for one reached any other way; [albumPath] lies
+  /// below it.
+  @override
+  final List<String>? searchedFrom;
+
+  const ListingOrAlbumRoute(this.albumPath, {this.searchedFrom});
 
   /// The root listing.
   static const ListingOrAlbumRoute root = ListingOrAlbumRoute([]);
 
   @override
-  VAlbumRoute? get up => albumPath.isEmpty
-      ? null
-      : ListingOrAlbumRoute(albumPath.sublist(0, albumPath.length - 1));
+  VAlbumRoute? get up {
+    var search = searchedFrom;
+    if (search != null) {
+      return SearchRoute(search);
+    }
+    return albumPath.isEmpty
+        ? null
+        : ListingOrAlbumRoute(albumPath.sublist(0, albumPath.length - 1));
+  }
 
   @override
-  List<String> get segments => [...albumPath, ""];
+  List<String> get segments {
+    var search = searchedFrom;
+    if (search == null) {
+      return [...albumPath, ""];
+    }
+    return [
+      ...search,
+      searchSegment,
+      ...albumPath.sublist(search.length),
+      "",
+    ];
+  }
 
   @override
   VAlbumRoute withAlbumPath(List<String> path) => ListingOrAlbumRoute(path);
 
   @override
   bool operator ==(Object other) =>
-      other is ListingOrAlbumRoute && listEquals(albumPath, other.albumPath);
+      other is ListingOrAlbumRoute &&
+      listEquals(albumPath, other.albumPath) &&
+      listEquals(searchedFrom, other.searchedFrom);
 
   @override
-  int get hashCode => Object.hashAll(albumPath);
+  int get hashCode => Object.hash(Object.hashAll(albumPath),
+      searchedFrom == null ? null : Object.hashAll(searchedFrom!));
 
   @override
   String toString() => "ListingOrAlbumRoute($path)";
@@ -238,6 +279,9 @@ class ImageRoute extends VAlbumRoute {
   /// is the photograph's name in its album, see [NewsRoute].
   final String? news;
 
+  @override
+  List<String>? get searchedFrom => fromSearch ? albumPath : null;
+
   const ImageRoute(this.albumPath, this.name,
       {this.fromDuplicates = false,
       this.fromSimilar = false,
@@ -261,10 +305,10 @@ class ImageRoute extends VAlbumRoute {
       : fromSimilar
           ? const SimilarRoute()
           : fromSearch
-          ? SearchRoute(albumPath)
-          : news != null
-              ? NewsRoute(albumPath, news!)
-              : ListingOrAlbumRoute(albumPath);
+              ? SearchRoute(albumPath)
+              : news != null
+                  ? NewsRoute(albumPath, news!)
+                  : ListingOrAlbumRoute(albumPath);
 
   @override
   List<String> get segments => [
@@ -361,8 +405,8 @@ class AlternativesRoute extends VAlbumRoute {
       listEquals(albumPath, other.albumPath);
 
   @override
-  int get hashCode => Object.hash(
-      Object.hashAll(albumPath), name, fromDuplicates, fromSimilar);
+  int get hashCode =>
+      Object.hash(Object.hashAll(albumPath), name, fromDuplicates, fromSimilar);
 
   @override
   String toString() => "AlternativesRoute($path)";
@@ -424,8 +468,9 @@ class MemberRoute extends VAlbumRoute {
       ];
 
   @override
-  VAlbumRoute withAlbumPath(List<String> path) => MemberRoute(path, name, member,
-      fromDuplicates: fromDuplicates, fromSimilar: fromSimilar);
+  VAlbumRoute withAlbumPath(List<String> path) =>
+      MemberRoute(path, name, member,
+          fromDuplicates: fromDuplicates, fromSimilar: fromSimilar);
 
   @override
   bool operator ==(Object other) =>
@@ -783,6 +828,16 @@ VAlbumRoute parseRoute(Uri uri, {String basePath = "/"}) {
   }
 
   if (folder) {
+    // `/<folder>/.search/<path below it>/`: a listing or album opened from the
+    // albums the search of the folder found, see issue #332.
+    var search = segments.lastIndexOf(searchSegment);
+    if (search >= 0 && search < segments.length - 1) {
+      var scope = segments.sublist(0, search);
+      return ListingOrAlbumRoute(
+        [...scope, ...segments.sublist(search + 1)],
+        searchedFrom: scope,
+      );
+    }
     // `/<album>/.news/<key>/`, an entry of the bell of issue #268.
     if (segments.length >= 2 && segments[segments.length - 2] == newsSegment) {
       return NewsRoute(

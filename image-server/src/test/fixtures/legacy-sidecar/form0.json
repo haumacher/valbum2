@@ -1,0 +1,36 @@
+{
+  "images": [
+    {
+      "name": "IMG_0003.JPG",
+      "lastModified": 1472394744000,
+      "dim": { "width": 3456, "height": 4608 },
+      "orientation": "ROTATE_90",
+      "dateTaken": 1471093900000,
+      "crop": null
+    },
+    {
+      "name": "IMG_0001.JPG",
+      "lastModified": 1472394740000,
+      "dim": { "width": 4608, "height": 3456 },
+      "orientation": "NORMAL",
+      "dateTaken": 1471092925000,
+      "crop": { "x": 100, "y": 200, "width": 2000, "height": 1500 }
+    },
+    {
+      "name": "IMG_0009.JPG",
+      "lastModified": 1472394750000,
+      "dim": { "width": 4608, "height": 3456 },
+      "orientation": "NORMAL",
+      "dateTaken": 1471094000000,
+      "crop": null
+    },
+    {
+      "name": "IMG_0002.JPG",
+      "lastModified": 1472394742000,
+      "dim": { "width": 4608, "height": 3456 },
+      "orientation": "NORMAL",
+      "dateTaken": 1471093447000,
+      "crop": null
+    }
+  ]
+}
