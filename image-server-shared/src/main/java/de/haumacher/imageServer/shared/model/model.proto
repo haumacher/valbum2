@@ -5302,6 +5302,19 @@ message FolderMatches {
 
 	/** Whether more folders matched than {@link #folders} holds. */
 	bool more;
+
+	/**
+	 * The listing of the folder the first of {@link #folders} lies in, exactly as
+	 * <code>&lt;that folder&gt;/?type=json</code> answers it the caller: only with
+	 * <code>&amp;near=</code>, so that the picker of a move shows the album it suggests after one
+	 * request, see issue #329.
+	 *
+	 * <p>
+	 * Missing where nothing was found, where that request would refuse the folder or answer no
+	 * listing, and from a server before issue #329: the app then asks for the folder itself.
+	 * </p>
+	 */
+	ListingInfo listing;
 }
 
 /** One folder of {@link FolderMatches}. */

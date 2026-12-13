@@ -755,10 +755,23 @@ class AlbumContentState extends State<AlbumContent>
     if (!mounted) {
       return;
     }
+    _rateEach(targets, (_) => rating);
+  }
+
+  /// Rates each of [targets] by the image its tile shows, [ratingOf] its
+  /// rating before, into the buffer. A part its new rating hides — below the
+  /// filter, or in the trash — leaves the grid and the selection, and the
+  /// keyboard's highlight on it goes to the tile taking its place (#325).
+  void _rateEach(
+    List<AbstractImage> targets,
+    int Function(int rating) ratingOf,
+  ) {
+    tileHighlight.holdPlace();
     editImage(() {
       for (var target in targets) {
-        layouter.ToImage.toImage(target).rating = rating;
-        if (!isVisiblePart(target, minMinRating)) {
+        var image = layouter.ToImage.toImage(target);
+        image.rating = ratingOf(image.rating);
+        if (!isVisiblePart(target, max(minRating, minMinRating))) {
           selection.remove(target);
           if (identical(lastClicked, target)) {
             lastClicked = null;
@@ -768,13 +781,117 @@ class AlbumContentState extends State<AlbumContent>
     });
   }
 
+  // --- The keys of the edit mode (issue #325), see [onKey]. ---
+
+  /// What a key of the edit mode acts on: the tile the keyboard's highlight
+  /// stands on — the whole selection where that tile is part of a selection
+  /// of several ([ratingTargets]); with no highlight shown the selection;
+  /// with neither nothing.
+  List<AbstractImage> get keyTargets {
+    var highlighted = tileHighlight.visible ? tileHighlight.current : null;
+    var targets = highlighted != null
+        ? ratingTargets<AlbumPart>(highlighted, selection)
+        : selection.toList();
+    return [
+      for (var target in targets)
+        if (target is AbstractImage) target,
+    ];
+  }
+
+  /// Turns the photos [targets] stand for by [operation], into the buffer
+  /// (issue #325): a group's tile, and the tile of a folded burst, stand for
+  /// every one of their photos, each turned from its own orientation. The
+  /// album picture's crop is carried along (#115). A file that cannot be
+  /// read has no picture to turn.
+  void turnAll(
+    Iterable<AlbumPart> targets,
+    Orientation Function(Orientation) operation,
+  ) {
+    var images = <ImagePart>[];
+    var seen = Set<ImagePart>.identity();
+    for (var target in targets) {
+      for (var part in standsFor(target)) {
+        for (var image in imagesOfPart(part)) {
+          if (image.hasPicture && seen.add(image)) {
+            images.add(image);
+          }
+        }
+      }
+    }
+    if (images.isEmpty) {
+      return;
+    }
+    editImage(() {
+      for (var image in images) {
+        turnImage(image, operation(image.orientation));
+        syncIndexPictureOrientation(widget.album, image);
+      }
+    });
+  }
+
+  /// Turns by a button of the tile of [tapped] (issue #325): the whole
+  /// selection where that tile is part of a selection of several, the tile
+  /// alone otherwise, see [turnAll].
+  void turnParts(
+    AlbumPart tapped,
+    Orientation Function(Orientation) operation,
+  ) =>
+      turnAll(ratingTargets<AlbumPart>(tapped, selection), operation);
+
+  /// Steps each of [targets] one rating better ([delta] `1`) or worse (`-1`)
+  /// from its own rating, along poor, unrated, good and very good, stopping
+  /// at the ends (`+` and `-`, issue #325); never into the trash. A photo
+  /// that is gone has no rating.
+  void stepRating(List<AbstractImage> targets, int delta) => _rateEach(
+        _rated(targets),
+        (rating) => (rating.clamp(minMinRating, maxMinRating) + delta)
+            .clamp(minMinRating, maxMinRating),
+      );
+
+  /// Sets [value] as the rating of each of [targets], toggling nothing
+  /// (`2` `1` `0` `9`, issue #325).
+  void setRating(List<AbstractImage> targets, int value) =>
+      _rateEach(_rated(targets), (_) => value);
+
+  /// The parts of [targets] that have a rating to change: a reference whose
+  /// photo is gone has none, as its tile offers no button for it.
+  List<AbstractImage> _rated(List<AbstractImage> targets) => [
+        for (var target in targets)
+          if (!layouter.ToImage.toImage(target).missing) target,
+      ];
+
+  /// Rates [targets] as trash after the question, for one photo too
+  /// (`Delete`, issue #325). A reference is removed by its own entry, not
+  /// rated as trash: it is left out, and where only references are meant
+  /// nothing happens.
+  Future<void> trashByKey(List<AbstractImage> targets) async {
+    var trashed = [
+      for (var target in targets)
+        if (layouter.ToImage.toImage(target) case var image
+            when !image.missing && !isReference(image))
+          target,
+    ];
+    if (trashed.isEmpty || !await confirmTrashingOwn(trashed, always: true)) {
+      return;
+    }
+    if (!mounted || !editMode) {
+      return;
+    }
+    _rateEach(trashed, (_) => trashRating);
+  }
+
   /// Asks before [targets] are rated as trash: rating as trash is deleting,
   /// and a photo other albums still show moves there instead (issue #307) —
   /// the question names those albums, asked of the server; where it keeps
   /// nothing (or cannot be asked) it is [confirmTrashing], unchanged. A
   /// reference rated as trash is taken out of the album and asked nothing
   /// more than before.
-  Future<bool> confirmTrashingOwn(List<AbstractImage> targets) async {
+  ///
+  /// [always] asks for one photo too, see [confirmTrashing].
+  Future<bool> confirmTrashingOwn(
+    List<AbstractImage> targets, {
+    bool always = false,
+  }) async {
     var names = [
       for (var target in targets)
         if (layouter.ToImage.toImage(target) case var image
@@ -790,7 +907,7 @@ class AlbumContentState extends State<AlbumContent>
       return false;
     }
     return question == null
-        ? confirmTrashing(context, targets.length)
+        ? confirmTrashing(context, targets.length, always: always)
         : confirmKeeping(context,
             question: question, confirm: _l10n.moveToTrash);
   }
@@ -2030,8 +2147,8 @@ class AlbumContentState extends State<AlbumContent>
   /// mode the album its photo lies in as well, where whatever is done to it
   /// is written at once (issue #327).
   @override
-  PhotoFacts photoFactsOn(PhotoTile tile) =>
-      _facts(knowsSource: !editMode && !selectMode && sourceOfPhoto(tile) != null);
+  PhotoFacts photoFactsOn(PhotoTile tile) => _facts(
+      knowsSource: !editMode && !selectMode && sourceOfPhoto(tile) != null);
 
   PhotoFacts _facts({bool knowsSource = false}) => PhotoFacts(
         view: isSearchView
@@ -2209,18 +2326,8 @@ class AlbumContentState extends State<AlbumContent>
       }
       return;
     }
-    var targets = [
-      for (var target in _rowTargets(tile))
-        if (layouter.ToImage.toImage(target) case var image
-            when image.hasPicture)
-          image,
-    ];
-    editImage(() {
-      for (var image in targets) {
-        turnImage(image, operation(image.orientation));
-        syncIndexPictureOrientation(widget.album, image);
-      }
-    });
+    // A group and a folded burst turned with all of their photos (#325).
+    turnParts(tile.part, operation);
   }
 
   /// Makes the photo of [tile] the album's picture, see [indexPictureOf]:
@@ -2949,8 +3056,9 @@ class AlbumContentState extends State<AlbumContent>
   /// the album, the edit mode's own, and last the reload and the
   /// administration.
   ///
-  /// The `+` and `-` keys stay the shortcut of the rating filter, see
-  /// [onKey]; the menu's row sets the lowest rating shown in one tap.
+  /// The `+` and `-` keys stay the shortcut of the rating filter outside the
+  /// edit mode, see [onKey]; in the edit mode they rate (issue #325), and the
+  /// menu's row is what sets the lowest rating shown, in one tap.
   List<Widget> albumMenu(BuildContext context) {
     var search = isSearch(widget.album);
     var groups = <List<PopupMenuEntry<void Function(BuildContext)>>>[
@@ -3047,9 +3155,7 @@ class AlbumContentState extends State<AlbumContent>
           keyedMenuItem(
             const Key("toggle-star"),
             widget.album.starred ? Icons.star_border : Icons.star,
-            widget.album.starred
-                ? _l10n.removeStarAction
-                : _l10n.addStarAction,
+            widget.album.starred ? _l10n.removeStarAction : _l10n.addStarAction,
             (_) => toggleStar(),
           ),
         // The move the listing tile above offers.
@@ -3207,8 +3313,7 @@ class AlbumContentState extends State<AlbumContent>
       );
 
   /// Shows the photos rated [value] and better.
-  void setMinRating(int value) =>
-      setState(() => shownAlbum.minRating = value);
+  void setMinRating(int value) => setState(() => shownAlbum.minRating = value);
 
   /// The "view as" switch of the edit session, see [setViewAs] (issues #46,
   /// #100, #322): a row of the album's menu, the view on the screen
@@ -3589,10 +3694,17 @@ class AlbumContentState extends State<AlbumContent>
     );
   }
 
-  /// The `+` and `-` keys of the GWT client, widening and narrowing the rating
-  /// filter — and `Escape`, which is Cancel in the edit mode (issue #99).
+  /// The keys of the album page.
   ///
-  /// The keys of the tiles come first (issue #295), see [tileKeyActions].
+  ///  * The keys of the tiles come first (issue #295), see [tileKeyActions].
+  ///  * `Escape` ends the mode: Cancel in the edit mode (issue #99), the end
+  ///    of the select mode (#209). Outside a mode it is left to the way up of
+  ///    the page ([WayBackButton], issue #325), which leaves the album.
+  ///  * In the edit mode the keys of [onEditKey] act on the highlighted tile
+  ///    or the selection (issue #325).
+  ///  * In every other mode `+` and `-`, the keys of the GWT client, widen
+  ///    and narrow the rating filter; in the edit mode the album's menu does
+  ///    that ([minRatingRow]).
   KeyEventResult onKey(FocusNode node, KeyEvent event) {
     var tiles = tileKeyEvent(tileHighlight, node, event, tileKeyActions);
     if (tiles != KeyEventResult.ignored) {
@@ -3613,6 +3725,9 @@ class AlbumContentState extends State<AlbumContent>
       cancelEdit();
       return KeyEventResult.handled;
     }
+    if (editMode) {
+      return onEditKey(node, event);
+    }
     // By the character typed (issue #306): a German `ß` is the US `-` key.
     if (typedKey(event, "+", numpad: LogicalKeyboardKey.numpadAdd)) {
       showMore();
@@ -3623,6 +3738,62 @@ class AlbumContentState extends State<AlbumContent>
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  /// The keys of the edit mode (issue #325), on [keyTargets] — the tile the
+  /// highlight stands on, or the selection — into the buffer: `R` `L` `F`
+  /// turn right, left and flip ([turnAll]), `+` and `-` one rating better or
+  /// worse ([stepRating]), `2` `1` `0` `9` very good, good, unrated and poor
+  /// ([setRating]), `Delete` into the trash after the question
+  /// ([trashByKey]). By the character typed, so on every layout (#306), and
+  /// the page's alone: a control of the page that has the focus keeps them.
+  KeyEventResult onEditKey(FocusNode node, KeyEvent event) {
+    if (!node.hasPrimaryFocus) {
+      return KeyEventResult.ignored;
+    }
+    var keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    // A turn is done once per press, not again while the key is held.
+    bool typed(String letter) =>
+        event is KeyDownEvent &&
+        (typedKey(event, letter.toLowerCase()) ||
+            typedKey(event, letter.toUpperCase()));
+    void Function(List<AbstractImage> targets)? act;
+    if (typed("r")) {
+      act = (targets) => turnAll(targets, OrientationOps.rotR);
+    } else if (typed("l")) {
+      act = (targets) => turnAll(targets, OrientationOps.rotL);
+    } else if (typed("f")) {
+      act = (targets) => turnAll(targets, OrientationOps.flipV);
+    } else if (typedKey(event, "+", numpad: LogicalKeyboardKey.numpadAdd)) {
+      act = (targets) => stepRating(targets, 1);
+    } else if (typedKey(event, "-",
+        numpad: LogicalKeyboardKey.numpadSubtract)) {
+      act = (targets) => stepRating(targets, -1);
+    } else if (typedKey(event, "2")) {
+      act = (targets) => setRating(targets, 2);
+    } else if (typedKey(event, "1")) {
+      act = (targets) => setRating(targets, 1);
+    } else if (typedKey(event, "0")) {
+      act = (targets) => setRating(targets, 0);
+    } else if (typedKey(event, "9")) {
+      act = (targets) => setRating(targets, -1);
+    } else if (event.logicalKey == LogicalKeyboardKey.delete &&
+        event is KeyDownEvent) {
+      act = trashByKey;
+    }
+    if (act == null) {
+      return KeyEventResult.ignored;
+    }
+    var targets = keyTargets;
+    if (targets.isNotEmpty) {
+      act(targets);
+    }
+    return KeyEventResult.handled;
   }
 
   /// The album as the slivers of its scroll view: the title, the headings
@@ -3809,9 +3980,8 @@ class AlbumContentState extends State<AlbumContent>
     var shown = shownParts(self);
     _syncAlbumStacking(self);
     // The very bursts the viewer walks, see [albumStackView] (issue #316).
-    _stackView = stacksShown
-        ? albumStackView(shown, self)
-        : StackView.unstacked(shown);
+    _stackView =
+        stacksShown ? albumStackView(shown, self) : StackView.unstacked(shown);
     for (var part in _stackView.parts) {
       if (part is AbstractImage) {
         images.add(part);
@@ -4791,10 +4961,16 @@ List<T> ratingTargets<T>(T tapped, Iterable<T> selection) {
 /// #224): "Move n photos to the trash?" — Cancel / Move to trash.
 ///
 /// Trash is the one rating easy to hit by accident on a selection; a single
-/// photo is asked nothing, because "Show trash" restores it (#152). Answers
-/// whether to go on. Shared by the album's edit mode and the inbox.
-Future<bool> confirmTrashing(BuildContext context, int count) async {
-  if (count <= 1) {
+/// photo is asked nothing, because "Show trash" restores it (#152) — except
+/// where [always] asks: the `Delete` key, which is pressed by mistake more
+/// easily than a button (#325). Answers whether to go on. Shared by the
+/// album's edit mode, the viewer and the inbox.
+Future<bool> confirmTrashing(
+  BuildContext context,
+  int count, {
+  bool always = false,
+}) async {
+  if (count < 1 || (count == 1 && !always)) {
     return true;
   }
   var l10n = AppLocalizations.of(context)!;
@@ -5003,7 +5179,8 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
             () => album.widget.albumState.showGroupView(self),
           ),
         ] else if (image.group case var stack?
-            when isStackGroup(stack) && album.shownStacks.foldedOf(self) != null)
+            when isStackGroup(stack) &&
+                album.shownStacks.foldedOf(self) != null)
           // A burst is a group the author never made (issue #314): its
           // picture is chosen the same way, which makes it a stored group.
           // Nothing to ungroup — its shots are single photographs already.
@@ -5091,7 +5268,10 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
 
   void flipVertically() => turn(OrientationOps.flipV);
 
-  /// Applies [operation] to this tile's image.
+  /// Applies [operation] to this tile's photos — every photo of a group and
+  /// of a folded burst — or to the whole selection where this tile is part
+  /// of one of several, as the rating buttons do (issue #325), see
+  /// [AlbumContentState.turnParts].
   ///
   /// An image that is the album's picture takes its crop along into the new
   /// frame, so that the listing tile keeps showing what the crop editor shows,
@@ -5099,10 +5279,8 @@ class ThumbnailEditorState extends State<ThumbnailEditor> {
   ///
   /// A cropped image keeps the same region selected, carried into the new
   /// frame (issue #212, [turnImage]).
-  void turn(Orientation Function(Orientation) operation) => album.editImage(() {
-        turnImage(image, operation(image.orientation));
-        syncIndexPictureOrientation(album.widget.album, image);
-      });
+  void turn(Orientation Function(Orientation) operation) =>
+      album.turnParts(part, operation);
 
   /// Rates by the button for [value]: this tile, or the whole selection
   /// where this tile is part of one of several, see

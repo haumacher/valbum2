@@ -102,6 +102,50 @@ public class ResourceCache {
 	private static final Set<ResourceCache> LIVE = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/**
+	 * Hears of every folder this cache forgets because it changed, see {@link #listen(Changes)}:
+	 * the search of the folder picker, which answers from memory what it was not told has changed,
+	 * see issue #329.
+	 */
+	public interface Changes {
+		/** The given folder (or the file in it) changed, and with it the listing above it. */
+		void changed(File folder);
+
+		/**
+		 * The given folder changed, the listing above it and possibly anything below it: a folder
+		 * created, moved, renamed or deleted somewhere there.
+		 */
+		void changedTree(File folder);
+	}
+
+	/** See {@link #listen(Changes)}. */
+	private final List<Changes> _listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	/**
+	 * Tells the given listener of every folder this cache forgets because it changed: the
+	 * servlet's writes ({@link #invalidate(PathInfo)}, {@link #invalidateTree(PathInfo)}), the
+	 * background's records and watches ({@link #recorded(File)}), and a sidecar a lookup found
+	 * changed behind the cache's back.
+	 */
+	public void listen(Changes listener) {
+		_listeners.add(listener);
+	}
+
+	private void tell(File folder, boolean tree) {
+		for (Changes listener : _listeners) {
+			try {
+				if (tree) {
+					listener.changedTree(folder);
+				} else {
+					listener.changed(folder);
+				}
+			} catch (RuntimeException ex) {
+				// A listener never makes a write fail that has happened.
+				Loader.LOG.log(Level.WARNING, "Cannot pass on the change of '" + folder + "': " + ex.getMessage(), ex);
+			}
+		}
+	}
+
+	/**
 	 * Hears of a file that is left out of its album because it cannot be read, see
 	 * {@link ResourceCache#setRefusals(Refusals)} and issue #252.
 	 */
@@ -237,6 +281,7 @@ public class ResourceCache {
 				cache.invalidate(key);
 			}
 		}
+		tell(folder, false);
 	}
 
 	private Loader _loader;
@@ -471,6 +516,7 @@ public class ResourceCache {
 	 */
 	public void invalidate(PathInfo pathInfo) {
 		invalidate(_cache, pathInfo);
+		tell(pathInfo.toFile(), false);
 	}
 
 	/**
@@ -541,7 +587,8 @@ public class ResourceCache {
 				_cache.invalidate(key);
 			}
 		}
-		invalidate(pathInfo);
+		invalidate(_cache, pathInfo);
+		tell(pathInfo.toFile(), true);
 	}
 
 	/**
@@ -643,6 +690,7 @@ public class ResourceCache {
 			// A sidecar changed behind the cache's back (a hand-edited index.json, a record written
 			// in another process): read again.
 			invalidate(cache, folder);
+			tell(folder.toFile(), false);
 		} else if (_loader.placesOutdated(folder)) {
 			// A photograph of this album waits for its places, and the gazetteer may have more to
 			// say now (a country arrived, a download failed): read again, see issue #234. Only the

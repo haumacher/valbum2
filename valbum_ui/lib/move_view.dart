@@ -972,10 +972,17 @@ class FolderPickerState extends State<FolderPicker> {
   /// Opens the picker where the move belongs, see issue #279 and
   /// [FolderPicker.suggestNear]; at [FolderPicker.initialPath] where nothing
   /// is suggested.
+  ///
+  /// The server answers the suggestion together with the level it lies in
+  /// (issue #329): then that level is shown without asking for it again, and
+  /// the album suggested is selected without asking whether the caller may
+  /// add to it — the server suggests only an album they may. An older server
+  /// answers the suggestion alone, and the level is asked for as before.
   Future<void> _open() async {
     var near = widget.suggestNear;
     var source = widget.sourceAlbum;
     List<String>? selection;
+    ListingInfo? level;
     if (near != null) {
       try {
         var found = await widget.client.nearestAlbum(
@@ -985,6 +992,10 @@ class FolderPickerState extends State<FolderPicker> {
         var offered = found.folders.where((m) => pickerOffers(m.folder?.kind));
         if (offered.isNotEmpty) {
           selection = splitPath(offered.first.path);
+          // The level carried is the one of the first match only.
+          if (identical(offered.first, found.folders.first)) {
+            level = found.listing;
+          }
         }
       } catch (error) {
         // A suggestion only: the picker opens as it always did. A log line
@@ -1001,7 +1012,10 @@ class FolderPickerState extends State<FolderPicker> {
       _path = selection.sublist(0, selection.length - 1);
       _toSelect = selection.last;
     }
-    await _load();
+    await _load(
+      carried: level,
+      suggested: near != null && selection != null && selection.isNotEmpty,
+    );
   }
 
   @override
@@ -1117,7 +1131,11 @@ class FolderPickerState extends State<FolderPicker> {
     }
   }
 
-  Future<void> _load() async {
+  /// Shows the level [_path]: the listing [carried] where the server already
+  /// answered it (issue #329), else asked for. [suggested] says that the leaf
+  /// to select there ([_toSelect]) is the server's suggestion, which the
+  /// caller may add to: it is selected without asking, see [_choose].
+  Future<void> _load({ListingInfo? carried, bool suggested = false}) async {
     // Another level, other entries: the highlight stands on none of them.
     _highlight.reset();
     _checkSerial++;
@@ -1130,9 +1148,9 @@ class FolderPickerState extends State<FolderPicker> {
       _refused = const {};
       _checking = null;
     });
-    Resource? resource;
+    Resource? resource = carried;
     try {
-      resource = await widget.client.loadResource(_path);
+      resource ??= await widget.client.loadResource(_path);
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -1176,7 +1194,11 @@ class FolderPickerState extends State<FolderPicker> {
     for (var folder in _folders) {
       // Never opened: a leaf only is chosen, so nothing here goes in circles.
       if (folder.name == wanted && folder.kind != FolderKind.folder) {
-        _choose(folder);
+        if (suggested) {
+          _suggest(folder);
+        } else {
+          _choose(folder);
+        }
       }
     }
     if (_selected != null) {
@@ -1221,6 +1243,16 @@ class FolderPickerState extends State<FolderPicker> {
     }
     if (widget.requireContribute) {
       _askContribute(folder);
+      return;
+    }
+    setState(() => _selected = folder);
+  }
+
+  /// Selects the album the server suggested, see issue #329: one the caller
+  /// may add photos to, so nothing is asked — only what its kind refuses
+  /// ([_refusal]) keeps it unselected.
+  void _suggest(FolderInfo folder) {
+    if (_refusal(folder) != null) {
       return;
     }
     setState(() => _selected = folder);

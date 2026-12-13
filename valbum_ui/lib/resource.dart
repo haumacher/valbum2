@@ -15259,10 +15259,22 @@ class FolderMatches extends _JsonObject {
 	///  Whether more folders matched than {@link #folders} holds.
 	bool more;
 
+	///  The listing of the folder the first of {@link #folders} lies in, exactly as
+	///  <code>&lt;that folder&gt;/?type=json</code> answers it the caller: only with
+	///  <code>&amp;near=</code>, so that the picker of a move shows the album it suggests after one
+	///  request, see issue #329.
+	/// 
+	///  <p>
+	///  Missing where nothing was found, where that request would refuse the folder or answer no
+	///  listing, and from a server before issue #329: the app then asks for the folder itself.
+	///  </p>
+	ListingInfo? listing;
+
 	/// Creates a FolderMatches.
 	FolderMatches({
 			this.folders = const [], 
 			this.more = false, 
+			this.listing, 
 	});
 
 	/// Parses a FolderMatches from a string source.
@@ -15300,6 +15312,10 @@ class FolderMatches extends _JsonObject {
 				more = json.expectBool();
 				break;
 			}
+			case "listing": {
+				listing = json.tryNull() ? null : ListingInfo.read(json);
+				break;
+			}
 			default: super._readProperty(key, json);
 		}
 	}
@@ -15317,6 +15333,12 @@ class FolderMatches extends _JsonObject {
 
 		json.addKey("more");
 		json.addBool(more);
+
+		var _listing = listing;
+		if (_listing != null) {
+			json.addKey("listing");
+			_listing.writeContent(json);
+		}
 	}
 
 }

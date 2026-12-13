@@ -379,6 +379,11 @@ and whether it may add photos. The link is shown once — treat it like a passwo
   *Restore* brings one back, an administrator's *Purge…* deletes them from disk.
 - **Deleting an album**: *Delete album…* moves it into the space's trash folder (an empty one is
   removed).
+- **Keyboard**: the arrows walk the photos, *Enter* opens one, *Escape* goes one level up. In the
+  edit mode and the photo viewer, *R* / *L* / *F* turn right, left and flip, *+* / *-* rate one step
+  better or worse, *2* *1* *0* *9* rate very good, good, unrated, poor, and *Delete* moves to the
+  trash after a question — on the marked photo, or the selection it belongs to. Outside the edit
+  mode *+* / *-* show more or fewer photos by rating.
 - **Downloading**: *Download original* in the photo viewer; a selection in the edit mode downloads
   as one zip from the photo's menu (a phone saves the photos one by one).
 

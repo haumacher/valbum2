@@ -39,6 +39,12 @@ FocusOnKeyEventCallback guardKeys(FocusOnKeyEventCallback handler) =>
     (node, event) =>
         typingIntoText ? KeyEventResult.ignored : handler(node, event);
 
+/// [handler] as a late key handler of the [FocusManager] — asked for a key no
+/// focus node took — through the same guard as [guardKeys]: asked for no key
+/// while a text field has the focus.
+OnKeyEventCallback guardLateKeys(OnKeyEventCallback handler) =>
+    (event) => typingIntoText ? KeyEventResult.ignored : handler(event);
+
 /// Whether [event] types [character] — the key of a printable shortcut,
 /// whatever key of whichever layout types it — or, where given, is the
 /// [numpad] key of it, which types the same.
