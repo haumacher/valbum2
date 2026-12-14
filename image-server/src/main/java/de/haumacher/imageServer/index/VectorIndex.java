@@ -4,8 +4,6 @@
 package de.haumacher.imageServer.index;
 
 import java.io.IOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -16,8 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
 import org.apache.lucene.document.KnnFloatVectorField;
@@ -26,16 +22,11 @@ import org.apache.lucene.document.StringField;
 import org.apache.lucene.index.FieldInfo;
 import org.apache.lucene.index.FieldInfos;
 import org.apache.lucene.index.FloatVectorValues;
-import org.apache.lucene.index.IndexWriter;
-import org.apache.lucene.index.IndexWriterConfig;
 import org.apache.lucene.index.KnnVectorValues;
 import org.apache.lucene.index.LeafReaderContext;
-import org.apache.lucene.index.MultiTerms;
 import org.apache.lucene.index.NumericDocValues;
 import org.apache.lucene.index.ReaderUtil;
 import org.apache.lucene.index.Term;
-import org.apache.lucene.index.Terms;
-import org.apache.lucene.index.TermsEnum;
 import org.apache.lucene.index.VectorSimilarityFunction;
 import org.apache.lucene.search.ConstantScoreScorer;
 import org.apache.lucene.search.ConstantScoreWeight;
@@ -43,26 +34,18 @@ import org.apache.lucene.search.DocIdSetIterator;
 import org.apache.lucene.search.FieldExistsQuery;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.KnnFloatVectorQuery;
-import org.apache.lucene.search.MatchAllDocsQuery;
-import org.apache.lucene.search.PrefixQuery;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.QueryVisitor;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.ScoreMode;
 import org.apache.lucene.search.Scorer;
 import org.apache.lucene.search.ScorerSupplier;
-import org.apache.lucene.search.SearcherManager;
 import org.apache.lucene.search.TermQuery;
 import org.apache.lucene.search.TopDocs;
 import org.apache.lucene.search.TwoPhaseIterator;
 import org.apache.lucene.search.Weight;
-import org.apache.lucene.store.ByteBuffersDirectory;
-import org.apache.lucene.store.Directory;
-import org.apache.lucene.store.FSDirectory;
-import org.apache.lucene.store.LockObtainFailedException;
 import org.apache.lucene.util.BitSetIterator;
 import org.apache.lucene.util.Bits;
-import org.apache.lucene.util.BytesRef;
 import org.apache.lucene.util.FixedBitSet;
 
 /**
@@ -120,9 +103,7 @@ import org.apache.lucene.util.FixedBitSet;
  * finds the true nearest ten nearly always; a larger graph costs memory for little.
  * </p>
  */
-public final class VectorIndex {
-
-	private static final Logger LOG = Logger.getLogger(VectorIndex.class.getName());
+public final class VectorIndex extends VectorFolder {
 
 	/** The folder below the {@link SpaceIndex#getDirectory() index folder} the vectors are kept in. */
 	public static final String DIRECTORY_NAME = "vectors";
@@ -136,32 +117,9 @@ public final class VectorIndex {
 	/** The layout of the documents this build writes; an index of another one is emptied. */
 	public static final int FORMAT = 1;
 
-	/** How long after a commit the next one waits at least. */
-	static final long COMMIT_MILLIS = 2000;
-
-	/** The Lucene RAM buffer when nobody set one, in bytes. */
-	static final long DEFAULT_BUFFER = 4L * 1024 * 1024;
-
-	private static final String KEY = "key";
-
-	private static final String ALBUM = "album";
-
 	private static final String PHOTO = "photo";
 
 	private static final String HASH = "hash";
-
-	private static final String MARKER = "marker";
-
-	private static final String MARKER_STAMP = "stamp";
-
-	private static final String FORMAT_KEY = "format";
-
-	private static final String GENERATION_KEY = "generation";
-
-	private static final String STAMP_KEY = "stamp";
-
-	/** The open indexes of this process, by folder. */
-	private static final Map<Path, VectorIndex> OPEN = new HashMap<>();
 
 	/** A photograph with its vectors, as {@link #write} adds it. */
 	public record Entry(long photo, long hash, float[] image, float[] text) {
@@ -173,34 +131,8 @@ public final class VectorIndex {
 		// A pair.
 	}
 
-	private final Path _folder;
-
-	private final String _label;
-
-	private Directory _directory;
-
-	private IndexWriter _writer;
-
-	private SearcherManager _searchers;
-
-	private int _references;
-
-	private boolean _persistent;
-
-	private String _generation = "";
-
-	private String _stamp = "";
-
-	private boolean _dirty;
-
-	private long _lastCommit;
-
-	/** Counts every change of what this index holds, see {@link #version()}. */
-	private long _version;
-
 	private VectorIndex(Path folder, String label) {
-		_folder = folder;
-		_label = label;
+		super(folder, label);
 	}
 
 	/**
@@ -211,123 +143,20 @@ public final class VectorIndex {
 	 *        Where the index lives, <code>null</code> for one in memory.
 	 */
 	static VectorIndex acquire(Path folder, String label) {
-		if (folder == null) {
-			VectorIndex result = new VectorIndex(null, label);
-			result.openInMemory();
-			result._references = 1;
-			return result;
-		}
-		Path key = folder.toAbsolutePath().normalize();
-		synchronized (OPEN) {
-			VectorIndex result = OPEN.get(key);
-			if (result == null) {
-				result = new VectorIndex(key, label);
-				result.open();
-				if (result._persistent) {
-					OPEN.put(key, result);
-				}
-			}
-			result._references++;
-			return result;
-		}
+		return acquire(folder, label, VectorIndex::new, VectorIndex.class);
 	}
 
-	/** Whether this index is kept on disk. */
-	public synchronized boolean isPersistent() {
-		return _persistent;
+	@Override
+	protected int format() {
+		return FORMAT;
 	}
 
-	/**
-	 * Ties this index to the H2 database of the given generation; an index of another generation or
-	 * {@link #FORMAT} is emptied, see {@link VectorIndex}.
-	 *
-	 * @return Whether what it holds was kept.
-	 */
-	synchronized boolean attach(String generation) {
-		if (_writer == null) {
-			return false;
-		}
-		Map<String, String> data = commitData();
-		if (generation.equals(_generation)
-			|| (generation.equals(data.get(GENERATION_KEY)) && String.valueOf(FORMAT).equals(data.get(FORMAT_KEY)))) {
-			_generation = generation;
-			_stamp = data.getOrDefault(STAMP_KEY, _stamp);
-			return true;
-		}
-		try {
-			if (!data.isEmpty()) {
-				LOG.info("The vector index of '" + _label + "' belongs to another index; it is filled again.");
-			}
-			_writer.deleteAll();
-			_generation = generation;
-			_stamp = "";
-			_version++;
-			commit();
-			_searchers.maybeRefreshBlocking();
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.WARNING, "Cannot empty the vector index of '" + _label + "': " + ex.getMessage(), ex);
-		}
-		return false;
-	}
-
-	/**
-	 * The stamp of the vectors this index holds, the empty string before any: what made them (the
-	 * embedder's model) and the texts they describe, see {@link VectorIndex}.
-	 */
-	public synchronized String stamp() {
-		return _stamp;
-	}
-
-	/**
-	 * Drops every vector, and holds those of the given stamp from now on: a new model is not
-	 * comparable to the old one in a single number.
-	 */
-	public synchronized void reset(String stamp) {
-		if (_writer == null) {
-			return;
-		}
-		try {
-			_writer.deleteAll();
-			_stamp = stamp;
-			_version++;
-			commit();
-			_searchers.maybeRefreshBlocking();
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.WARNING, "Cannot empty the vector index of '" + _label + "': " + ex.getMessage(), ex);
-		}
-	}
-
-	/** Lets Lucene buffer the given number of bytes of new documents before it writes a segment. */
-	synchronized void setBuffer(long bytes) {
-		if (_writer != null) {
-			_writer.getConfig().setRAMBufferSizeMB(Math.max(1.0, bytes / (1024.0 * 1024.0)));
-		}
+	@Override
+	protected String kind() {
+		return "vector index";
 	}
 
 	// --- Feeding. ---
-
-	/**
-	 * The stamp the album at the given path was last fed with, see {@link #write}; <code>0</code>
-	 * for an album never fed (or whose feed was not committed before a kill).
-	 */
-	public long marker(String path) {
-		try {
-			return search(searcher -> {
-				TopDocs found = searcher.search(new TermQuery(new Term(MARKER, path)), 1);
-				if (found.scoreDocs.length == 0) {
-					return Long.valueOf(0);
-				}
-				int doc = found.scoreDocs[0].doc;
-				List<LeafReaderContext> leaves = searcher.getIndexReader().leaves();
-				LeafReaderContext leaf = leaves.get(ReaderUtil.subIndex(doc, leaves));
-				NumericDocValues stamps = leaf.reader().getNumericDocValues(MARKER_STAMP);
-				return Long.valueOf(stamps != null && stamps.advanceExact(doc - leaf.docBase) ? stamps.longValue() : 0);
-			}).longValue();
-		} catch (IOException ex) {
-			LOG.log(Level.WARNING, "Cannot read the vector index of '" + _label + "': " + ex.getMessage(), ex);
-			return 0;
-		}
-	}
 
 	/** The photographs this index holds of the album at the given path, each with its hash. */
 	public Map<Long, Long> photos(String path) throws IOException {
@@ -386,100 +215,11 @@ public final class VectorIndex {
 			document.add(new KnnFloatVectorField(TEXT, text, VectorSimilarityFunction.DOT_PRODUCT));
 			_writer.updateDocument(new Term(KEY, key), document);
 		}
-		Document marker = new Document();
-		marker.add(new StringField(MARKER, path, Field.Store.NO));
-		marker.add(new NumericDocValuesField(MARKER_STAMP, stamp));
-		_writer.updateDocument(new Term(MARKER, path), marker);
+		putMarker(path, stamp);
 		changed();
 	}
 
-	/** Forgets the album at the given path and every album below it, its vectors and its marker. */
-	public synchronized void removeTree(String path) {
-		if (_writer == null) {
-			return;
-		}
-		try {
-			if (path.isEmpty()) {
-				_writer.deleteDocuments(new MatchAllDocsQuery());
-			} else {
-				_writer.deleteDocuments(new Term(ALBUM, path), new Term(MARKER, path));
-				_writer.deleteDocuments(new PrefixQuery(new Term(ALBUM, path + "/")),
-					new PrefixQuery(new Term(MARKER, path + "/")));
-			}
-			changed();
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.WARNING, "Cannot write the vector index of '" + _label + "': " + ex.getMessage(), ex);
-		}
-	}
-
-	/** The paths of every album this index holds a marker of, sorted. */
-	public List<String> albums() throws IOException {
-		return albums("");
-	}
-
-	/** The paths of the albums at or below the given path this index holds a marker of, sorted. */
-	public List<String> albums(String path) throws IOException {
-		String below = path + "/";
-		BytesRef end = new BytesRef(below);
-		return search(searcher -> {
-			List<String> result = new ArrayList<>();
-			Terms terms = MultiTerms.getTerms(searcher.getIndexReader(), MARKER);
-			if (terms == null) {
-				return result;
-			}
-			TermsEnum each = terms.iterator();
-			if (each.seekCeil(new BytesRef(path)) == TermsEnum.SeekStatus.END) {
-				return result;
-			}
-			for (BytesRef term = each.term(); term != null; term = each.next()) {
-				String known = term.utf8ToString();
-				if (!path.isEmpty() && !known.equals(path) && !known.startsWith(below)) {
-					if (term.compareTo(end) > 0) {
-						// Past everything below: "a b" sorts between "a" and "a/".
-						break;
-					}
-					continue;
-				}
-				// A term outlives its documents until a merge: only a marker still there counts.
-				if (searcher.count(new TermQuery(new Term(MARKER, BytesRef.deepCopyOf(term)))) > 0) {
-					result.add(known);
-				}
-			}
-			return result;
-		});
-	}
-
-	private void changed() throws IOException {
-		_dirty = true;
-		_version++;
-		_searchers.maybeRefreshBlocking();
-		if (System.currentTimeMillis() - _lastCommit >= COMMIT_MILLIS) {
-			commit();
-		}
-	}
-
-	/** Commits what was written, if anything; what a test does before it kills a process. */
-	public synchronized void flush() {
-		if (_writer == null || !_dirty) {
-			return;
-		}
-		try {
-			commit();
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.WARNING, "Cannot commit the vector index of '" + _label + "': " + ex.getMessage(), ex);
-		}
-	}
-
 	// --- Asking. ---
-
-	/**
-	 * A number that changes whenever what this index holds changes: the key of what is derived from
-	 * all of it, see {@link #neighbours}. Only ever compared for equality, and only within this
-	 * process.
-	 */
-	public synchronized long version() {
-		return _version;
-	}
 
 	/** Two photographs whose pictures are alike, see {@link #neighbours}: their ids and their cosine. */
 	public record Link(long from, long to, float score) {
@@ -921,169 +661,4 @@ public final class VectorIndex {
 		return (float) result;
 	}
 
-	/** A copy of the given vector of length 1, <code>null</code> for a vector of none. */
-	static float[] normalized(float[] vector) {
-		double sum = 0;
-		for (float value : vector) {
-			sum += value * value;
-		}
-		if (!(sum > 0) || Double.isInfinite(sum)) {
-			return null;
-		}
-		double length = Math.sqrt(sum);
-		float[] result = new float[vector.length];
-		for (int n = 0; n < vector.length; n++) {
-			result[n] = (float) (vector[n] / length);
-		}
-		return result;
-	}
-
-	/** Reads the index. */
-	private interface Read<T> {
-		T run(IndexSearcher searcher) throws IOException;
-	}
-
-	private <T> T search(Read<T> read) throws IOException {
-		SearcherManager searchers;
-		synchronized (this) {
-			searchers = _searchers;
-		}
-		if (searchers == null) {
-			throw new IOException("The vector index of '" + _label + "' is not open.");
-		}
-		IndexSearcher searcher = searchers.acquire();
-		try {
-			return read.run(searcher);
-		} finally {
-			searchers.release(searcher);
-		}
-	}
-
-	/** Gives back one reference; the last closes the index, committing what was written. */
-	void release() {
-		if (_folder != null) {
-			synchronized (OPEN) {
-				if (--_references > 0) {
-					return;
-				}
-				OPEN.remove(_folder);
-			}
-		}
-		synchronized (this) {
-			flush();
-			disconnect();
-		}
-	}
-
-	// --- Opening. ---
-
-	private void open() {
-		try {
-			connect(FSDirectory.open(_folder));
-			_persistent = true;
-			return;
-		} catch (LockObtainFailedException ex) {
-			LOG.warning("The vector index of '" + _label + "' is used by another process (" + ex.getMessage()
-				+ "); this server keeps its own in memory.");
-			disconnect();
-			openInMemory();
-			return;
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.WARNING, "The vector index of '" + _label + "' cannot be opened (" + ex.getMessage()
-				+ "); it is deleted and filled again.", ex);
-			disconnect();
-		}
-		try {
-			deleteFiles();
-			connect(FSDirectory.open(_folder));
-			_persistent = true;
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.WARNING, "The vector index of '" + _label + "' cannot be created (" + ex.getMessage()
-				+ "); this server keeps it in memory.", ex);
-			disconnect();
-			openInMemory();
-		}
-	}
-
-	private void openInMemory() {
-		try {
-			connect(new ByteBuffersDirectory());
-			_persistent = false;
-		} catch (IOException | RuntimeException ex) {
-			LOG.log(Level.SEVERE, "The vector index of '" + _label + "' cannot be opened at all: " + ex.getMessage(), ex);
-			disconnect();
-		}
-	}
-
-	private void connect(Directory directory) throws IOException {
-		_directory = directory;
-		IndexWriterConfig config = new IndexWriterConfig();
-		config.setOpenMode(IndexWriterConfig.OpenMode.CREATE_OR_APPEND);
-		config.setRAMBufferSizeMB(DEFAULT_BUFFER / (1024.0 * 1024.0));
-		config.setCommitOnClose(false);
-		_writer = new IndexWriter(directory, config);
-		_searchers = new SearcherManager(_writer, null);
-		_stamp = commitData().getOrDefault(STAMP_KEY, "");
-		_lastCommit = System.currentTimeMillis();
-	}
-
-	private void disconnect() {
-		if (_searchers != null) {
-			try {
-				_searchers.close();
-			} catch (IOException ex) {
-				LOG.log(Level.FINE, "Closing the searchers failed: " + ex.getMessage(), ex);
-			}
-			_searchers = null;
-		}
-		if (_writer != null) {
-			try {
-				_writer.close();
-			} catch (IOException | RuntimeException ex) {
-				LOG.log(Level.FINE, "Closing the vector writer failed: " + ex.getMessage(), ex);
-			}
-			_writer = null;
-		}
-		if (_directory != null) {
-			try {
-				_directory.close();
-			} catch (IOException ex) {
-				LOG.log(Level.FINE, "Closing the vector folder failed: " + ex.getMessage(), ex);
-			}
-			_directory = null;
-		}
-	}
-
-	private void deleteFiles() throws IOException {
-		if (!Files.isDirectory(_folder)) {
-			return;
-		}
-		try (DirectoryStream<Path> files = Files.newDirectoryStream(_folder)) {
-			for (Path file : files) {
-				Files.deleteIfExists(file);
-			}
-		}
-	}
-
-	private Map<String, String> commitData() {
-		Map<String, String> result = new HashMap<>();
-		Iterable<Map.Entry<String, String>> data = _writer.getLiveCommitData();
-		if (data != null) {
-			for (Map.Entry<String, String> entry : data) {
-				result.put(entry.getKey(), entry.getValue());
-			}
-		}
-		return result;
-	}
-
-	private void commit() throws IOException {
-		Map<String, String> data = new HashMap<>();
-		data.put(FORMAT_KEY, String.valueOf(FORMAT));
-		data.put(GENERATION_KEY, _generation);
-		data.put(STAMP_KEY, _stamp);
-		_writer.setLiveCommitData(data.entrySet());
-		_writer.commit();
-		_dirty = false;
-		_lastCommit = System.currentTimeMillis();
-	}
 }

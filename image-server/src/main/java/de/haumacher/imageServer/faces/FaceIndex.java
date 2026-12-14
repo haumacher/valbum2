@@ -283,7 +283,30 @@ public class FaceIndex {
 	public FaceIndex(Path root, boolean enabled, de.haumacher.imageServer.index.SpaceIndex store) {
 		_root = root.toAbsolutePath().normalize();
 		_enabled = enabled;
-		_recognition = new Recognition(_root, store);
+		// The faces are kept where the space looks for them, see FaceStore.
+		_recognition = new Recognition(_root, store, this::isEnabled);
+	}
+
+	/**
+	 * Gives the face store the register of the people of the space, which a stored person id is
+	 * resolved through when a face is judged in the background, see {@link FaceStore}.
+	 */
+	public void setPeople(PeopleStore people) {
+		FaceStore faces = _recognition.faceStore();
+		if (faces != null) {
+			faces.setPeople(people);
+		}
+	}
+
+	/**
+	 * Tells the face store that persons were merged: every match is judged again in the background,
+	 * see {@link FaceStore#peopleChanged()}.
+	 */
+	public void peopleChanged() {
+		FaceStore faces = _recognition.faceStore();
+		if (faces != null) {
+			faces.peopleChanged();
+		}
 	}
 
 	/**
@@ -317,6 +340,10 @@ public class FaceIndex {
 	 */
 	public void setEnabled(boolean enabled) {
 		_enabled = enabled;
+		FaceStore faces = _recognition.faceStore();
+		if (enabled && faces != null) {
+			faces.loaded();
+		}
 	}
 
 	/**
@@ -1379,9 +1406,10 @@ public class FaceIndex {
 		if (enabled) {
 			// The two sidecars are open anyway, so keeping the prototypes of issue #127 current
 			// costs no file access at all: an album that was moved, renamed or written behind the
-			// server's back is described afresh the moment somebody looks at it.
+			// server's back is described afresh the moment somebody looks at it. Its faces (issue
+			// #341) are only compared, and read again behind the request where they differ.
 			if (whole) {
-				_recognition.put(folder, Recognition.collect(album, cache, hashByName));
+				_recognition.put(folder, album, cache, hashByName);
 			}
 			suggest(byName, cached, people);
 		}
@@ -1738,17 +1766,9 @@ public class FaceIndex {
 
 	/**
 	 * The suggestions and candidates of the faces of one photograph, judged together through
-	 * {@link Recognition.Match#assign(List, Set, int)} (issue #342): in one photograph every person
-	 * is at most once.
-	 *
-	 * <p>
-	 * A person confirmed on any face of the photograph — a stored tag no detection matched
-	 * included — is taken: never suggested, never a candidate of another face. The undecided faces
-	 * share out the rest. A rejected face is not part of that sharing: it neither takes a person
-	 * from an undecided face nor loses one to it, and gets the persons it looks most like without
-	 * the one it was rejected for and without the persons confirmed in the photograph. A face called
-	 * no face is not answered at all, so it takes and blocks nobody.
-	 * </p>
+	 * {@link Recognition#judge(Recognition.Match, List, int)} (issue #342): in one photograph every
+	 * person is at most once, a rejected face gets candidates without the person it was rejected for,
+	 * and a face called no face is not answered at all, so it takes and blocks nobody.
 	 *
 	 * @param answered
 	 *        The answered faces of the photograph, see {@link FaceTags#merge}.
@@ -1756,44 +1776,22 @@ public class FaceIndex {
 	 *        The photograph's detections, by number.
 	 */
 	private static void suggest(Recognition.Match match, List<FaceInfo> answered, List<FaceCache.Face> faces) {
-		Set<String> confirmed = new LinkedHashSet<>();
-		for (FaceInfo face : answered) {
-			if (face.getState() == FaceState.CONFIRMED && !face.getPerson().isEmpty()) {
-				// Already resolved through the merges, see FaceTags.merge.
-				confirmed.add(face.getPerson());
-			}
-		}
-		List<FaceInfo> open = new ArrayList<>();
-		List<float[]> embeddings = new ArrayList<>();
+		List<Recognition.Judged> judged = new ArrayList<>(answered.size());
 		for (FaceInfo face : answered) {
 			// By its number, which is its position in the cache for a detection: a hidden
 			// detection is not answered, so the answered list is not the cache's (issue #155).
 			int n = face.getIndex();
-			if (n < 0 || n >= faces.size()) {
-				// A stored tag no detection matched: no embedding, no guess.
-				continue;
-			}
-			float[] embedding = faces.get(n).getEmbedding();
-			if (face.getState() == FaceState.REJECTED) {
-				// Who this face is, nobody said; only whom it is not (issue #340).
-				Set<String> excluded = new LinkedHashSet<>(confirmed);
-				excluded.add(face.getPerson());
-				face.setCandidates(candidates(match.candidatesOf(embedding, excluded, CANDIDATES)));
-				continue;
-			}
-			if (face.getState() != FaceState.UNDECIDED || !face.getPerson().isEmpty()) {
-				continue;
-			}
-			open.add(face);
-			embeddings.add(embedding);
+			float[] embedding = n >= 0 && n < faces.size() ? faces.get(n).getEmbedding() : null;
+			// The person already resolved through the merges, see FaceTags.merge.
+			judged.add(new Recognition.Judged(face.getState(), face.getPerson(), embedding));
 		}
-		if (open.isEmpty()) {
-			return;
-		}
-		List<Recognition.Assignment> assignments = match.assign(embeddings, confirmed, CANDIDATES);
-		for (int n = 0; n < open.size(); n++) {
-			FaceInfo face = open.get(n);
+		List<Recognition.Assignment> assignments = Recognition.judge(match, judged, CANDIDATES);
+		for (int n = 0; n < answered.size(); n++) {
 			Recognition.Assignment assignment = assignments.get(n);
+			if (assignment == null) {
+				continue;
+			}
+			FaceInfo face = answered.get(n);
 			if (!assignment.getPerson().isEmpty()) {
 				face.setPerson(assignment.getPerson());
 				face.setConfirmed(false);
@@ -2422,6 +2420,10 @@ public class FaceIndex {
 			} catch (InterruptedException ex) {
 				Thread.currentThread().interrupt();
 			}
+		}
+		FaceStore faces = _recognition.faceStore();
+		if (faces != null) {
+			faces.close();
 		}
 	}
 

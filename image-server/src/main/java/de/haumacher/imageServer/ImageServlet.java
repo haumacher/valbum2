@@ -1162,6 +1162,7 @@ public class ImageServlet extends HttpServlet {
 			return part instanceof ImagePart ? (ImagePart) part : null;
 		});
 		_faces = new FaceIndex(_basePath, facesEnabled, _spaceIndex);
+		_faces.setPeople(_people);
 		_reanalysis = new Reanalysis(_cache, _space.isEmpty() ? basePath.getName() : _space);
 		_searchIndex = new SearchIndex(_basePath, _spaceIndex, this::lookupOrSkip, () -> {
 			Places places = _cache.places();
@@ -9264,6 +9265,8 @@ public class ImageServlet extends HttpServlet {
 				entry = _people.rename(rename.getId(), rename.getName());
 			} else {
 				entry = _people.merge(merge.getInto(), merge.getFrom());
+				// Two persons are one now: the matches of issue #341 are judged again behind this.
+				_faces.peopleChanged();
 			}
 		} catch (PeopleStore.PersonRefused ex) {
 			LOG.warning("Refusing '" + action + "': " + ex.getMessage());

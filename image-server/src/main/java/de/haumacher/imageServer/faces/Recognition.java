@@ -32,6 +32,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -97,6 +98,16 @@ import java.util.logging.Logger;
  * <li>the moment a decision lands, from <code>?action=tag-faces</code>, so that the very next
  * listing of <em>another</em> album reflects it without waiting for any walk.</li>
  * </ul>
+ *
+ * <h2>The faces (issue #341)</h2>
+ *
+ * <p>
+ * The same reads of an album fill the {@link FaceStore} too: every face of the album, its decision
+ * and the person the rule suggests for it, under the same stamp, so that the search and the album
+ * answer can look a suggestion up instead of computing it. An album whose faces the store has not
+ * read yet (an index of the build before) counts as not read at all, and the walk reads it. A
+ * listing only compares, see {@link #put(File, AlbumInfo, FaceCache, Map)}.
+ * </p>
  *
  * <h2>The rule</h2>
  *
@@ -232,6 +243,24 @@ public class Recognition {
 	/** The prototypes flattened for matching, <code>null</code> while it has to be rebuilt. */
 	private volatile Flat _flat;
 
+	/** Counts every change of the prototypes, see {@link #version()}. */
+	private volatile long _version;
+
+	/** The prototypes changed: the flat copy is built again, and the {@link #version()} moves on. */
+	private void changed() {
+		_flat = null;
+		_version++;
+	}
+
+	/**
+	 * A number that changes whenever the prototypes do, before anything else is done about the
+	 * change: a {@link #matcher(PeopleStore) matcher} built while it stood still describes the
+	 * prototypes of that moment. Only compared for equality.
+	 */
+	public long version() {
+		return _version;
+	}
+
 	/** The stamp of an album whose stamp nobody checked: never the stamp of any album. */
 	static final long UNVERIFIED = 0;
 
@@ -251,9 +280,36 @@ public class Recognition {
 	/** How many albums were read from their sidecars, for the tests. */
 	private final AtomicInteger _reads = new AtomicInteger();
 
+	/**
+	 * The faces of every album and what the rule suggests for each (issue #341), kept beside the
+	 * prototypes and filled by the very same reads; <code>null</code> for a recognition in memory
+	 * alone.
+	 */
+	private final FaceStore _faces;
+
+	/**
+	 * The hash of the faces the face store holds of every album, by its path relative to
+	 * {@link #_root}, see {@link FaceStore.Album#hash()}; an album missing here has its faces not read
+	 * yet. Guarded by <code>this</code>.
+	 */
+	private final Map<String, Long> _facesHash = new HashMap<>();
+
 	/** Creates the recognition of one space in memory alone; nothing is read until an album is handed in. */
 	public Recognition() {
 		this(null, null);
+	}
+
+	/**
+	 * Creates the recognition of one space, kept in the given index, and reads what it holds; the
+	 * faces are kept as well, see {@link FaceStore}.
+	 *
+	 * @param root
+	 *        The root of the space, which the paths in the index are relative to.
+	 * @param store
+	 *        The index of the space, <code>null</code> for a recognition in memory alone.
+	 */
+	public Recognition(Path root, SpaceIndex store) {
+		this(root, store, () -> true);
 	}
 
 	/**
@@ -263,11 +319,25 @@ public class Recognition {
 	 *        The root of the space, which the paths in the index are relative to.
 	 * @param store
 	 *        The index of the space, <code>null</code> for a recognition in memory alone.
+	 * @param facesActive
+	 *        Whether the space looks for faces at the moment: only then are the faces kept, see
+	 *        {@link FaceStore}. The prototypes are kept either way.
 	 */
-	public Recognition(Path root, SpaceIndex store) {
+	public Recognition(Path root, SpaceIndex store, java.util.function.BooleanSupplier facesActive) {
 		_root = root == null ? null : root.toAbsolutePath().normalize();
 		_store = _root == null ? null : store;
+		_faces = _store == null ? null : new FaceStore(_root, _store, this, facesActive);
 		load();
+	}
+
+	/** The faces of the space and their matches, see {@link FaceStore}; <code>null</code> in memory alone. */
+	public FaceStore faceStore() {
+		return _faces;
+	}
+
+	/** Whether the faces are kept at the moment, see {@link FaceStore}. */
+	private boolean facesActive() {
+		return _faces != null && _faces.isActive();
 	}
 
 	/** Reads what the index holds into memory, see {@link Recognition}. */
@@ -277,14 +347,19 @@ public class Recognition {
 		}
 		String model = FaceDetection.MODEL;
 		Map<String, Long> stamps = new HashMap<>();
+		Map<String, Long> facesHash = new HashMap<>();
 		Map<String, List<Prototype>> byFolder = new HashMap<>();
 		boolean read = _store.read(connection -> {
 			try (Statement statement = connection.createStatement()) {
-				try (ResultSet rows = statement.executeQuery("SELECT path, stamp, model FROM face_albums")) {
+				try (ResultSet rows = statement.executeQuery("SELECT path, stamp, model, faces FROM face_albums")) {
 					while (rows.next()) {
 						// An album of another model is known, and read again by the background.
-						stamps.put(rows.getString(1),
-							Long.valueOf(model.equals(rows.getString(3)) ? rows.getLong(2) : UNVERIFIED));
+						boolean current = model.equals(rows.getString(3));
+						stamps.put(rows.getString(1), Long.valueOf(current ? rows.getLong(2) : UNVERIFIED));
+						long faces = rows.getLong(4);
+						if (current && !rows.wasNull()) {
+							facesHash.put(rows.getString(1), Long.valueOf(faces));
+						}
 					}
 				}
 			}
@@ -305,11 +380,13 @@ public class Recognition {
 		}
 		synchronized (this) {
 			_stamps.putAll(stamps);
+			_facesHash.putAll(facesHash);
 			for (Map.Entry<String, List<Prototype>> entry : byFolder.entrySet()) {
 				_byFolder.put(absolute(entry.getKey()), entry.getValue());
 			}
-			_flat = null;
+			changed();
 		}
+		_faces.loaded();
 	}
 
 	/** How many confirmed faces are remembered altogether. */
@@ -338,7 +415,16 @@ public class Recognition {
 		long stamp = stampOf(folder);
 		_reads.incrementAndGet();
 		AlbumInfo album = sidecarOf(folder);
-		put(folder, album == null ? Collections.<Prototype> emptyList() : collect(folder, album), stamp);
+		if (facesActive()) {
+			// One read fills both: the album's faces need its two caches whether anybody is named
+			// in it or not.
+			FaceCache cache = new FaceCache(folder);
+			Map<String, String> hashByName = new HashCache(folder).storedHashByName();
+			put(folder, album == null ? Collections.<Prototype> emptyList() : collect(album, cache, hashByName),
+				FaceStore.Album.of(album, cache, hashByName), stamp);
+			return;
+		}
+		put(folder, album == null ? Collections.<Prototype> emptyList() : collect(folder, album), null, stamp);
 	}
 
 	/**
@@ -360,7 +446,7 @@ public class Recognition {
 		long now = stampOf(folder);
 		synchronized (this) {
 			Long known = _stamps.get(path);
-			if (known != null && known.longValue() == now) {
+			if (known != null && known.longValue() == now && (!facesActive() || _facesHash.containsKey(path))) {
 				return false;
 			}
 		}
@@ -422,7 +508,66 @@ public class Recognition {
 	 *        else.
 	 */
 	public void observe(File folder, AlbumInfo album) {
+		if (facesActive()) {
+			observe(folder, album, new FaceCache(folder), new HashCache(folder).storedHashByName());
+			return;
+		}
 		put(folder, collect(folder, album));
+	}
+
+	/**
+	 * Replaces what the given album contributes, its faces included, by what the given album and
+	 * its two sidecars say: the album as it is stored, whole — never one cut down for a caller.
+	 *
+	 * @param cache
+	 *        What the detector found in this album.
+	 * @param hashByName
+	 *        Which contents each file of this album holds.
+	 */
+	public void observe(File folder, AlbumInfo album, FaceCache cache, Map<String, String> hashByName) {
+		put(folder, collect(album, cache, hashByName),
+			facesActive() ? FaceStore.Album.of(album, cache, hashByName) : null, UNVERIFIED);
+	}
+
+	/**
+	 * What a listing hands in, see {@link FaceIndex#derive(AlbumInfo, File, PeopleStore)}: compared,
+	 * never written.
+	 *
+	 * <p>
+	 * The album of a listing is the one the caller may see — a member who sees less of it, or an
+	 * administrator looking at it as somebody else, is answered fewer photographs — so it is no
+	 * description of the album: its prototypes and faces would drop those of every photograph the
+	 * caller does not see. Where they differ from what is kept (an album moved, renamed or written
+	 * behind the server's back, or one cut down for the caller), the album is read again from its own
+	 * files at once ({@link #refresh(File)}, which reads nothing where the files did not change). A
+	 * listing of an album nothing changed in writes nothing and reads nothing.
+	 * </p>
+	 *
+	 * @param cache
+	 *        What the detector found in this album.
+	 * @param hashByName
+	 *        Which contents each file of this album holds.
+	 */
+	public void put(File folder, AlbumInfo album, FaceCache cache, Map<String, String> hashByName) {
+		List<Prototype> prototypes = collect(album, cache, hashByName);
+		String path = relative(folder);
+		boolean differs;
+		synchronized (this) {
+			differs = !same(_byFolder.get(folder.getAbsolutePath()), prototypes);
+			if (!differs && facesActive() && path != null) {
+				Long known = _facesHash.get(path);
+				differs = known == null || known.longValue() != FaceStore.Album.of(album, cache, hashByName).hash();
+			}
+		}
+		if (!differs) {
+			return;
+		}
+		if (_root == null) {
+			// No files to read: the album handed in is all there is.
+			put(folder, prototypes);
+		} else {
+			refresh(folder);
+		}
 	}
 
 	/**
@@ -441,28 +586,32 @@ public class Recognition {
 	 * </p>
 	 */
 	public void put(File folder, List<Prototype> prototypes) {
-		put(folder, prototypes, UNVERIFIED);
+		put(folder, prototypes, null, UNVERIFIED);
 	}
 
 	/**
 	 * The one place anything is remembered, in memory and in the index, see
 	 * {@link #put(File, List)}.
 	 *
+	 * @param faces
+	 *        The faces of the album, see {@link FaceStore}; <code>null</code> to leave what the face
+	 *        store holds of it as it is (it is not kept at the moment, or the caller read no faces).
 	 * @param stamp
 	 *        The {@link #stampOf(File) stamp} of the files the prototypes were read from, taken
 	 *        before they were read; {@link #UNVERIFIED} where the caller read them from somewhere
 	 *        else (the album of the cache), which keeps the stamp in the index where nothing
 	 *        changed.
 	 */
-	private synchronized void put(File folder, List<Prototype> prototypes, long stamp) {
+	private synchronized void put(File folder, List<Prototype> prototypes, FaceStore.Album faces, long stamp) {
 		String model = FaceDetection.MODEL;
 		if (!model.equals(_model)) {
 			// Another model described these faces; not one of its numbers is comparable to one of
 			// this model's.
 			_byFolder.clear();
 			_stamps.replaceAll((path, known) -> Long.valueOf(UNVERIFIED));
+			_facesHash.clear();
 			_model = model;
-			_flat = null;
+			changed();
 		}
 		String key = folder.getAbsolutePath();
 		List<Prototype> previous;
@@ -473,39 +622,114 @@ public class Recognition {
 		}
 		boolean same = same(previous, prototypes);
 		if (!same) {
-			_flat = null;
+			changed();
 		}
+		try {
+			keep(folder, prototypes, same, faces, stamp, model);
+		} finally {
+			if (!same && _faces != null) {
+				// Whatever the index made of it: the recognition in memory changed, and so may the
+				// matches of every other album.
+				_faces.prototypesChanged(added(prototypes, previous), added(previous, prototypes));
+			}
+		}
+	}
 
+	/** Writes what {@link #put(File, List, FaceStore.Album, long)} remembered through to the index. */
+	private void keep(File folder, List<Prototype> prototypes, boolean same, FaceStore.Album faces, long stamp,
+			String model) {
 		String path = _store == null ? null : relative(folder);
 		if (path == null) {
 			return;
 		}
+		boolean keepFaces = faces != null && facesActive();
+		Long knownFaces = _facesHash.get(path);
+		boolean sameFaces = !keepFaces || (knownFaces != null && knownFaces.longValue() == faces.hash());
 		Long known = _stamps.get(path);
-		if (known == null && prototypes.isEmpty() && stamp == UNVERIFIED) {
+		if (known == null && prototypes.isEmpty() && stamp == UNVERIFIED && (!keepFaces || faces.isEmpty())) {
 			// Nothing to keep, and nothing anybody checked: an album the index does not know is one
 			// not read yet anyway.
 			return;
 		}
 		long stored = stamp != UNVERIFIED ? stamp : (same && known != null ? known.longValue() : UNVERIFIED);
-		if (same && known != null && known.longValue() == stored) {
+		if (same && sameFaces && known != null && known.longValue() == stored) {
 			return;
 		}
 		_stamps.put(path, Long.valueOf(stored));
-		if (!_store.write(connection -> store(connection, path, prototypes, stored, model))) {
+		FaceStore.Album written = keepFaces && !sameFaces ? faces : null;
+		boolean committed;
+		synchronized (_faces.lock()) {
+			// The album's own faces are judged at once, with the prototypes as they are now.
+			Match match = written == null ? null : matcher(_faces.people());
+			FaceStore.Written result = new FaceStore.Written();
+			committed = _store.write(connection -> {
+				store(connection, path, prototypes, stored, model, keepFaces ? Long.valueOf(faces.hash()) : null);
+				if (written != null) {
+					_faces.writeAlbum(connection, path, written, match, result);
+				}
+			});
+			if (committed && written != null) {
+				_facesHash.put(path, Long.valueOf(written.hash()));
+				_faces.albumWritten(path, result);
+			}
+		}
+		if (!committed) {
 			// The index keeps what it had; the background reads the album again.
 			_stamps.remove(path);
+			_facesHash.remove(path);
 		}
 	}
 
-	/** Writes what the album at the given path contributes, as one transaction. */
-	private static void store(Connection connection, String path, List<Prototype> prototypes, long stamp, String model)
-			throws SQLException {
-		try (PreparedStatement album =
-			connection.prepareStatement("MERGE INTO face_albums (path, stamp, model) KEY (path) VALUES (?, ?, ?)")) {
-			album.setString(1, path);
-			album.setLong(2, stamp);
-			album.setString(3, model);
-			album.executeUpdate();
+	/** The prototypes of the first list that the second does not hold, each as often as it is missing. */
+	private static List<Prototype> added(List<Prototype> now, List<Prototype> before) {
+		List<Prototype> result = new ArrayList<>();
+		if (now == null) {
+			return result;
+		}
+		List<Prototype> rest = before == null ? new ArrayList<>() : new ArrayList<>(before);
+		for (Prototype prototype : now) {
+			int found = -1;
+			for (int n = 0; n < rest.size(); n++) {
+				if (rest.get(n).sameAs(prototype)) {
+					found = n;
+					break;
+				}
+			}
+			if (found >= 0) {
+				rest.remove(found);
+			} else {
+				result.add(prototype);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Writes what the album at the given path contributes, as one transaction.
+	 *
+	 * @param faces
+	 *        The hash of the album's faces to record, see {@link FaceStore.Album#hash()};
+	 *        <code>null</code> to leave the one recorded as it is.
+	 */
+	private static void store(Connection connection, String path, List<Prototype> prototypes, long stamp, String model,
+			Long faces) throws SQLException {
+		if (faces == null) {
+			try (PreparedStatement album =
+				connection.prepareStatement("MERGE INTO face_albums (path, stamp, model) KEY (path) VALUES (?, ?, ?)")) {
+				album.setString(1, path);
+				album.setLong(2, stamp);
+				album.setString(3, model);
+				album.executeUpdate();
+			}
+		} else {
+			try (PreparedStatement album = connection
+				.prepareStatement("MERGE INTO face_albums (path, stamp, model, faces) KEY (path) VALUES (?, ?, ?, ?)")) {
+				album.setString(1, path);
+				album.setLong(2, stamp);
+				album.setString(3, model);
+				album.setLong(4, faces.longValue());
+				album.executeUpdate();
+			}
 		}
 		try (PreparedStatement delete = connection.prepareStatement("DELETE FROM face_prototypes WHERE album = ?")) {
 			delete.setString(1, path);
@@ -533,14 +757,19 @@ public class Recognition {
 	 * from was thrown away, and the background reads the album again.
 	 */
 	public void forget(File folder) {
+		List<Prototype> gone;
 		synchronized (this) {
-			if (_byFolder.remove(folder.getAbsolutePath()) != null) {
-				_flat = null;
+			gone = _byFolder.remove(folder.getAbsolutePath());
+			if (gone != null) {
+				changed();
 			}
 		}
 		String path = _store == null ? null : relative(folder);
 		if (path != null) {
 			remove(path, false);
+		}
+		if (gone != null && _faces != null) {
+			_faces.prototypesChanged(Collections.emptyList(), gone);
 		}
 	}
 
@@ -549,15 +778,25 @@ public class Recognition {
 		if (_root == null) {
 			return;
 		}
+		List<Prototype> gone = new ArrayList<>();
 		synchronized (this) {
 			String key = absolute(path);
 			String prefix = key.endsWith(File.separator) ? key : key + File.separator;
-			if (_byFolder.keySet().removeIf(folder -> folder.equals(key) || folder.startsWith(prefix))) {
-				_flat = null;
+			for (java.util.Iterator<Map.Entry<String, List<Prototype>>> it = _byFolder.entrySet().iterator(); it.hasNext();) {
+				Map.Entry<String, List<Prototype>> entry = it.next();
+				String folder = entry.getKey();
+				if (folder.equals(key) || folder.startsWith(prefix)) {
+					gone.addAll(entry.getValue());
+					it.remove();
+					changed();
+				}
 			}
 		}
 		if (_store != null) {
 			remove(path, true);
+		}
+		if (!gone.isEmpty() && _faces != null) {
+			_faces.prototypesChanged(Collections.emptyList(), gone);
 		}
 	}
 
@@ -565,6 +804,15 @@ public class Recognition {
 	private synchronized void remove(String path, boolean tree) {
 		String below = path.isEmpty() ? "" : path + "/";
 		_stamps.keySet().removeIf(known -> known.equals(path) || (tree && (path.isEmpty() || known.startsWith(below))));
+		_facesHash.keySet().removeIf(known -> known.equals(path) || (tree && (path.isEmpty() || known.startsWith(below))));
+		synchronized (_faces.lock()) {
+			removeLocked(path, tree);
+			// The rows went with the albums (ON DELETE CASCADE); their vectors go after them.
+			_faces.albumsRemoved(path, tree);
+		}
+	}
+
+	private void removeLocked(String path, boolean tree) {
 		_store.write(connection -> {
 			if (tree && path.isEmpty()) {
 				try (Statement delete = connection.createStatement()) {
@@ -1184,6 +1432,84 @@ public class Recognition {
 			}
 			return best;
 		}
+	}
+
+	/**
+	 * One face of a photograph as the rule takes it, see {@link #judge(Match, List, int)}.
+	 *
+	 * @param state
+	 *        What was decided about the face.
+	 * @param person
+	 *        The person it was decided as, merges resolved; the empty string for nobody.
+	 * @param embedding
+	 *        The numbers the detector described it with; <code>null</code> for a stored tag no
+	 *        detection matched, which has none.
+	 */
+	public record Judged(FaceState state, String person, float[] embedding) {
+		// A triple.
+	}
+
+	/**
+	 * What the rule says about every face of <em>one photograph</em>: the one way the faces of a
+	 * photograph are fed to {@link Match#assign(List, Set, int)} (issue #342), shared by the album
+	 * answer ({@link FaceIndex}) and the face store ({@link FaceStore}, issue #341), so that the two
+	 * cannot come to different suggestions.
+	 *
+	 * <p>
+	 * A person confirmed on any face of the photograph — a stored tag no detection matched
+	 * included — is taken: never suggested, never a candidate of another face. The undecided faces
+	 * that have numbers share out the rest. A rejected face is not part of that sharing: it neither
+	 * takes a person from an undecided face nor loses one to it, and gets the persons it looks most
+	 * like without the one it was rejected for and without the persons confirmed in the photograph.
+	 * A face called no face, a confirmed one and one without numbers get nothing.
+	 * </p>
+	 *
+	 * @param count
+	 *        How many candidates a face gets at most; <code>0</code> for the suggestions alone.
+	 * @return Per face, in the order given, what it is answered: the suggestion (the empty string
+	 *         for nobody) and the candidates; <code>null</code> for a face the rule says nothing
+	 *         about. A rejected face is never suggested anybody.
+	 */
+	public static List<Assignment> judge(Match match, List<Judged> faces, int count) {
+		Set<String> confirmed = new LinkedHashSet<>();
+		for (Judged face : faces) {
+			if (face.state() == FaceState.CONFIRMED && !face.person().isEmpty()) {
+				confirmed.add(face.person());
+			}
+		}
+		List<Assignment> result = new ArrayList<>(faces.size());
+		List<Integer> open = new ArrayList<>();
+		List<float[]> embeddings = new ArrayList<>();
+		for (int n = 0; n < faces.size(); n++) {
+			Judged face = faces.get(n);
+			result.add(null);
+			if (face.embedding() == null) {
+				// A stored tag no detection matched: no embedding, no guess.
+				continue;
+			}
+			if (face.state() == FaceState.REJECTED) {
+				// Who this face is, nobody said; only whom it is not (issue #340).
+				if (count > 0) {
+					Set<String> excluded = new LinkedHashSet<>(confirmed);
+					excluded.add(face.person());
+					result.set(n, new Assignment("", match.candidatesOf(face.embedding(), excluded, count)));
+				}
+				continue;
+			}
+			if (face.state() != FaceState.UNDECIDED || !face.person().isEmpty()) {
+				continue;
+			}
+			open.add(Integer.valueOf(n));
+			embeddings.add(face.embedding());
+		}
+		if (open.isEmpty()) {
+			return result;
+		}
+		List<Assignment> assignments = match.assign(embeddings, confirmed, count);
+		for (int n = 0; n < open.size(); n++) {
+			result.set(open.get(n).intValue(), assignments.get(n));
+		}
+		return result;
 	}
 
 	/** How similar a face must be to be suggested, see {@link #DEFAULT_THRESHOLD}. */
