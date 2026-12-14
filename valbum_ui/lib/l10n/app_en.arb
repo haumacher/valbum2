@@ -40,10 +40,10 @@
     "description": "Shown while a section waits for the server to answer",
     "x-translated": "8636cba2"
   },
-  "serverSettingsAction": "Server settings...",
+  "serverSettingsAction": "Settings...",
   "@serverSettingsAction": {
     "description": "Button opening the server settings screen",
-    "x-translated": "666eb4cd"
+    "x-translated": "a30a6474"
   },
   "signInRequiredTitle": "Sign-in required",
   "@signInRequiredTitle": {
@@ -55,10 +55,10 @@
     "description": "Shown on the sign-in page when no server is configured",
     "x-translated": "eff263c4"
   },
-  "serverScreenTitle": "Album server",
+  "serverScreenTitle": "Settings",
   "@serverScreenTitle": {
     "description": "Title of the server settings screen",
-    "x-translated": "8a07937b"
+    "x-translated": "1c33c293"
   },
   "serverUrlHelp": "The address of your album server, as in the browser, e.g. 'http://nas.local:8080/valbum/'.",
   "@serverUrlHelp": {
@@ -116,11 +116,6 @@
     "description": "Explains where a sign-in code comes from",
     "x-translated": "ed84a03c"
   },
-  "signInNoServer": "Enter a server above first.",
-  "@signInNoServer": {
-    "description": "Shown instead of the sign-in form while no server is named",
-    "x-translated": "a300c67b"
-  },
   "signOut": "Sign out",
   "@signOut": {
     "description": "Button making this device forget its sign-in",
@@ -166,11 +161,6 @@
     "description": "Label of the name field when a code signs in a user who has no name yet",
     "x-translated": "ddd1c772"
   },
-  "deviceNameLabel": "Device name",
-  "@deviceNameLabel": {
-    "description": "Label of the field naming this device at the server",
-    "x-translated": "2a0453f5"
-  },
   "signInCodeLabel": "Sign-in code",
   "@signInCodeLabel": {
     "description": "Label of the code field",
@@ -201,27 +191,6 @@
   "@notADeviceCode": {
     "description": "Shown when something scanned is no device code",
     "x-translated": "fdff9afe"
-  },
-  "invitationMasked": "Invitation {token}",
-  "@invitationMasked": {
-    "description": "Names the invitation the entered address carries; the token is masked",
-    "placeholders": {
-      "token": {
-        "type": "String",
-        "example": "ab••••cd"
-      }
-    },
-    "x-translated": "dce8d3fc"
-  },
-  "notThisOne": "Not this one",
-  "@notThisOne": {
-    "description": "Button dropping the invitation of the entered address",
-    "x-translated": "382dce86"
-  },
-  "askingAboutInvitation": "Checking the invitation…",
-  "@askingAboutInvitation": {
-    "description": "Shown while the server is asked what an invitation offers",
-    "x-translated": "d423a92d"
   },
   "invitationUnknown": "This invitation is no longer valid. Ask for a new one.",
   "@invitationUnknown": {
@@ -1477,11 +1446,6 @@
     "description": "Explains the retired guest role on the welcome screen of an invitation",
     "x-translated": "a69f55f8"
   },
-  "deviceNameHelp": "Which of your devices this is.",
-  "@deviceNameHelp": {
-    "description": "Explains the device name field",
-    "x-translated": "63324f41"
-  },
   "joining": "Joining...",
   "@joining": {
     "description": "Shown while the invitation is being accepted",
@@ -1684,10 +1648,10 @@
     "description": "Hint below the video refusal where the format cannot be decoded",
     "x-translated": "5b0fe9c4"
   },
-  "videoDiagnosticsHint": "Details for a bug report: the diagnostics log in the server settings.",
+  "videoDiagnosticsHint": "Details for a bug report: the diagnostics log in the settings.",
   "@videoDiagnosticsHint": {
     "description": "Says where the raw failure of a video can be read",
-    "x-translated": "8125e0d5"
+    "x-translated": "66682be1"
   },
   "videoPreparingRetry": "{seconds, plural, =1{Asking again in 1 second ({attempt} of {attempts}).} other{Asking again in {seconds} seconds ({attempt} of {attempts}).}}",
   "@videoPreparingRetry": {
@@ -2035,10 +1999,10 @@
     "description": "Shown while a view waits for the server",
     "x-translated": "cd643ef3"
   },
-  "serverMenuEntry": "Server...",
+  "serverMenuEntry": "Settings...",
   "@serverMenuEntry": {
     "description": "Menu entry opening the server settings",
-    "x-translated": "e6b7173f"
+    "x-translated": "a30a6474"
   },
   "titleLabel": "Title",
   "@titleLabel": {
@@ -5627,16 +5591,6 @@
     },
     "x-translated": "8019bc1a"
   },
-  "otherWaysToSignIn": "Other ways to sign in…",
-  "@otherWaysToSignIn": {
-    "description": "Opens the ways a member signs a new browser in besides a sign-in code, on the sign-in form (issue #233)",
-    "x-translated": "fe6daa88"
-  },
-  "noOtherWaysToSignIn": "This server offers no other way to sign in.",
-  "@noOtherWaysToSignIn": {
-    "description": "Said on the sign-in form where the server offers a member no way in besides a code (issue #233)",
-    "x-translated": "dcb8867e"
-  },
   "signInWithCode": "Use a sign-in code",
   "@signInWithCode": {
     "description": "Switches the sign-in form back to the sign-in code (issue #233)",
@@ -7916,10 +7870,10 @@
     "description": "Title of a problem of the status page: the status of the server could not be read",
     "x-translated": "c8837031"
   },
-  "statusOpenServerSettings": "Server settings",
+  "statusOpenServerSettings": "Settings",
   "@statusOpenServerSettings": {
     "description": "Button of a problem of the status page leading to the server settings",
-    "x-translated": "803f13e3"
+    "x-translated": "1c33c293"
   },
   "statusFailure": "Step {step}: {files} in {albums}",
   "@statusFailure": {

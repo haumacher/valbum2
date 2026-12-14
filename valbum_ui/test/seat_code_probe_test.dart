@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_host.dart';
 
 const String serverUrl = "http://server/valbum/";
 
@@ -30,7 +31,7 @@ Future<void> pumpSettings(WidgetTester tester, http.Client transport) async {
   await tester.pumpWidget(MaterialApp(
     localizationsDelegates: testLocalizationsDelegates,
     supportedLocales: testSupportedLocales,
-    home: ServerSettingsScreen(
+    home: SignInHost(
       settings: settings,
       clientFor: (dataUrl) => VAlbumClient(dataUrl: dataUrl, httpClient: transport),
     ),
@@ -84,7 +85,7 @@ void main() {
     await tester.enterText(find.byKey(userNameFieldKey), "haui");
     await tapVisible(tester, signInButton);
     expect(find.textContaining("already in use"), findsNothing);
-    expect(find.textContaining("Signed in."), findsOneWidget);
+    expect(find.textContaining("Signed in as haui"), findsOneWidget);
     expect(pairBodies, hasLength(3));
     expect(pairBodies.last, contains('"userName":"haui"'));
     // The code goes as typed; the server accepts the dashed spelling as well.

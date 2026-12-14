@@ -22,6 +22,7 @@ import 'passkeys_test.dart' show FakePasskeys;
 import 'personal_link_open_test.dart'
     show Harness, identifyRefusal, json, link, personalServer, tapKey;
 import 'sign_in_test.dart' show pumpSettings, tapVisible;
+import 'util/device_name.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
 
@@ -37,6 +38,13 @@ http.Response authWith(List<String> methods) => json(jsonEncode({
 /// The pairing answer of a member's sign-in.
 http.Response signedIn() => json('{"token": "tok-m", "deviceName": "Laptop", '
     '"userName": "alice", "role": "member", "space": ""}');
+
+/// Lets the form ask its server which ways it offers: at once (issues #347,
+/// #348).
+Future<void> waitForWays(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
 
 void main() {
   late FakePasskeys browser;
@@ -63,9 +71,7 @@ void main() {
 
     testWidgets('offers exactly the ways the server names', (tester) async {
       await pump(tester, (request) => authWith(const ["totp", "mail-code"]));
-      expect(find.byKey(const Key("signIn.way.totp")), findsNothing,
-          reason: "nothing before it is asked");
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
 
       expect(find.byKey(const Key("signIn.way.totp")), findsOneWidget);
       expect(find.byKey(const Key("signIn.way.email")), findsOneWidget);
@@ -85,7 +91,7 @@ void main() {
         }
         return authWith(const ["passkey"]);
       });
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       await tapVisible(tester, find.byKey(const Key("signIn.way.passkey")));
 
       var pair = requests.lastWhere(
@@ -104,12 +110,12 @@ void main() {
           (request) => request.url.queryParameters["action"] == "pair"
               ? signedIn()
               : authWith(const ["totp"]));
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       await tapVisible(tester, find.byKey(const Key("signIn.way.totp")));
       expect(find.byKey(deviceCodeFieldKey), findsNothing);
       await tester.enterText(find.byKey(memberNameFieldKey), "alice");
       await tester.enterText(find.byKey(memberTotpFieldKey), "123456");
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Laptop");
+      nameThisDevice("Laptop");
       await tapVisible(tester, find.byKey(signInButtonKey));
 
       var pair = requests.lastWhere(
@@ -128,7 +134,7 @@ void main() {
           (request) => request.url.queryParameters["action"] == "pair"
               ? signedIn()
               : authWith(const ["totp"]));
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       await tapVisible(tester, find.byKey(const Key("signIn.way.totp")));
       await tester.enterText(find.byKey(memberNameFieldKey), "nobody");
       await tapVisible(tester, find.byKey(signInButtonKey));
@@ -151,7 +157,7 @@ void main() {
 
     testWidgets('takes the six digits of a code and no more', (tester) async {
       await pump(tester, (request) => authWith(const ["totp"]));
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       await tapVisible(tester, find.byKey(const Key("signIn.way.totp")));
       await tester.enterText(find.byKey(memberTotpFieldKey), "123456789012");
       expect(
@@ -178,7 +184,7 @@ void main() {
           (request) => request.url.queryParameters["action"] == "pair"
               ? json('["ErrorInfo", {"message": "$sentence"}]', 400)
               : authWith(const ["totp"]));
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       await tapVisible(tester, find.byKey(const Key("signIn.way.totp")));
       await tester.enterText(find.byKey(memberNameFieldKey), "nobody");
       await tester.enterText(find.byKey(memberTotpFieldKey), "000000");
@@ -202,7 +208,7 @@ void main() {
         }
         return authWith(const ["mail-code"]);
       });
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       await tapVisible(tester, find.byKey(const Key("signIn.way.email")));
       await tester.enterText(find.byKey(memberEmailFieldKey), "alice@web.de");
       await tapVisible(tester, find.byKey(signInButtonKey));
@@ -504,8 +510,8 @@ void main() {
             }
             return authWith(const ["oidc:google"]);
           }));
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Laptop");
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      nameThisDevice("Laptop");
+      await waitForWays(tester);
       var google = find.byKey(const Key("signIn.way.oidc:google"));
       await tester.ensureVisible(google);
       await tester.tap(google);
@@ -545,7 +551,7 @@ void main() {
       await settings.load();
       await pumpSettings(tester, settings,
           MockClient((request) async => authWith(const ["oidc:google", "totp"])));
-      await tapVisible(tester, find.byKey(otherWaysKey));
+      await waitForWays(tester);
       expect(find.byKey(const Key("signIn.way.totp")), findsOneWidget);
       expect(find.byKey(const Key("signIn.way.oidc:google")), findsNothing);
     });

@@ -67,6 +67,8 @@ const List<String> convertedFiles = [
   "lib/device_code_payload.dart",
   "lib/device_code_scanner.dart",
   "lib/device_code_scanner_plugin.dart",
+  "lib/device_name.dart",
+  "lib/device_name_plugin.dart",
   "lib/diagnostics.dart",
   "lib/diagnostics_file.dart",
   "lib/dialog_style.dart",
@@ -146,6 +148,7 @@ const List<String> convertedFiles = [
   "lib/similar_view.dart",
   "lib/sign_in_form.dart",
   "lib/sign_in_options.dart",
+  "lib/sign_in_page.dart",
   "lib/space_settings_view.dart",
   "lib/status.dart",
   "lib/thumbnails.dart",
@@ -187,6 +190,12 @@ const Map<String, String> allowedLiterals = {
   r"DeviceCodePayload(${}, ${})": "toString()",
   r"PhotoAlbum(${}, ${}, ${})": "toString()",
   r"PlaneTransform(${}, mirrored: ${})": "toString()",
+  // A browser and its system name a device by their own names, which no
+  // language translates; the system as a user agent spells it, matched not
+  // shown (issue #346).
+  "Samsung Internet": "a browser's name",
+  "Mac OS X": "user agent token, matched not shown",
+  "Chrome OS": "user agent platform, matched not shown",
   // The diagnostics log of issues #58 and #184, pasted into a bug report in
   // English: the failure entries, one fact per line, and the words they are
   // made of. A developer reads them beside the source code; what the person

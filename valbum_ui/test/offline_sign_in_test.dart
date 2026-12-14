@@ -9,9 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:valbum_ui/first_screen.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/resource.dart';
 
+import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
@@ -79,21 +81,26 @@ void main() {
       // cannot be reached and nothing is cached.
       expect(state.offline, isTrue);
 
+      // Not signed in, the failure leads to the sign-in page, which in the
+      // app also changes the server (issue #348).
       await withFakeImageHttp(() async {
-        await tester.tap(find.text("Server settings..."));
+        await tester.tap(find.text(testL10n.signInHeading));
         await tester.pumpAndSettle();
       });
 
       // Step 2 and 3: another server is entered and this device signs in at
       // it — the offline flag describes the *stored* server and has no say.
+      await tester.tap(find.byKey(firstScreenChangeKey));
+      await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(serverUrlFieldKey),
+        find.byKey(firstScreenFieldKey),
         "http://homepi:8082/valbum/",
       );
+      await tester.tap(find.byKey(firstScreenContinueKey));
       await tester.pumpAndSettle();
       // One field and one thing in it: the code the server printed (issue #89).
     await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Phone");
+      nameThisDevice("Phone");
       await tester.pumpAndSettle();
 
       await withFakeImageHttp(() async {

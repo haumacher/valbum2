@@ -19,6 +19,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_ways.dart';
+import 'util/sign_in_host.dart';
 
 /// The server the tests talk to.
 const String serverUrl = "http://server/valbum/";
@@ -76,7 +78,7 @@ Future<void> pumpSettings(
     MaterialApp(
       localizationsDelegates: testLocalizationsDelegates,
       supportedLocales: testSupportedLocales,
-      home: ServerSettingsScreen(
+      home: SignInHost(
         settings: settings,
         clientFor: (dataUrl) =>
             VAlbumClient(dataUrl: dataUrl, httpClient: transport),
@@ -251,15 +253,16 @@ void main() {
       );
       // Asked with the token the pairing answered, at the server in the field.
       var auth = requests
-          .where((r) => r.url.queryParameters["type"] == "auth")
+          .where((r) =>
+              r.url.queryParameters["type"] == "auth" && !isWaysQuestion(r))
           .first;
       expect(auth.headers["Authorization"], "Bearer tok-9");
     });
 
-    testWidgets('falls back to the pairing answer where auth cannot be asked',
+    testWidgets('falls back to what the pairing stored where auth cannot be asked',
         (tester) async {
-      // A server that answers the pairing and nothing else: the block shows
-      // what the pairing said, which is what it showed before issue #86.
+      // A server that answers the pairing and nothing else: the settings the
+      // signed-in device sees show what the pairing stored (issue #348).
       await pumpSettings(
         tester,
         await freshSettings(InMemorySettingsStore(serverUrl)),
@@ -275,10 +278,8 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, signInButton);
 
-      expect(find.text("Signed in."), findsOneWidget);
       expect(find.text("Signed in as haui"), findsOneWidget);
       expect(find.text("Device: Desk"), findsOneWidget);
-      expect(find.text("Library: haui"), findsOneWidget);
     });
   });
 }

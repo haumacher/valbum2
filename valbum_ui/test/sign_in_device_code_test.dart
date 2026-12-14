@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
+import 'util/device_name.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_host.dart';
 
 /// The server the tests talk to.
 const String serverUrl = "http://server/valbum/";
@@ -36,7 +38,7 @@ Future<void> pumpSettings(
     MaterialApp(
       localizationsDelegates: testLocalizationsDelegates,
       supportedLocales: testSupportedLocales,
-      home: ServerSettingsScreen(
+      home: SignInHost(
         settings: settings,
         clientFor: (dataUrl) =>
             VAlbumClient(dataUrl: dataUrl, httpClient: transport),
@@ -95,11 +97,10 @@ void main() {
       serverAnswering(requests, () => http.Response(paired, 200)),
     );
 
-    await tester.enterText(find.byKey(serverUrlFieldKey), serverUrl);
     // Typed in lower case, as it is read off the other screen; the field
     // spells it the way the code is shown.
     await tester.enterText(find.byKey(deviceCodeFieldKey), "abcd-2345");
-    await tester.enterText(find.byKey(deviceNameFieldKey), "Tablet");
+    nameThisDevice("Tablet");
     await tester.pumpAndSettle();
     await tapVisible(tester, signInButton);
 
@@ -117,7 +118,8 @@ void main() {
     expect(store.token, "tok-2");
     expect(store.deviceName, "Tablet");
     expect(store.userName, "haui");
-    expect(find.text("Signed in."), findsOneWidget);
+    // Signed in, the device sees its settings (issue #348).
+    expect(find.text("Signed in as haui"), findsOneWidget);
   });
 
   testWidgets('clears the code once it has been used', (tester) async {
@@ -134,11 +136,9 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, signInButton);
 
-    expect(
-      tester.widget<TextField>(find.byKey(deviceCodeFieldKey)).controller?.text,
-      "",
-      reason: "A code works once; it must not linger in the field.",
-    );
+    // A code works once; it does not linger: the sign-in page with its
+    // field is gone once the device is signed in (issue #348).
+    expect(find.byKey(deviceCodeFieldKey), findsNothing);
   });
 
   testWidgets('refuses an empty code field, before asking anybody',

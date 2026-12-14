@@ -41,6 +41,7 @@ import 'platform.dart';
 import 'resource.dart';
 import 'selectable.dart';
 import 'sign_in_form.dart';
+import 'sign_in_page.dart';
 import 'space_settings_view.dart';
 import 'status.dart';
 import 'upload_target_view.dart';
@@ -510,6 +511,48 @@ class ServerSettings extends ChangeNotifier {
   /// Whether this device is signed in at the server it talks to.
   bool get signedIn => (_token ?? "").isNotEmpty;
 
+  /// Whether the server answered the [token] as a caller it does not know
+  /// (issue #348): the device holds a token that proves nothing any more.
+  /// Never stored; forgotten with the token and when a new one is stored.
+  bool _tokenRefused = false;
+
+  bool get tokenRefused => _tokenRefused;
+
+  set tokenRefused(bool refused) {
+    if (refused != _tokenRefused) {
+      _tokenRefused = refused;
+      notifyListeners();
+    }
+  }
+
+  /// Whether this device can use what a signed-in device can: signed in, with
+  /// a token the server has not refused. The settings are for such a device;
+  /// every other one is offered the sign-in (issue #348).
+  bool get signedInHere => signedIn && !_tokenRefused;
+
+  /// The authentication mode the server answered an anonymous caller with
+  /// (`AuthInfo.mode`: `off`, `writes`, `all`), `null` while it is not known
+  /// (issue #348); never stored, asked again with every client.
+  String? _authMode;
+
+  String? get authMode => _authMode;
+
+  set authMode(String? mode) {
+    if (mode != _authMode) {
+      _authMode = mode;
+      notifyListeners();
+    }
+  }
+
+  /// Forgets the [authMode] without telling anybody: the client changed, and
+  /// what the menu reads when it opens is asked again (called while the app
+  /// builds).
+  void forgetAuthMode() => _authMode = null;
+
+  /// Whether anybody can sign in at this server: not where it runs without
+  /// authentication; where that is not known, it is offered.
+  bool get signInPossible => _authMode != "off";
+
   /// Whether the albums of this device show their bursts as one tile each,
   /// and the viewer walks each as one step ([SettingsStore.loadAlbumStacking],
   /// issues #257, #314): read by [load] with the other values, so that it is
@@ -595,6 +638,7 @@ class ServerSettings extends ChangeNotifier {
     _token = token;
     _deviceName = deviceName;
     _userName = userName;
+    _tokenRefused = false;
     notifyListeners();
   }
 
@@ -608,6 +652,7 @@ class ServerSettings extends ChangeNotifier {
 
   Future<void> _forgetToken() async {
     await store.clearToken();
+    _tokenRefused = false;
     _token = null;
     _deviceName = null;
     _userName = null;
@@ -650,11 +695,20 @@ class ServerSettingsScope extends InheritedNotifier<ServerSettings> {
   ServerSettings get settings => notifier!;
 }
 
-/// Opens the server settings on top of the view the user is in.
+/// Opens the settings on top of the view the user is in.
+///
+/// The settings are a signed-in device's (issue #348): a device that is not
+/// signed in, or whose token the server refused, is shown the sign-in page
+/// instead, see [openSignIn] — every place that sends a person here sends
+/// such a device there.
 ///
 /// A [ServerSettingsScope] must be in scope, see [VAlbumApp].
 void openServerSettings(BuildContext context, {SettingsFocus? focus}) {
   var scope = ServerSettingsScope.of(context);
+  if (!scope.settings.signedInHere) {
+    openSignIn(context);
+    return;
+  }
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => SelectableArea(
@@ -1003,24 +1057,6 @@ String? _titleOf(Resource? resource) => switch (resource) {
       _ => null,
     };
 
-/// A device name to suggest when this device is paired the first time.
-///
-/// Only a suggestion in the field; the user names the device, and the server
-/// stores whatever it is given.
-String defaultDeviceName(AppLocalizations l10n) {
-  if (kIsWeb) {
-    return l10n.deviceNameThisBrowser;
-  }
-  return switch (defaultTargetPlatform) {
-    TargetPlatform.android => l10n.deviceNameAndroid,
-    TargetPlatform.iOS => l10n.deviceNameIPhone,
-    TargetPlatform.macOS => l10n.deviceNameMac,
-    TargetPlatform.windows => l10n.deviceNameWindows,
-    TargetPlatform.linux => l10n.deviceNameLinux,
-    TargetPlatform.fuchsia => l10n.deviceNameOther,
-  };
-}
-
 /// The key of the server URL field, so that a test can address it.
 const Key serverUrlFieldKey = Key("settings.serverUrl");
 
@@ -1043,9 +1079,6 @@ String serverUrlHelp(AppLocalizations l10n) => l10n.serverUrlHelp;
 /// enter there, and the screen says which server it is about instead of
 /// offering a field that could only be wrong.
 const Key serverLineKey = Key("settings.serverLine");
-
-/// The key of the device name field, see [serverUrlFieldKey].
-const Key deviceNameFieldKey = Key("settings.deviceName");
 
 /// The key of the user name field, see [serverUrlFieldKey].
 ///
@@ -1070,20 +1103,14 @@ const Key deviceCodeFieldKey = Key("settings.deviceCode");
 /// promises a scanner that does not exist, see [DeviceCodeScanner.available].
 const Key deviceCodeScanKey = Key("settings.deviceCode.scan");
 
+/// The key of "Sign in" beside "Please sign in again" (issue #348).
+const Key signInAgainKey = Key("settings.signInAgain");
+
 /// The key of the line saying what the caller may do and see (issue #85).
 const Key permissionLineKey = Key("settings.permission");
 
 /// The key of the "Sign in" button, see [SignInForm].
 const Key signInButtonKey = Key("settings.signIn");
-
-/// The key of the sign-in form itself, see [SignInForm].
-const Key signInFormKey = Key("settings.signIn.form");
-
-/// The key of the "Sign out" button beside it.
-const Key signOutButtonKey = Key("settings.signOut");
-
-/// The key of what a sign-out left to say.
-const Key signOutMessageKey = Key("settings.signOut.message");
 
 /// The key of the sign-in section's own refusal, see [bothCredentialsRefusal].
 const Key signInErrorKey = Key("settings.signIn.error");
@@ -1165,20 +1192,7 @@ const Key diagnosticsCopyKey = Key("settings.diagnostics.copy");
 /// The button forgetting what was logged.
 const Key diagnosticsClearKey = Key("settings.diagnostics.clear");
 
-/// The key of the invitation the entered URL carries, see [serverUrlFieldKey].
-///
-/// Present exactly while the sign-in section signs in with an invitation
-/// instead of the pairing secret (issue #52).
-const Key invitationSectionKey = Key("settings.invitation");
-
-/// The key of the action dropping the invitation of the entered URL.
-const Key invitationDropKey = Key("settings.invitation.drop");
-
-/// The key of the sentence a share link pasted into the server field is
-/// refused with, see [shareLinkRefusal].
-const Key shareLinkRefusalKey = Key("settings.shareLink");
-
-/// The key of the "Invite…" button, see [invitationSectionKey].
+/// The key of the "Invite…" button.
 const Key inviteButtonKey = Key("settings.invite");
 
 /// The screen editing the URL of the album server.
@@ -1240,9 +1254,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
   /// been read.
   DeviceList? deviceList;
 
-  /// What a sign-out left to say, `null` while there is nothing.
-  String? signOutMessage;
-
   /// Who this device is signed in as, `null` while it is signed out.
   SignedInUser? identity;
 
@@ -1252,23 +1263,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
   /// space; where the server does not answer, the app says so instead of
   /// leaving the section silent.
   String? identityProblem;
-
-  /// The invitation the entered URL carries, empty while it carries none.
-  ///
-  /// Never stored: it is exchanged for a device token exactly once, exactly
-  /// like the pairing secret, see issue #52.
-  String invitationToken = "";
-
-  /// The code of a code link pasted into the server field, handed to the
-  /// sign-in below; empty while there is none.
-  String pastedCode = "";
-
-  /// What the server said the entered invitation offers, `null` while it has
-  /// not answered (or answered that the token is no invitation of its).
-  InvitationInfo? invitationOffer;
-
-  /// Why the entered invitation cannot be used, if it cannot.
-  String? invitationProblem;
 
   /// The problems the app ran into, see [DiagnosticsLog].
   ///
@@ -1329,9 +1323,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
       );
       _askWhoThisDeviceIs();
     }
-    // A screen opened with an invitation already in the field (the app was
-    // pointed here by one) asks about it at once, exactly as a paste does.
-    _enteredChanged();
     if (widget.focus != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
     }
@@ -1368,103 +1359,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
     }
   }
 
-  /// What the URL in the field names, `null` while it names nothing usable.
-  ServerLocation? get entered {
-    try {
-      return serverLocationOf(controller.text);
-    } on FormatException {
-      return null;
-    }
-  }
-
-  /// The entered URL changed: pick up an invitation it carries, drop the one
-  /// it no longer carries.
-  ///
-  /// A person on a phone gets the invitation by message and pastes it where
-  /// the app asks for a server; the field therefore reads a `/i/<token>/` URL
-  /// as "this server, and this invitation", see [serverLocationOf].
-  void _enteredChanged() {
-    // A code link pasted where the server goes: the server stays in the
-    // field, the code goes into the sign-in below, as a scan puts it there.
-    var pasted = parseDeviceCodePayload(controller.text);
-    if (pasted != null) {
-      pastedCode = pasted.formattedCode;
-      controller.text = pasted.serverUrl;
-      return;
-    }
-    var location = entered;
-    var token = location?.invitation ?? "";
-    if (token == invitationToken) {
-      return;
-    }
-    invitationToken = token;
-    invitationOffer = null;
-    invitationProblem = null;
-    if (token.isEmpty) {
-      return;
-    }
-    _askAboutInvitation(token, location!.dataUrl);
-  }
-
-  /// Asks the invited server who invited, and as what.
-  ///
-  /// A refusal is shown as it arrives — the server's own sentence, a
-  /// transport failure's own message — which is the rule of issue #108, see
-  /// `refusalMessage` in `manage_view.dart`.
-  ///
-  /// The invitation token is the bearer of this one request and of the sign-in
-  /// below, and of nothing else: on every other endpoint it is anonymous, see
-  /// issue #52.
-  Future<void> _askAboutInvitation(String token, String dataUrl) async {
-    AuthInfo info;
-    try {
-      info = await widget.clientFor(dataUrl).withToken(token).authInfo();
-    } on VAlbumException catch (failure) {
-      _invitationUnusable(token, failure.message);
-      return;
-    } on http.ClientException catch (failure) {
-      _invitationUnusable(token, failure.message);
-      return;
-    } catch (failure) {
-      _invitationUnusable(token, failure.toString());
-      return;
-    }
-    if (!mounted || invitationToken != token) {
-      return;
-    }
-    var offered = info.invitation;
-    if (offered == null) {
-      _invitationUnusable(
-        token,
-        AppLocalizations.of(context)!.invitationUnknown,
-      );
-      return;
-    }
-    setState(() {
-      invitationOffer = offered;
-      invitationProblem = null;
-    });
-  }
-
-  void _invitationUnusable(String token, String problem) {
-    if (!mounted || invitationToken != token) {
-      return;
-    }
-    setState(() {
-      invitationOffer = null;
-      invitationProblem = problem;
-    });
-  }
-
-  /// Forgets the invitation of the entered URL: the plain server stays.
-  void _dropInvitation() {
-    var location = entered;
-    if (location != null) {
-      controller.text = location.serverUrl;
-    }
-    setState(_enteredChanged);
-  }
-
   /// Asks the *saved* server who this device is, filling [identity].
   ///
   /// The token belongs to the server that issued it, so this asks the server
@@ -1499,6 +1393,7 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
       // the device is still holding a token, but it proves nothing any more.
       setState(() => identityProblem =
           AppLocalizations.of(context)!.deviceUnknownToServer);
+      widget.settings.tokenRefused = true;
       return;
     }
     setState(() {
@@ -1627,7 +1522,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
           onChanged: (_) => setState(() {
             error = null;
             result = null;
-            _enteredChanged();
           }),
           onSubmitted: (_) => _save(),
         ),
@@ -1676,78 +1570,27 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
             padding: const EdgeInsets.only(top: 8, left: 32),
             child: Text(result!.authStatus!),
           ),
+        // A server that refuses this device asks to sign in again: the way
+        // is right here (issue #348).
+        if (!testing &&
+            (result?.message.startsWith(l10n.albumServerRefusesThisDevice) ??
+                false))
+          _signInAgainButton(l10n),
       ];
 
   /// The icon and message of a connection test or pairing attempt.
   Widget _outcome(ConnectionTestResult outcome) => outcomeRow(context, outcome);
 
-  /// The section signing this device in at the server.
+  /// Who this device is signed in as, and what the person manages there
+  /// (issue #348).
   ///
-  /// One field and one thing in it: a **code** (issue #89). Whoever issued it
-  /// — the server at start-up, a device of one's own, an administrator, or the
-  /// person themselves as a backup code (issue #92) — the server answers a
-  /// token for this device, which is stored with the server URL and sent on
-  /// every request from then on.
-  ///
-  /// The form itself is [SignInForm], the same widget the refusal page of a
-  /// server that shows nothing to anonymous callers is built from (issue #91):
-  /// what this screen adds around it is who this device is signed in as, the
-  /// way out, and the management sections below.
+  /// The settings are a signed-in device's: the sign-in itself is its own
+  /// page, see `sign_in_page.dart`, and signing out is the main menu's.
   List<Widget> _signInSection(AppLocalizations l10n, ServerSettings settings) {
-    // A share link is no sign-in and names no server: it is said, not stored,
-    // see [shareLinkRefusal].
-    if (entered?.isShare ?? false) {
-      return [
-        const SizedBox(height: 8),
-        Text(l10n.signInHeading,
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(shareLinkRefusal(l10n), key: shareLinkRefusalKey),
-      ];
-    }
-    var location = entered;
-    var inviting = invitationToken.isNotEmpty;
     return [
       const SizedBox(height: 8),
-      Text(l10n.signInHeading, style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 8),
-      if (!inviting) Text(signInCodeExplanation(l10n)),
-      const SizedBox(height: 16),
       ..._identityDisplay(l10n, settings),
       const SizedBox(height: 16),
-      if (inviting) ..._invitationDisplay(l10n),
-      if (location == null)
-        Text(
-          l10n.signInNoServer,
-          key: const Key("settings.signIn.noServer"),
-        )
-      else
-        KeyedSubtree(
-          // A pasted code link starts the form afresh with its code.
-          key: ValueKey(pastedCode),
-          child: SignInForm(
-            key: signInFormKey,
-            initialCode: pastedCode,
-            settings: settings,
-            clientFor: widget.clientFor,
-            location: location,
-            onScanned: _scannedServer,
-            onSignedIn: _signedIn,
-            actions: [
-              TextButton.icon(
-                key: signOutButtonKey,
-                onPressed: settings.signedIn ? _signOut : null,
-                icon: const Icon(Icons.logout),
-                label: Text(l10n.signOut),
-              ),
-            ],
-          ),
-        ),
-      if (signOutMessage != null)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(signOutMessage!, key: signOutMessageKey),
-        ),
       ..._devicesSection(),
       ..._inviteSection(l10n),
       ..._contactsSection(),
@@ -1794,97 +1637,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
     ];
   }
 
-  /// A scanned payload names a server too: it goes into the field above
-  /// (issues #66, #91).
-  ///
-  /// The code itself the form keeps; this is only the server it belongs to,
-  /// and it is *shown*, never acted on — the sign-in is the button below,
-  /// pressed by the person who can now see what was read.
-  void _scannedServer(DeviceCodePayload payload) {
-    controller.text = payload.serverUrl;
-    setState(() {
-      error = null;
-      result = null;
-      _enteredChanged();
-    });
-  }
-
-  /// The sign-in succeeded: show who this device is now, see [SignInForm].
-  void _signedIn(SignedInUser user, ServerLocation location) {
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      identity = user;
-      identityProblem = null;
-      if (invitationToken.isNotEmpty) {
-        // Used up: the field shows the server it named, and the section is
-        // the ordinary sign-in again.
-        controller.text = location.serverUrl;
-        _enteredChanged();
-      }
-    });
-  }
-
-  /// The invitation the entered URL carries: who invited, as what, and the way
-  /// out of it.
-  ///
-  /// The token itself is shown masked and cannot be edited — it is not a thing
-  /// to type, it is a thing that was pasted — and dropping it leaves the plain
-  /// server URL behind, so the field stays usable for an ordinary sign-in.
-  List<Widget> _invitationDisplay(AppLocalizations l10n) {
-    var offer = invitationOffer;
-    var problem = invitationProblem;
-    return [
-      Card(
-        key: invitationSectionKey,
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.mail_outline),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.invitationMasked(maskedToken(invitationToken)),
-                    ),
-                  ),
-                  TextButton(
-                    key: invitationDropKey,
-                    onPressed: _dropInvitation,
-                    child: Text(l10n.notThisOne),
-                  ),
-                ],
-              ),
-              if (offer != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  invitationHeadline(l10n, offer.invitedBy, offer.role),
-                  key: const Key("settings.invitation.offer"),
-                ),
-                if (offer.note.trim().isNotEmpty)
-                  Text(offer.note.trim(),
-                      key: const Key("settings.invitation.note")),
-              ],
-              if (problem != null) ...[
-                const SizedBox(height: 8),
-                Text(problem, key: const Key("settings.invitation.problem")),
-              ],
-              if (offer == null && problem == null) ...[
-                const SizedBox(height: 8),
-                Text(l10n.askingAboutInvitation),
-              ],
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 16),
-    ];
-  }
 
   /// The people of this space and the way to invite more (issues #52, #55,
   /// #218), for a caller who may invite.
@@ -2090,8 +1842,26 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
           padding: const EdgeInsets.only(top: 8, left: 32),
           child: Text(problem),
         ),
+      // "Please sign in again" with the way to do it right there (issue
+      // #348): the sign-in replaces the token the server refused.
+      if (settings.tokenRefused) _signInAgainButton(l10n),
     ];
   }
+
+  /// The way in for a device whose token the server refused, see
+  /// [ServerSettings.tokenRefused].
+  Widget _signInAgainButton(AppLocalizations l10n) => Padding(
+        padding: const EdgeInsets.only(top: 8, left: 32),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton.icon(
+            key: signInAgainKey,
+            onPressed: () => openSignIn(context),
+            icon: const Icon(Icons.login),
+            label: Text(l10n.signInHeading),
+          ),
+        ),
+      );
 
   /// The section reporting and clearing the offline cache (issue #31).
   ///
@@ -2194,42 +1964,18 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
         ),
       ];
 
-  /// Forgets the token of this device; the server keeps its entry.
-  ///
-  /// Asks first where there is no way back: the last signed-in device
-  /// (issue #92). What the question says is what the person would need to get
-  /// in again — a recovery code, a restart of the server, their backup code —
-  /// and it is asked even when the device list could not be read, because
-  /// "probably fine" is no answer to a door that locks behind one.
-  Future<void> _signOut() async {
-    var l10n = AppLocalizations.of(context)!;
-    if (!await signOutThisDevice(
-      context: context,
-      settings: widget.settings,
-      clientFor: widget.clientFor,
-      devices: deviceList,
-      role: identity?.role ?? "",
-      userName: identity?.userName,
-    )) {
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      identity = null;
-      identityProblem = null;
-      signOutMessage = l10n.signedOutMessage;
-    });
-  }
-
   /// Drops the token of this device, the server having signed it out already.
   ///
   /// What the devices section calls after it removed *this* device: the
   /// question was asked there, and asking it twice would be asking about a
   /// door that is already shut.
+  ///
+  /// The settings are a signed-in device's (issue #348): signed out, the page
+  /// closes and says so, as the menu's "Sign out" does.
   Future<void> _forgetToken() async {
     var l10n = AppLocalizations.of(context)!;
+    var messenger = ScaffoldMessenger.maybeOf(context);
+    var navigator = Navigator.of(context);
     await widget.settings.signOut();
     if (!mounted) {
       return;
@@ -2238,8 +1984,11 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
       identity = null;
       identityProblem = null;
       deviceList = null;
-      signOutMessage = l10n.signedOutMessage;
     });
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.signedOutMessage)));
+    if (widget.closable && navigator.canPop()) {
+      navigator.pop();
+    }
   }
 
   /// Fetches the root resource of the *entered* server, without saving it.
@@ -2279,24 +2028,38 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
 
   Future<void> _save() async {
     var entered = controller.text;
+    // An invitation link or a code link signs in, it is no address to store:
+    // it goes to the sign-in page, taken there as if typed, and the server
+    // changes only once that join or sign-in completes (issue #348).
+    if (_isSignInLink(entered)) {
+      openSignIn(context, link: entered.trim());
+      return;
+    }
     var problem = serverUrlError(AppLocalizations.of(context)!, entered);
     if (problem != null) {
       setState(() => error = problem);
       return;
     }
 
-    // An invitation URL names a server and a token; what a device stores is
-    // the server, see [serverLocationOf]. Anything else is stored as typed.
-    var location = serverLocationOf(entered);
-    await widget.settings.save(
-      location.isInvitation ? location.serverUrl : entered,
-    );
+    await widget.settings.save(entered);
 
     if (!mounted) {
       return;
     }
     if (widget.closable && Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
+    }
+  }
+
+  /// Whether [entered] is an invitation link or a code link.
+  bool _isSignInLink(String entered) {
+    if (parseDeviceCodePayload(entered) != null) {
+      return true;
+    }
+    try {
+      return serverLocationOf(entered).isInvitation;
+    } on FormatException {
+      return false;
     }
   }
 
@@ -2310,7 +2073,6 @@ class ServerSettingsScreenState extends State<ServerSettingsScreen> {
       controller.text = _suggestion();
       result = null;
       error = null;
-      signOutMessage = null;
     });
     if (widget.closable &&
         widget.settings.configured &&

@@ -165,7 +165,7 @@ Future<void> pumpSettingsAs(WidgetTester tester, String role) async {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Server..."));
+    await tester.tap(find.text("Settings..."));
     await tester.pumpAndSettle();
     // The section sits below the pairing section of a long screen.
     await tester.scrollUntilVisible(

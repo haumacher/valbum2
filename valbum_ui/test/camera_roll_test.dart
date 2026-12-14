@@ -891,13 +891,18 @@ void main() {
       var client = clientReturning(fixture("listing.json"));
 
       await withFakeImageHttp(() async {
+        // The settings are a signed-in device's (issue #348).
+        var settings = ServerSettings(
+          store: InMemorySettingsStore(null, "dev-1", "Phone", "carol"),
+          platformDefault: () => client.dataUrl,
+        );
         await tester.pumpWidget(
-          VAlbumApp(client: client, photoLibrary: library),
+          VAlbumApp(client: client, photoLibrary: library, settings: settings),
         );
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.more_vert));
         await tester.pumpAndSettle();
-        await tester.tap(find.text("Server..."));
+        await tester.tap(find.text("Settings..."));
         await tester.pumpAndSettle();
         // The section sits below the pairing section of a long screen.
         await tester.scrollUntilVisible(

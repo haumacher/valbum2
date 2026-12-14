@@ -116,12 +116,8 @@ void main() {
     expect(find.text(de.save), findsOneWidget);
     expect(find.text(de.testConnection), findsOneWidget);
 
-    // The sign-in section.
-    expect(find.text(de.signInHeading), findsWidgets);
-    expect(find.text(de.signInCodeExplanation), findsOneWidget);
-    expect(find.text(de.signOut), findsOneWidget);
-    expect(find.text(de.deviceNameLabel), findsOneWidget);
-    expect(find.text(de.signInCodeLabel), findsOneWidget);
+    // The sign-in is a page of its own, signing out the menu's (issue #348).
+    expect(find.text(de.signOut), findsNothing);
 
     // The devices, the people, the cache and the diagnostics.
     expect(find.text(de.devicesHeading), findsOneWidget);
@@ -416,7 +412,8 @@ void sliceThree() {
 
       expect(find.text(de.albumProperties), findsOneWidget);
       expect(find.text(de.reload), findsOneWidget);
-      expect(find.text(de.serverMenuEntry), findsOneWidget);
+      // Not signed in: the way in instead of the settings (issue #348).
+      expect(find.text(de.signInHeading), findsOneWidget);
       // The day headings are the locale's own, which is why they go through
       // `DateFormat` rather than through a table of names. The newest day
       // stands at the top and is the one that is built without a scroll.
@@ -1022,8 +1019,6 @@ void sliceTwo() {
 
       expect(find.text(de.yourName), findsOneWidget);
       expect(find.text(de.yourNameHelp), findsOneWidget);
-      expect(find.text(de.deviceNameLabel), findsOneWidget);
-      expect(find.text(de.deviceNameHelp), findsOneWidget);
       expect(find.text(de.joinAction), findsOneWidget);
     });
 

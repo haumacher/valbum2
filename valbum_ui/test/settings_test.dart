@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/first_screen.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/sign_in_page.dart' show settingsMenuKey;
 
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
@@ -75,7 +76,8 @@ Future<void> openSettingsFromMenu(WidgetTester tester) async {
   await withFakeImageHttp(() async {
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Server..."));
+    // The settings are a signed-in device's (issue #348).
+    await tester.tap(find.byKey(settingsMenuKey));
     await tester.pumpAndSettle();
   });
 }
@@ -121,7 +123,9 @@ void main() {
       await pumpApp(
         tester,
         client: clientReturning(fixture("listing.json")),
-        settings: settingsWith(InMemorySettingsStore()),
+        settings: settingsWith(
+          InMemorySettingsStore(null, "tok", "Phone", "me"),
+        ),
       );
 
       // The listing loads from the client injected into the app.
@@ -129,7 +133,7 @@ void main() {
 
       await openSettingsFromMenu(tester);
 
-      expect(find.text("Album server"), findsOneWidget);
+      expect(find.text(testL10n.serverScreenTitle), findsOneWidget);
       expect(find.byKey(serverUrlFieldKey), findsOneWidget);
     });
 
@@ -267,7 +271,7 @@ void main() {
     testWidgets('points the app at the new server and reloads the view',
         (tester) async {
       var requests = <http.Request>[];
-      var store = InMemorySettingsStore();
+      var store = InMemorySettingsStore(null, "tok", "Phone", "me");
 
       await pumpApp(
         tester,
@@ -275,23 +279,34 @@ void main() {
         settings: settingsWith(store),
       );
 
-      expect(requests.single.url.toString(), "$serverDataUrl/?type=json");
+      expect(
+        requests
+            .where((request) => request.url.queryParameters["type"] != "auth")
+            .single
+            .url
+            .toString(),
+        "$serverDataUrl/?type=json",
+      );
 
       await openSettingsFromMenu(tester);
       await enter(tester, "http://nas.local:8080/valbum/");
       await tapButton(tester, "Save");
 
       // The screen closed, the listing is shown again...
-      expect(find.text("Album server"), findsNothing);
+      expect(find.text(testL10n.serverScreenTitle), findsNothing);
       expect(find.text("Test-album"), findsOneWidget);
 
-      // ... loaded from the new server.
+      // ... loaded from the new server; the signed-in device's question who
+      // it is aside.
+      var loads = requests
+          .where((request) => request.url.queryParameters["type"] != "auth")
+          .toList();
       expect(store.value, "http://nas.local:8080/valbum/");
       expect(
-        requests.last.url.toString(),
+        loads.last.url.toString(),
         "http://nas.local:8080/valbum/data/?type=json",
       );
-      expect(requests.length, 2);
+      expect(loads.length, 2);
     });
   });
 

@@ -60,6 +60,7 @@ import 'share_session.dart';
 import 'shared_overview.dart';
 import 'sign_in_options.dart';
 import 'sign_in_form.dart';
+import 'sign_in_page.dart';
 import 'trash_view.dart';
 import 'upload_progress.dart';
 import 'upload_target.dart';
@@ -1692,12 +1693,29 @@ class VAlbumAppState extends State<VAlbumApp> {
     }
     _callerAsked = asked;
     caller = null;
+    settings.forgetAuthMode();
+    if (current != null && token.isEmpty && signInInBrowser()) {
+      // Whether anybody can sign in here, for the menu's "Sign in" (issue
+      // #348): the browser offers none at a server without authentication.
+      // The app always offers it, as the way to another server too.
+      current.authInfo().then((info) {
+        if (mounted && _callerAsked == asked) {
+          settings.authMode = info.mode;
+        }
+      }).catchError((Object _) {
+        // Not known: "Sign in" is offered.
+      });
+    }
     if (current == null || token.isEmpty) {
       return;
     }
     current.authInfo().then((info) {
       if (mounted && _callerAsked == asked) {
         setState(() => caller = CallerInfo.of(info));
+        // A token the server does not know is answered as an anonymous
+        // caller: the menus then offer the sign-in, which replaces it,
+        // rather than settings that can do nothing for it (issue #348).
+        settings.tokenRefused = info.deviceName.isEmpty;
       }
     }).catchError((Object _) {
       // The server did not say; the caller stays unknown, see [CallerInfo].
@@ -3274,7 +3292,9 @@ class VAlbumState extends State<VAlbumView>
     var scope = ServerSettingsScope.of(context);
     var dataUrl = scope.settings.dataUrl;
     return Scaffold(
-      appBar: PageAppBar(title: Text(l10n.signInRequiredTitle)),
+      // The bar is far from the form: the title stands with it, once, and the
+      // bar stays empty (the author's decision on #348).
+      appBar: const PageAppBar(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
@@ -3313,12 +3333,17 @@ class VAlbumState extends State<VAlbumView>
                     l10n.signInRequiredNoServer,
                     textAlign: TextAlign.center,
                   ),
-                const SizedBox(height: 24),
-                TextButton.icon(
-                  onPressed: () => openServerSettings(context),
-                  icon: const Icon(Icons.settings),
-                  label: Text(l10n.serverSettingsAction),
-                ),
+                // In the app the sign-in page also changes the server; a
+                // browser talks to the server it came from (issue #348).
+                if (!signInInBrowser()) ...[
+                  const SizedBox(height: 24),
+                  TextButton.icon(
+                    key: signInRequiredOtherServerKey,
+                    onPressed: () => openSignIn(context),
+                    icon: const Icon(Icons.edit),
+                    label: Text(l10n.anotherServer),
+                  ),
+                ],
               ],
             ),
           ),

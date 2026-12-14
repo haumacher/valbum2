@@ -1,5 +1,5 @@
-/// The form that signs this device in: one code, a device name, and the name
-/// field where the server asks for one (issues #89, #91).
+/// The form that signs this device in: one code, and the name field where the
+/// server asks for one (issues #89, #91); the device names itself (#346).
 ///
 /// A widget of its own because there are now two places that sign in, and they
 /// must be the *same* sign-in: the server screen, where it sits under the
@@ -23,6 +23,7 @@ import 'client.dart';
 import 'contact_session.dart';
 import 'device_code_payload.dart';
 import 'device_code_scanner.dart';
+import 'device_name.dart';
 import 'identify_view.dart' show oidcMethodPrefix, usePasskey;
 import 'l10n/app_localizations.dart';
 import 'passkeys.dart';
@@ -35,9 +36,6 @@ import 'urls.dart';
 /// How the form signs this device in (issue #233): a code — the default —,
 /// a member's authenticator app, or an e-mail address of theirs.
 enum SignInWay { code, totp, email }
-
-/// The key of "Other ways to sign in…" (issue #233).
-const Key otherWaysKey = Key("signIn.otherWays");
 
 /// The key of the field naming the member by name or e-mail address.
 const Key memberNameFieldKey = Key("signIn.memberName");
@@ -171,27 +169,6 @@ class SignInFormState extends State<SignInForm> {
   late final TextEditingController codeController =
       TextEditingController(text: widget.initialCode);
 
-  /// The name this device announces itself with.
-  ///
-  /// Filled in [didChangeDependencies]: the suggested name is a localized one
-  /// (issue #108), and the localizations are only reachable once this state is
-  /// in the tree.
-  final TextEditingController deviceController = TextEditingController();
-
-  /// Whether [deviceController] has been filled with its suggestion.
-  bool _deviceNameFilled = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_deviceNameFilled) {
-      return;
-    }
-    _deviceNameFilled = true;
-    deviceController.text = widget.settings.deviceName ??
-        defaultDeviceName(AppLocalizations.of(context)!);
-  }
-
   /// The name the user signs in under, asked for only where it is a choice.
   late final TextEditingController userController = TextEditingController(
     text: widget.settings.userName ?? "",
@@ -212,12 +189,29 @@ class SignInFormState extends State<SignInForm> {
   /// How this form signs in, see [SignInWay].
   SignInWay way = SignInWay.code;
 
-  /// The ways the server offers a member besides a code, `null` until "Other
-  /// ways to sign in…" asked it (issue #233).
+  /// The ways the server offers a member besides a code (issue #233), `null`
+  /// until it answered; asked by the form itself (issue #347).
   List<ProofMethod>? otherWays;
 
-  /// Whether the server is being asked for [otherWays].
-  bool _askingWays = false;
+  @override
+  void initState() {
+    super.initState();
+    _askWays();
+  }
+
+  @override
+  void didUpdateWidget(SignInForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.location.dataUrl != widget.location.dataUrl) {
+      // Another server: the ways of the one before are not this one's.
+      otherWays = null;
+      if (way != SignInWay.code) {
+        way = SignInWay.code;
+        emailSent = false;
+      }
+      _askWays();
+    }
+  }
 
   /// The member's name or e-mail address, for their authenticator app.
   final TextEditingController memberController = TextEditingController();
@@ -237,7 +231,6 @@ class SignInFormState extends State<SignInForm> {
   @override
   void dispose() {
     codeController.dispose();
-    deviceController.dispose();
     userController.dispose();
     memberController.dispose();
     totpController.dispose();
@@ -294,16 +287,6 @@ class SignInFormState extends State<SignInForm> {
         ],
         if (!inviting && way == SignInWay.totp) ..._totpFields(l10n),
         if (!inviting && way == SignInWay.email) ..._emailFields(l10n),
-        TextField(
-          key: deviceNameFieldKey,
-          controller: deviceController,
-          autocorrect: false,
-          decoration: InputDecoration(
-            labelText: l10n.deviceNameLabel,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 16),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -406,23 +389,14 @@ class SignInFormState extends State<SignInForm> {
         ],
       ];
 
-  /// "Other ways to sign in…" and, once the server answered, the ways it
-  /// offers a member besides a code (issue #233) — exactly those, so that
-  /// nothing is offered the server would refuse.
+  /// The ways the server offers a member besides a code (issue #233) —
+  /// exactly those, so that nothing is offered the server would refuse; while
+  /// it is asked, where it offers none and where it cannot be asked, nothing
+  /// (issue #347).
   List<Widget> _otherWays(AppLocalizations l10n) {
     var ways = otherWays;
-    if (ways == null) {
-      return [
-        const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: otherWaysKey,
-            onPressed: _askingWays ? null : _askWays,
-            child: Text(l10n.otherWaysToSignIn),
-          ),
-        ),
-      ];
+    if (ways == null || ways.isEmpty) {
+      return const [];
     }
     var names = ways.map((method) => method.name).toSet();
     var buttons = <Widget>[
@@ -463,33 +437,46 @@ class SignInFormState extends State<SignInForm> {
                 : method.label)),
           ),
     ];
+    if (buttons.isEmpty) {
+      return const [];
+    }
     return [
       const SizedBox(height: 8),
-      if (ways.isEmpty)
-        Text(l10n.noOtherWaysToSignIn, key: const Key("signIn.noOtherWays"))
-      else
-        Wrap(spacing: 8, runSpacing: 8, children: buttons),
+      Wrap(spacing: 8, runSpacing: 8, children: buttons),
     ];
   }
 
-  /// Asks the server which ways it offers a member besides a code.
+  /// Asks the server which ways it offers a member besides a code, at once,
+  /// once per server shown (issue #347): the form is only ever shown for a
+  /// server that was settled on — the settings no longer build it from an
+  /// address being typed (issue #348). An invitation is accepted by its own
+  /// code and asks nothing.
   Future<void> _askWays() async {
-    setState(() => _askingWays = true);
+    var asked = widget.location.dataUrl;
+    if (widget.location.isInvitation || asked.isEmpty) {
+      return;
+    }
+    // Over the same transport, but neither written into the diagnostics log
+    // nor taken as the device being offline: an unreachable server is said by
+    // the sign-in itself.
+    var base = widget.clientFor(asked);
+    var quiet = VAlbumClient(
+      dataUrl: asked,
+      httpClient: base.httpClient,
+      timeout: base.timeout,
+    );
     List<ProofMethod> ways;
     try {
-      var info = await widget
-          .clientFor(widget.location.dataUrl)
-          .withToken(null)
-          .authInfo();
+      var info = await quiet.authInfo();
       ways = info.signInMethods;
     } catch (_) {
+      // Unreachable or offline: the code is the way in, the sign-in itself
+      // says what fails.
       ways = const [];
     }
-    if (mounted) {
-      setState(() {
-        _askingWays = false;
-        otherWays = ways;
-      });
+    // An answer for a server no longer shown changes nothing.
+    if (mounted && asked == widget.location.dataUrl) {
+      setState(() => otherWays = ways);
     }
   }
 
@@ -501,11 +488,10 @@ class SignInFormState extends State<SignInForm> {
         emailCodeController.clear();
       });
 
-  /// The name this device announces itself with.
-  String _deviceName(AppLocalizations l10n) =>
-      deviceController.text.trim().isEmpty
-          ? defaultDeviceName(l10n)
-          : deviceController.text.trim();
+  /// The name this device announces itself with: the one it stored, else
+  /// the one it gives itself (issue #346).
+  Future<String> _deviceName(AppLocalizations l10n) =>
+      thisDeviceName(l10n, stored: widget.settings.deviceName);
 
   /// The client of a sign-in: the server of the form, and no token.
   VAlbumClient get _anonymous =>
@@ -519,7 +505,7 @@ class SignInFormState extends State<SignInForm> {
         var answer = await usePasskey(
             l10n, () => passkeyAuthenticator!.get(options.options));
         return client.pair(
-          deviceName: _deviceName(l10n),
+          deviceName: await _deviceName(l10n),
           passkey: PasskeyResponse(ticket: options.ticket, response: answer),
         );
       });
@@ -546,7 +532,7 @@ class SignInFormState extends State<SignInForm> {
       memberSignInStore.keepMemberSignIn(PendingMemberSignIn(
         dataUrl: widget.location.dataUrl,
         binding: started.binding,
-        deviceName: _deviceName(l10n),
+        deviceName: await _deviceName(l10n),
       ));
       leaveForProvider(started.url);
     } on VAlbumException catch (failure) {
@@ -651,8 +637,8 @@ class SignInFormState extends State<SignInForm> {
     return _sendTotp();
   }
 
-  Future<void> _sendTotp() => _signInWith((l10n) => _anonymous.pair(
-        deviceName: _deviceName(l10n),
+  Future<void> _sendTotp() => _signInWith((l10n) async => _anonymous.pair(
+        deviceName: await _deviceName(l10n),
         userName: memberController.text.trim(),
         totpCode: totpController.text.trim(),
       ));
@@ -671,7 +657,7 @@ class SignInFormState extends State<SignInForm> {
         var answer = await client.verifyEmail(EmailVerify(
           address: address,
           code: emailCodeController.text.trim(),
-          deviceName: _deviceName(l10n),
+          deviceName: await _deviceName(l10n),
         ));
         var member = answer.member;
         if (member == null) {
@@ -831,9 +817,7 @@ class SignInFormState extends State<SignInForm> {
     try {
       var response = await client.pair(
         deviceCode: code,
-        deviceName: deviceController.text.trim().isEmpty
-            ? defaultDeviceName(l10n)
-            : deviceController.text.trim(),
+        deviceName: await _deviceName(l10n),
         userName: userName,
       );
       if (location.isInvitation || widget.saveServer) {

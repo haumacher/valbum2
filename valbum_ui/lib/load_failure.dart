@@ -22,6 +22,8 @@ import 'client.dart';
 import 'l10n/app_localizations.dart';
 import 'page_app_bar.dart';
 import 'routes.dart';
+import 'settings.dart' show ServerSettingsScope;
+import 'sign_in_page.dart' show signInInBrowser;
 
 /// The key of the way up, the leading arrow of the page's bar: the way out of
 /// the page where there is somewhere to go up to (issue #309 took the home
@@ -129,11 +131,7 @@ class LoadFailureView extends StatelessWidget {
                   spacing: 12,
                   runSpacing: 8,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: onSettings,
-                      icon: const Icon(Icons.settings),
-                      label: Text(l10n.serverSettingsAction),
-                    ),
+                    ..._settingsOrSignInButton(context, l10n, onSettings),
                   ],
                 ),
                 if (url != null) ...[
@@ -162,3 +160,36 @@ class LoadFailureView extends StatelessWidget {
     );
   }
 }
+
+/// The way on from a failed load (issue #348), as the menus offer it: the
+/// settings of a signed-in device, "Sign in" for one that is not — or whose
+/// token the server refused — and nothing in a browser at a server nobody
+/// can sign in at. [onSettings] opens the settings, which send a device that
+/// is not signed in to the sign-in page.
+List<Widget> _settingsOrSignInButton(
+    BuildContext context, AppLocalizations l10n, VoidCallback onSettings) {
+  var settings = ServerSettingsScope.maybeOf(context)?.settings;
+  if (settings == null || settings.signedInHere) {
+    return [
+      OutlinedButton.icon(
+        onPressed: onSettings,
+        icon: const Icon(Icons.settings),
+        label: Text(l10n.serverSettingsAction),
+      ),
+    ];
+  }
+  if (signInInBrowser() && !settings.signInPossible) {
+    return const [];
+  }
+  return [
+    OutlinedButton.icon(
+      key: loadFailureSignInKey,
+      onPressed: onSettings,
+      icon: const Icon(Icons.login),
+      label: Text(l10n.signInHeading),
+    ),
+  ];
+}
+
+/// The key of "Sign in" on a failed load, see [LoadFailureView].
+const Key loadFailureSignInKey = Key("loadFailure.signIn");

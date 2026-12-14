@@ -100,6 +100,7 @@ import 'rights.dart';
 import 'routes.dart' show TrashRoute;
 import 'selectable.dart';
 import 'settings.dart';
+import 'sign_in_page.dart' show settingsOrSignInMenuItems;
 import 'share_session.dart';
 import 'trash_view.dart' show hasTrashedImages, trashRating;
 import 'page_app_bar.dart';
@@ -1538,8 +1539,9 @@ class InboxContentState extends State<InboxContent>
           (_) => editProperties(),
         ),
       menuItem(Icons.update, _l10n.reload, (_) => widget.albumState.reload()),
-      if (share == null)
-        menuItem(Icons.settings, _l10n.serverMenuEntry, openServerSettings),
+      // The settings of a signed-in device, "Sign in" for one that is not
+      // (issue #348).
+      if (share == null) ...settingsOrSignInMenuItems(context, _l10n),
       // What this app is, the last entry of the menu (#187).
       aboutMenuItem(_l10n),
     ];

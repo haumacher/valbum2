@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:valbum_ui/first_screen.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/sign_in_page.dart';
 
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
@@ -50,9 +51,9 @@ void main() {
     expect(find.text("Test-album"), findsOneWidget);
     expect(requests.single.headers.containsKey("authorization"), isFalse);
 
-    // Pair from within the app.
+    // Pair from within the app: "Sign in" in the menu (issue #348).
     await settle(tester, () => tester.tap(find.byIcon(Icons.more_vert)));
-    await settle(tester, () => tester.tap(find.text("Server...")));
+    await settle(tester, () => tester.tap(find.byKey(signInMenuKey)));
     // One field and one thing in it: the code the server printed (issue #89).
     await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
     await settle(tester, () async {
@@ -63,7 +64,6 @@ void main() {
     expect(store.token, "tok-server");
 
     // Back in the listing, which was reloaded with the token.
-    await settle(tester, () => tester.pageBack());
     expect(find.text("Test-album"), findsOneWidget);
     var authorized = requests.where(
       (r) => r.headers["authorization"] == "Bearer tok-server",
@@ -73,7 +73,7 @@ void main() {
 
     // Moving to another server must not leak the token there.
     await settle(tester, () => tester.tap(find.byIcon(Icons.more_vert)));
-    await settle(tester, () => tester.tap(find.text("Server...")));
+    await settle(tester, () => tester.tap(find.byKey(settingsMenuKey)));
     await tester.enterText(find.byKey(serverUrlFieldKey), "http://other/valbum/");
     await settle(tester, () => tester.tap(find.text("Save")));
     expect(requests.last.url.host, "other");
@@ -82,7 +82,7 @@ void main() {
 
     // A reset forgets the server and with it any pairing.
     await settle(tester, () => tester.tap(find.byIcon(Icons.more_vert)));
-    await settle(tester, () => tester.tap(find.text("Server...")));
+    await settle(tester, () => tester.tap(find.byKey(signInMenuKey)));
     // One field and one thing in it: the code the server printed (issue #89).
     await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
     await settle(tester, () async {
@@ -91,6 +91,8 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, "Sign in"));
     });
     expect(store.token, "tok-other");
+    await settle(tester, () => tester.tap(find.byIcon(Icons.more_vert)));
+    await settle(tester, () => tester.tap(find.byKey(settingsMenuKey)));
     await settle(tester, () async {
       await tester.ensureVisible(find.text("Forget this server"));
       await tester.pumpAndSettle();

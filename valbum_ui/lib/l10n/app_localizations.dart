@@ -149,7 +149,7 @@ abstract class AppLocalizations {
   /// Button opening the server settings screen
   ///
   /// In en, this message translates to:
-  /// **'Server settings...'**
+  /// **'Settings...'**
   String get serverSettingsAction;
 
   /// Title of the page a server shows when it refuses an anonymous caller
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// Title of the server settings screen
   ///
   /// In en, this message translates to:
-  /// **'Album server'**
+  /// **'Settings'**
   String get serverScreenTitle;
 
   /// Explains what belongs in the server address field
@@ -230,12 +230,6 @@ abstract class AppLocalizations {
   /// **'Enter your sign-in code.'**
   String get signInCodeExplanation;
 
-  /// Shown instead of the sign-in form while no server is named
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a server above first.'**
-  String get signInNoServer;
-
   /// Button making this device forget its sign-in
   ///
   /// In en, this message translates to:
@@ -290,12 +284,6 @@ abstract class AppLocalizations {
   /// **'User name'**
   String get userNameLabel;
 
-  /// Label of the field naming this device at the server
-  ///
-  /// In en, this message translates to:
-  /// **'Device name'**
-  String get deviceNameLabel;
-
   /// Label of the code field
   ///
   /// In en, this message translates to:
@@ -325,24 +313,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is not a device code.'**
   String get notADeviceCode;
-
-  /// Names the invitation the entered address carries; the token is masked
-  ///
-  /// In en, this message translates to:
-  /// **'Invitation {token}'**
-  String invitationMasked(String token);
-
-  /// Button dropping the invitation of the entered address
-  ///
-  /// In en, this message translates to:
-  /// **'Not this one'**
-  String get notThisOne;
-
-  /// Shown while the server is asked what an invitation offers
-  ///
-  /// In en, this message translates to:
-  /// **'Checking the invitation…'**
-  String get askingAboutInvitation;
 
   /// Shown when the server does not know the pasted invitation
   ///
@@ -1556,12 +1526,6 @@ abstract class AppLocalizations {
   /// **'A guest sees what others share with them.'**
   String get invitationGuestNote;
 
-  /// Explains the device name field
-  ///
-  /// In en, this message translates to:
-  /// **'Which of your devices this is.'**
-  String get deviceNameHelp;
-
   /// Shown while the invitation is being accepted
   ///
   /// In en, this message translates to:
@@ -1787,7 +1751,7 @@ abstract class AppLocalizations {
   /// Says where the raw failure of a video can be read
   ///
   /// In en, this message translates to:
-  /// **'Details for a bug report: the diagnostics log in the server settings.'**
+  /// **'Details for a bug report: the diagnostics log in the settings.'**
   String get videoDiagnosticsHint;
 
   /// Said under videoPreparing while the app waits for the server's Retry-After before asking again; attempt counts the asks, attempts is their limit
@@ -2117,7 +2081,7 @@ abstract class AppLocalizations {
   /// Menu entry opening the server settings
   ///
   /// In en, this message translates to:
-  /// **'Server...'**
+  /// **'Settings...'**
   String get serverMenuEntry;
 
   /// Label of the field holding the title of an album or a folder
@@ -5313,18 +5277,6 @@ abstract class AppLocalizations {
   /// **'In album: {album}'**
   String propertySource(String album);
 
-  /// Opens the ways a member signs a new browser in besides a sign-in code, on the sign-in form (issue #233)
-  ///
-  /// In en, this message translates to:
-  /// **'Other ways to sign in…'**
-  String get otherWaysToSignIn;
-
-  /// Said on the sign-in form where the server offers a member no way in besides a code (issue #233)
-  ///
-  /// In en, this message translates to:
-  /// **'This server offers no other way to sign in.'**
-  String get noOtherWaysToSignIn;
-
   /// Switches the sign-in form back to the sign-in code (issue #233)
   ///
   /// In en, this message translates to:
@@ -7344,7 +7296,7 @@ abstract class AppLocalizations {
   /// Button of a problem of the status page leading to the server settings
   ///
   /// In en, this message translates to:
-  /// **'Server settings'**
+  /// **'Settings'**
   String get statusOpenServerSettings;
 
   /// Title of a problem of the status page: one step of the server's background failed on several files for one reason; files and albums are 'statusFileCount' and 'statusAlbumCount'

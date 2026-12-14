@@ -83,7 +83,7 @@ void main() {
   });
 
   testWidgets(
-      'a deep link at an auth=all server: pairing page, pairing, same-server save, way back',
+      'a deep link at an auth=all server: pairing page, pairing, way back',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 2000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -102,13 +102,12 @@ void main() {
 
     // The refusal is a pairing page, not a "Loading failed" with a stack of
     // HTML; the server's own words are on it.
-    expect(find.text("Sign-in required"), findsWidgets);
+    expect(find.text("Sign-in required"), findsOneWidget);
     expect(find.text("This server requires a paired device."), findsOneWidget);
     expect(find.textContaining("FormatException"), findsNothing);
     expect(find.textContaining("Loading failed"), findsNothing);
 
-    // Pair from the page's own button.
-    await settle(tester, () => tester.tap(find.text("Server settings...")));
+    // Pair on the page itself (issue #91).
     // One field and one thing in it: the code the server printed (issue #89).
     await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
     await settle(tester, () async {
@@ -118,21 +117,8 @@ void main() {
     });
     expect(store.token, "tok-all");
 
-    // Saving the same server under another spelling keeps the token.
-    await tester.enterText(
-        find.byKey(serverUrlFieldKey), "http://server/valbum/index.html");
-    await settle(tester, () async {
-      await tester.ensureVisible(find.text("Save"));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text("Save"));
-    });
-    expect(store.token, "tok-all");
-
     // Back in the app: the deep link is still the view shown, loaded with
     // the token, i.e. the album of the inbox folder.
-    if (find.text("Save").evaluate().isNotEmpty) {
-      await settle(tester, () => tester.pageBack());
-    }
     expect(find.text("Schlosspark Karlsruhe"), findsWidgets);
     var albumLoads = requests.where((r) =>
         Uri.decodeComponent(r.url.path).contains("Haui's inbox") &&
@@ -172,6 +158,7 @@ void main() {
     expect(find.textContaining("<!DOCTYPE"), findsNothing);
     expect(find.textContaining("is not an album server"), findsOneWidget);
     expect(find.textContaining("http://wrong/place/data"), findsOneWidget);
-    expect(find.text("Server settings..."), findsOneWidget);
+    // Not signed in, the way on is the sign-in (issue #348).
+    expect(find.text("Sign in"), findsOneWidget);
   });
 }

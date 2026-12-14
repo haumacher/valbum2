@@ -29,12 +29,12 @@ import 'package:flutter/material.dart';
 
 import 'about.dart';
 import 'client.dart';
+import 'device_name.dart';
 import 'l10n/app_localizations.dart';
 import 'offline.dart';
 import 'page_insets.dart';
 import 'passkeys.dart';
 import 'resource.dart';
-import 'settings.dart' show defaultDeviceName;
 import 'sign_in_form.dart' show pageLocation, providerReturnRefusal;
 import 'sign_in_options.dart' show isTotpCode, totpCodeFormatter;
 import 'urls.dart';
@@ -209,7 +209,7 @@ class IdentifyScreenState extends State<IdentifyScreen> {
         code: _code.text.trim(),
         remember: _remember,
         displayName: _open ? _name.text.trim() : "",
-        deviceName: _deviceName,
+        deviceName: await _deviceName,
       ));
       widget.onCredential(answer);
     });
@@ -218,14 +218,10 @@ class IdentifyScreenState extends State<IdentifyScreen> {
   /// This browser's name as a member's device, where the proof names a
   /// member and signs them in (issue #233).
   ///
-  /// The name this device is stored under, as a code redemption offers it,
-  /// else the suggestion for this platform.
-  String get _deviceName {
-    var stored = widget.deviceName?.trim() ?? "";
-    return stored.isNotEmpty
-        ? stored
-        : defaultDeviceName(AppLocalizations.of(context)!);
-  }
+  /// The name this device is stored under, else the one it gives itself
+  /// (issue #346).
+  Future<String> get _deviceName =>
+      thisDeviceName(AppLocalizations.of(context)!, stored: widget.deviceName);
 
   Future<void> _verifyTotp() => _run(() async {
         if (!isTotpCode(_totpCode.text)) {
@@ -238,7 +234,7 @@ class IdentifyScreenState extends State<IdentifyScreen> {
           address: _typesAddress ? _address.text.trim() : "",
           remember: _remember,
           displayName: _open ? _name.text.trim() : "",
-          deviceName: _deviceName,
+          deviceName: await _deviceName,
         ));
         widget.onCredential(answer);
       });
@@ -254,14 +250,14 @@ class IdentifyScreenState extends State<IdentifyScreen> {
           response: answer,
           remember: _remember,
           displayName: _open ? _name.text.trim() : "",
-          deviceName: _deviceName,
+          deviceName: await _deviceName,
         ));
         widget.onCredential(credential);
       });
 
   Future<void> _signIn(String provider) => _run(() async {
         var l10n = AppLocalizations.of(context)!;
-        var deviceName = _deviceName;
+        var deviceName = await _deviceName;
         var started = await widget.client.oidcStart(OidcStart(
           provider: provider,
           remember: _remember,

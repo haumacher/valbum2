@@ -33,7 +33,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askingServer => 'Loading…';
 
   @override
-  String get serverSettingsAction => 'Server settings...';
+  String get serverSettingsAction => 'Settings...';
 
   @override
   String get signInRequiredTitle => 'Sign-in required';
@@ -42,7 +42,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInRequiredNoServer => 'Connect this app to a server first.';
 
   @override
-  String get serverScreenTitle => 'Album server';
+  String get serverScreenTitle => 'Settings';
 
   @override
   String get serverUrlHelp =>
@@ -78,9 +78,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCodeExplanation => 'Enter your sign-in code.';
 
   @override
-  String get signInNoServer => 'Enter a server above first.';
-
-  @override
   String get signOut => 'Sign out';
 
   @override
@@ -108,9 +105,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userNameLabel => 'User name';
 
   @override
-  String get deviceNameLabel => 'Device name';
-
-  @override
   String get signInCodeLabel => 'Sign-in code';
 
   @override
@@ -127,17 +121,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notADeviceCode => 'This is not a device code.';
-
-  @override
-  String invitationMasked(String token) {
-    return 'Invitation $token';
-  }
-
-  @override
-  String get notThisOne => 'Not this one';
-
-  @override
-  String get askingAboutInvitation => 'Checking the invitation…';
 
   @override
   String get invitationUnknown =>
@@ -868,9 +851,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationGuestNote => 'A guest sees what others share with them.';
 
   @override
-  String get deviceNameHelp => 'Which of your devices this is.';
-
-  @override
   String get joining => 'Joining...';
 
   @override
@@ -999,7 +979,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoDiagnosticsHint =>
-      'Details for a bug report: the diagnostics log in the server settings.';
+      'Details for a bug report: the diagnostics log in the settings.';
 
   @override
   String videoPreparingRetry(int seconds, int attempt, int attempts) {
@@ -1221,7 +1201,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loading => 'Loading...';
 
   @override
-  String get serverMenuEntry => 'Server...';
+  String get serverMenuEntry => 'Settings...';
 
   @override
   String get titleLabel => 'Title';
@@ -3370,13 +3350,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get otherWaysToSignIn => 'Other ways to sign in…';
-
-  @override
-  String get noOtherWaysToSignIn =>
-      'This server offers no other way to sign in.';
-
-  @override
   String get signInWithCode => 'Use a sign-in code';
 
   @override
@@ -4742,7 +4715,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusServerUnreachable => 'The server cannot be asked';
 
   @override
-  String get statusOpenServerSettings => 'Server settings';
+  String get statusOpenServerSettings => 'Settings';
 
   @override
   String statusFailure(String step, String files, String albums) {

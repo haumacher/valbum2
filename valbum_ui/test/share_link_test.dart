@@ -266,7 +266,8 @@ void main() {
       expect(find.byKey(const Key("share-label")), findsNothing);
       // Nothing of the edit mode, and no way into the settings.
       expect(find.text("Share link…"), findsNothing);
-      expect(find.text("Server..."), findsNothing);
+      expect(find.text(testL10n.serverMenuEntry), findsNothing);
+      expect(find.text(testL10n.signInHeading), findsNothing);
       expect(find.byType(ServerSettingsScreen), findsNothing);
       // No upload: the link allows looking only.
       expect(find.byTooltip("Upload"), findsNothing);

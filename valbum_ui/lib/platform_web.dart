@@ -16,6 +16,7 @@ import 'hash_cache.dart';
 import 'connectivity.dart';
 import 'contact_session.dart';
 import 'device_code_scanner.dart';
+import 'device_name.dart';
 import 'offline.dart';
 import 'passkeys.dart';
 import 'passkeys_web.dart';
@@ -273,6 +274,30 @@ String browserUserAgent() {
     return (navigator?["userAgent"] as JSString?)?.toDart ?? "";
   } catch (_) {
     return "";
+  }
+}
+
+/// The name this browser gives itself, "Firefox (Windows)", `null` where it
+/// cannot be read (issue #346), see [browserDeviceName].
+///
+/// Chromium's `navigator.userAgentData` adds the system where the user agent
+/// is reduced, and `maxTouchPoints` tells Safari on an iPad, which says
+/// "Macintosh", from Safari on a Mac.
+Future<String?> platformDeviceName() async {
+  try {
+    var navigator = globalContext["navigator"] as JSObject?;
+    if (navigator == null) {
+      return null;
+    }
+    var agent = (navigator["userAgent"] as JSString?)?.toDart ?? "";
+    var data = navigator["userAgentData"] as JSObject?;
+    var platform = (data?["platform"] as JSString?)?.toDart ?? "";
+    var touchPoints =
+        (navigator["maxTouchPoints"] as JSNumber?)?.toDartInt ?? 0;
+    return browserDeviceName(agent,
+        platform: platform, touchPoints: touchPoints);
+  } catch (_) {
+    return null;
   }
 }
 

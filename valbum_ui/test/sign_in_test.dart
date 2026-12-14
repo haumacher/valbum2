@@ -8,10 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/sign_in_page.dart' show signInPageKey;
 
+import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_host.dart';
 
 /// The body a refusing server answers with, see `ErrorInfo` in `model.proto`.
 String refusal(String message) => '["ErrorInfo",{"message":"$message"}]';
@@ -20,7 +23,8 @@ String refusal(String message) => '["ErrorInfo",{"message":"$message"}]';
 /// addressed by its widget.
 final Finder signInButton = find.widgetWithText(FilledButton, "Sign in");
 
-/// Pumps the settings screen alone, talking to the given transport.
+/// Pumps the sign-in page of a device that is not signed in, and the settings
+/// once it is (issue #348), talking to the given transport.
 Future<void> pumpSettings(
   WidgetTester tester,
   ServerSettings settings,
@@ -33,7 +37,7 @@ Future<void> pumpSettings(
     MaterialApp(
       localizationsDelegates: testLocalizationsDelegates,
       supportedLocales: testSupportedLocales,
-      home: ServerSettingsScreen(
+      home: SignInHost(
         settings: settings,
         clientFor: (dataUrl) =>
             VAlbumClient(dataUrl: dataUrl, httpClient: transport),
@@ -74,7 +78,7 @@ void main() {
       );
 
       await tester.enterText(find.byKey(deviceCodeFieldKey), "ABCD-EFGH");
-      await tester.enterText(find.byKey(deviceNameFieldKey), "Kamera");
+      nameThisDevice("Kamera");
       await tester.pumpAndSettle();
       await tapVisible(tester, signInButton);
 
@@ -129,9 +133,14 @@ void main() {
         tester.widget<Text>(find.byKey(signInErrorKey)).data,
         codeRequiredRefusal(testL10n),
       );
-      expect(requests, isEmpty, reason: "nothing is sent without a code");
+      // The form asks its server which ways it offers by itself (#347).
+      expect(
+          requests.where(
+              (request) => request.url.queryParameters["type"] != "auth"),
+          isEmpty,
+          reason: "nothing is sent without a code");
       expect(store.token, isNull);
-      expect(find.text("Not signed in"), findsOneWidget);
+      expect(find.byKey(signInPageKey), findsOneWidget);
     });
 
     testWidgets('a refused code shows the server message and stores nothing',
@@ -155,7 +164,7 @@ void main() {
       expect(find.text(refused), findsOneWidget);
       expect(store.token, isNull);
       expect(settings.signedIn, isFalse);
-      expect(find.text("Not signed in"), findsOneWidget);
+      expect(find.byKey(signInPageKey), findsOneWidget);
     });
 
     testWidgets('signing out clears the token and asks again', (tester) async {
@@ -181,13 +190,16 @@ void main() {
       );
 
       expect(find.text("Signed in as alice"), findsOneWidget);
+      // Signing out is the main menu's (issue #348).
+      expect(find.text("Sign out"), findsNothing);
 
-      await tapVisible(tester, find.text("Sign out"));
+      await settings.signOut();
+      await tester.pumpAndSettle();
 
       expect(store.token, isNull);
       expect(store.userName, isNull);
       expect(settings.signedIn, isFalse);
-      expect(find.text("Not signed in"), findsOneWidget);
+      expect(find.byKey(signInPageKey), findsOneWidget);
       expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
       // The name is asked for only where the server asks for it (issue #89).
       expect(find.byKey(userNameFieldKey), findsNothing);
@@ -280,10 +292,11 @@ void main() {
         await tester.pumpAndSettle();
       });
 
-      expect(find.text("Sign-in required"), findsWidgets);
+      expect(find.text("Sign-in required"), findsOneWidget);
       expect(find.text(refused), findsOneWidget);
       expect(find.textContaining("Loading failed"), findsNothing);
-      expect(find.text("Server settings..."), findsOneWidget);
+      // In the app, the way to another server (issue #348).
+      expect(find.text(testL10n.anotherServer), findsOneWidget);
     });
   });
 }

@@ -87,6 +87,42 @@ Future<void> pumpSettings(
   await tester.pumpAndSettle();
 }
 
+/// The key of the button of [pumpSignOut].
+const Key signOutKey = Key("test.signOut");
+
+/// Pumps a button signing this device out the one way there is,
+/// [signOutThisDevice], as the main menu's "Sign out" does: the settings have
+/// no sign-out button of their own since issue #348.
+Future<void> pumpSignOut(
+  WidgetTester tester,
+  ServerSettings settings,
+  http.Client transport, {
+  String role = "edit",
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: testLocalizationsDelegates,
+      supportedLocales: testSupportedLocales,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            key: signOutKey,
+            onPressed: () => signOutThisDevice(
+              context: context,
+              settings: settings,
+              clientFor: (dataUrl) =>
+                  VAlbumClient(dataUrl: dataUrl, httpClient: transport),
+              role: role,
+            ),
+            child: const Text("Sign out"),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -97,11 +133,13 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 void main() {
   testWidgets('the only device asks, and names the way back', (tester) async {
     var store = storeSignedIn();
-    await pumpSettings(tester, await signedIn(store), serverListing(
-      oneDevice(),
-    ));
+    await pumpSignOut(
+      tester,
+      await signedIn(store),
+      serverListing(oneDevice()),
+    );
 
-    await tapVisible(tester, find.byKey(signOutButtonKey));
+    await tapVisible(tester, find.byKey(signOutKey));
 
     expect(find.byKey(const Key("sign-out-confirm")), findsOneWidget);
     expect(
@@ -120,15 +158,17 @@ void main() {
     expect(store.token, isNull);
   });
 
-  testWidgets('the administrator is told about the server restart',
-      (tester) async {
-    await pumpSettings(
+  testWidgets('the administrator is told about the server restart', (
+    tester,
+  ) async {
+    await pumpSignOut(
       tester,
       await signedIn(storeSignedIn()),
       serverListing(oneDevice(), role: roleAdmin),
+      role: roleAdmin,
     );
 
-    await tapVisible(tester, find.byKey(signOutButtonKey));
+    await tapVisible(tester, find.byKey(signOutKey));
 
     expect(
       find.textContaining(
@@ -138,15 +178,16 @@ void main() {
     );
   });
 
-  testWidgets('a backup code is named as the way back where there is one',
-      (tester) async {
-    await pumpSettings(
+  testWidgets('a backup code is named as the way back where there is one', (
+    tester,
+  ) async {
+    await pumpSignOut(
       tester,
       await signedIn(storeSignedIn()),
       serverListing(oneDevice(backupCodeCreated: "2026-09-01T08:00:00Z")),
     );
 
-    await tapVisible(tester, find.byKey(signOutButtonKey));
+    await tapVisible(tester, find.byKey(signOutKey));
 
     expect(
       find.descendant(
@@ -159,11 +200,13 @@ void main() {
 
   testWidgets('a second device means no question at all', (tester) async {
     var store = storeSignedIn();
-    await pumpSettings(tester, await signedIn(store), serverListing(
-      twoDevices(),
-    ));
+    await pumpSignOut(
+      tester,
+      await signedIn(store),
+      serverListing(twoDevices()),
+    );
 
-    await tapVisible(tester, find.byKey(signOutButtonKey));
+    await tapVisible(tester, find.byKey(signOutKey));
 
     expect(find.byKey(const Key("sign-out-confirm")), findsNothing);
     expect(store.token, isNull);
@@ -171,15 +214,16 @@ void main() {
 
   testWidgets('cancelling keeps the device signed in', (tester) async {
     var store = storeSignedIn();
-    await pumpSettings(tester, await signedIn(store), serverListing(
-      oneDevice(),
-    ));
+    await pumpSignOut(
+      tester,
+      await signedIn(store),
+      serverListing(oneDevice()),
+    );
 
-    await tapVisible(tester, find.byKey(signOutButtonKey));
+    await tapVisible(tester, find.byKey(signOutKey));
     await tapVisible(tester, find.text("Cancel"));
 
     expect(store.token, "dev-2");
-    expect(find.textContaining("Signed in as carol"), findsOneWidget);
   });
 
   testWidgets('signing the last device out in the list asks the same thing',
