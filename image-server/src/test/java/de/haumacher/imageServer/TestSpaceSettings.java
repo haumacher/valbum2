@@ -156,6 +156,30 @@ public class TestSpaceSettings extends TestCase {
 			new String(Files.readAllBytes(SpaceStore.file(_root)), StandardCharsets.UTF_8));
 	}
 
+	/** The app of issue #345 sends no name: the stored one stays. */
+	public void testASaveWithoutANameKeepsTheStoredName() throws Exception {
+		SpaceSettings first = read(SharingFixture.ALICE);
+		byte[] before = Files.readAllBytes(SpaceStore.file(_root));
+		String withoutName = write(copy(first)).replace("\"name\":\"The Family\",", "");
+		assertFalse(withoutName, withoutName.contains("\"name\""));
+		FakeResponse saved = post(SharingFixture.ALICE, withoutName);
+		assertEquals(saved.body(), 200, saved.status());
+		assertEquals("The Family", settings(saved).getName());
+		assertEquals(write(first), write(read(SharingFixture.ALICE)));
+		assertEquals(new String(before, StandardCharsets.UTF_8),
+			new String(Files.readAllBytes(SpaceStore.file(_root)), StandardCharsets.UTF_8));
+
+		FakeResponse empty = save(SharingFixture.ALICE, copy(first).setName("  "));
+		assertEquals(empty.body(), 200, empty.status());
+		assertEquals("The Family", SpaceStore.load(_root, SPACE).getName());
+
+		// An app before it sends the name it shows, which is stored.
+		FakeResponse older = save(SharingFixture.ALICE, copy(first).setName("Haumachers"));
+		assertEquals(older.body(), 200, older.status());
+		assertEquals("Haumachers", SpaceStore.load(_root, SPACE).getName());
+		assertEquals("Haumachers", read(SharingFixture.ALICE).getName());
+	}
+
 	public void testAKeyThisBuildDoesNotKnowSurvivesASave() throws Exception {
 		spaceJson("{\"version\":1,\"name\":\"The Family\",\"anonymous\":\"none\",\"faces\":\"off\","
 			+ "\"content\":\"on\",\"later\":{\"list\":[1,2.50,true,null,\"x\"],\"nested\":{}}}");
@@ -215,7 +239,6 @@ public class TestSpaceSettings extends TestCase {
 		byte[] before = Files.readAllBytes(SpaceStore.file(_root));
 		SpaceSettings valid = read(SharingFixture.ALICE);
 
-		assertRefused(copy(valid).setName("  "), SpaceConfiguration.NAME_EMPTY, before);
 		assertRefused(copy(valid).setMapUrl("ftp://maps.example.org/{lat}/{lon}"), SpaceConfiguration.MAP_NOT_WEB,
 			before);
 		assertRefused(copy(valid).setMapUrl("javascript:alert({lat},{lon})"), SpaceConfiguration.MAP_NOT_WEB, before);
@@ -228,9 +251,9 @@ public class TestSpaceSettings extends TestCase {
 		assertRefused(copy(valid).setInbox(SharingFixture.PUBLIC), "There is a folder 'Public'", before);
 
 		// Two wrong values: both are named.
-		FakeResponse both = save(SharingFixture.ALICE, copy(valid).setName("").setTimeZone("Nowhere"));
+		FakeResponse both = save(SharingFixture.ALICE, copy(valid).setTimeZone("Nowhere").setInbox("../Outside"));
 		assertEquals(400, both.status());
-		assertTrue(error(both), error(both).contains(SpaceConfiguration.NAME_EMPTY));
+		assertTrue(error(both), error(both).contains(SpaceStore.checkInbox("../Outside")));
 		assertTrue(error(both), error(both).contains(SpaceStore.unknownTimeZone("Nowhere")));
 
 		FakeResponse garbage = post(SharingFixture.ALICE, "not json at all");

@@ -844,9 +844,9 @@ public class ImageServlet extends HttpServlet {
 	private volatile String _inbox;
 
 	/**
-	 * The name of the space this servlet serves as the code mail of issue #199 says it: its
-	 * <code>space.json</code> name, the folder name in a multi-space server, empty where neither
-	 * says one (the mail then names the program).
+	 * The name the <code>space.json</code> of the space this servlet serves gives it: the folder
+	 * name in a multi-space server where the file gives none, empty where neither says one. Said
+	 * only where the top-level folder has no title of its own, see {@link #libraryTitle()}.
 	 */
 	private volatile String _spaceName;
 
@@ -1347,23 +1347,55 @@ public class ImageServlet extends HttpServlet {
 
 	/** The requests of an authenticator app (issue #208) and of passkeys (issue #204). */
 	private SignInActions signInActions() {
-		return new SignInActions(this, _auth, issuer(), _passkeys, _space);
+		return new SignInActions(this, _auth, this::issuer, _passkeys, _space);
 	}
 
 	/**
-	 * The name an authenticator app files this space's entry under (issue #208): the space's name,
-	 * else its folder in a server of several spaces, else the application's.
+	 * The name an authenticator app files this space's entry under (issue #208): the library's
+	 * title, else its folder in a server of several spaces, else the application's.
 	 */
 	private String issuer() {
-		if (!_spaceName.trim().isEmpty()) {
-			return _spaceName.trim();
+		String title = libraryTitle();
+		if (!title.isEmpty()) {
+			return title;
 		}
 		return _space.isEmpty() ? "VAlbum" : _space;
 	}
 
+	/**
+	 * The title of the library, which the sign-in mails and authenticator apps say, see issue
+	 * #345: the title somebody gave its top-level folder, else the name its
+	 * <code>space.json</code> stores; empty where neither says one.
+	 *
+	 * <p>
+	 * A title saved for the top-level folder is stored as the name as well (see
+	 * {@link SpaceConfiguration#titled(String)}), so after such a save both say the same, also
+	 * where the title is the one made up from the folder's name, which {@link ResourceCache#ownTitle}
+	 * does not count. A name an app before issue #345 saves afterwards is stored, and said only
+	 * where the top-level folder has no title of its own: its own title wins.
+	 * </p>
+	 *
+	 * <p>
+	 * Read whenever it is asked, from the root's own <code>index.json</code> alone: a title edited
+	 * is said by the next mail, and asking opens no photograph, walks no folder and writes nothing,
+	 * which a {@link ResourceCache#lookup(PathInfo) lookup} of a folder nobody recorded yet would.
+	 * </p>
+	 */
+	String libraryTitle() {
+		PathInfo root = new PathInfo(_basePath);
+		String own;
+		try {
+			own = ResourceCache.ownTitle(root, ResourceCache.readSidecar(_basePath.toFile()));
+		} catch (ResourceCache.UnreadableSidecar ex) {
+			// A title is a label; a folder whose sidecar cannot be read has none, see issue #254.
+			own = "";
+		}
+		return own.isEmpty() ? _spaceName.trim() : own;
+	}
+
 	/** Who may prove which address, with the proofs this servlet was given. */
 	AddressProof addressProof() {
-		return new AddressProof(_auth, _proofs, _oidc, _spaceName, _passkeys,
+		return new AddressProof(_auth, _proofs, _oidc, this::libraryTitle, _passkeys,
 			link -> SharePreview.linkTitle(_cache, _basePath, link));
 	}
 
@@ -7395,6 +7427,11 @@ public class ImageServlet extends HttpServlet {
 		}
 
 		storeSidecar(target.toFile(), stored(contents, resource, rearranged));
+		if (target.isRoot()) {
+			// The title given to the start page is the library's name from now on, see issue #345.
+			_settings.titled(resource instanceof AlbumInfo ? ((AlbumInfo) resource).getTitle()
+				: resource instanceof ListingInfo ? ((ListingInfo) resource).getTitle() : "");
+		}
 
 		// The next read must see what was just written, in the folder and in the listing above.
 		_cache.invalidate(target);

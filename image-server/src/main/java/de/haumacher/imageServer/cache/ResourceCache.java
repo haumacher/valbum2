@@ -634,6 +634,28 @@ public class ResourceCache {
 	}
 
 	/**
+	 * The title somebody gave the folder at the given path, as the given resource of it says,
+	 * <code>""</code> where nobody gave it one, see issue #345.
+	 *
+	 * <p>
+	 * A folder nobody titled is shown with a title made up from its name, and the server writes
+	 * that very title into the sidecars it creates itself (a move, an upgraded old sidecar): a
+	 * title that says no more than the folder's name is no title of its own.
+	 * </p>
+	 */
+	public static String ownTitle(PathInfo path, Resource resource) {
+		String title = resource instanceof AlbumInfo ? ((AlbumInfo) resource).getTitle()
+			: resource instanceof ListingInfo ? ((ListingInfo) resource).getTitle() : "";
+		title = title == null ? "" : title.trim();
+		if (title.isEmpty() || title.equals(path.getName())
+			|| title.equals(Loader.createGenericAlbumInfo(path).getTitle())
+			|| title.equals(Loader.createGenericListingInfo(path).getTitle())) {
+			return "";
+		}
+		return title;
+	}
+
+	/**
 	 * The tile a listing shows the given folder with: its title, subtitle, cover and date.
 	 *
 	 * <p>

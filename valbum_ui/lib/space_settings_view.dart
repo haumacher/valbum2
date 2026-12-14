@@ -34,9 +34,6 @@ const Key spaceSettingsSectionKey = Key("settings.space");
 /// The key of the button opening [SpaceSettingsScreen].
 const Key spaceSettingsOpenKey = Key("settings.space.open");
 
-/// The key of the name field.
-const Key spaceSettingsNameKey = Key("spaceSettings.name");
-
 /// The key of the switch letting visitors see the public photos.
 const Key spaceSettingsAnonymousKey = Key("spaceSettings.anonymous");
 
@@ -150,7 +147,6 @@ class SpaceSettingsScreenState extends State<SpaceSettingsScreen> {
 
   bool _saving = false;
 
-  final TextEditingController _name = TextEditingController();
   final TextEditingController _mapUrl = TextEditingController();
   final TextEditingController _timeZone = TextEditingController();
   final TextEditingController _inbox = TextEditingController();
@@ -170,7 +166,6 @@ class SpaceSettingsScreenState extends State<SpaceSettingsScreen> {
 
   @override
   void dispose() {
-    _name.dispose();
     _mapUrl.dispose();
     _timeZone.dispose();
     _inbox.dispose();
@@ -197,7 +192,6 @@ class SpaceSettingsScreenState extends State<SpaceSettingsScreen> {
   /// Fills the form with what the server answered.
   void _show(SpaceSettings settings) {
     _settings = settings;
-    _name.text = settings.name;
     // The default map is shown as an empty field with the default as hint:
     // a space that never named a map keeps following the default.
     _mapUrl.text =
@@ -251,7 +245,8 @@ class SpaceSettingsScreenState extends State<SpaceSettingsScreen> {
     var l10n = AppLocalizations.of(context)!;
     var messenger = ScaffoldMessenger.of(context);
     var wanted = SpaceSettings(
-      name: _name.text.trim(),
+      // A library is titled by its top-level folder (issue #345): no name is
+      // sent, and the server keeps the one it stores.
       anonymous: _anonymous ? AnonymousAccess.public : AnonymousAccess.none,
       faces: _faces,
       mapUrl: _mapUrl.text.trim(),
@@ -384,17 +379,6 @@ class SpaceSettingsScreenState extends State<SpaceSettingsScreen> {
     return ListView(
       padding: pagePadding(context, const EdgeInsets.all(16)),
       children: [
-        TextField(
-          key: spaceSettingsNameKey,
-          controller: _name,
-          decoration: InputDecoration(
-            labelText: l10n.spaceSettingsName,
-            helperText: l10n.spaceSettingsNameHelp,
-            helperMaxLines: 3,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 16),
         SwitchListTile(
           key: spaceSettingsAnonymousKey,
           contentPadding: EdgeInsets.zero,

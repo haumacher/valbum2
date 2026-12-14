@@ -6738,7 +6738,7 @@ abstract class AppLocalizations {
   /// Lead sentence of the space settings section (issue #297)
   ///
   /// In en, this message translates to:
-  /// **'Name, visitors, faces, map and time zone.'**
+  /// **'Visitors, faces, map and time zone.'**
   String get spaceSettingsLead;
 
   /// Button of the server settings opening the space settings page (issue #297)
@@ -6764,18 +6764,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The settings cannot be read: {reason}'**
   String spaceSettingsUnavailable(String reason);
-
-  /// Label of the field with the name of the space (issue #297)
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get spaceSettingsName;
-
-  /// Help below the name field of the space settings (issue #297)
-  ///
-  /// In en, this message translates to:
-  /// **'Shown in sign-in e-mails and authenticator apps.'**
-  String get spaceSettingsNameHelp;
 
   /// Title of the switch letting people who are not signed in see the photos marked Public (issue #297)
   ///

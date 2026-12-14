@@ -7224,10 +7224,10 @@
     "description": "Heading of the administrator's section of the server settings leading to the settings of the space (issue #297)",
     "x-translated": "fbc326a8"
   },
-  "spaceSettingsLead": "Name, visitors, faces, map and time zone.",
+  "spaceSettingsLead": "Visitors, faces, map and time zone.",
   "@spaceSettingsLead": {
     "description": "Lead sentence of the space settings section (issue #297)",
-    "x-translated": "769e341e"
+    "x-translated": "5b0fd909"
   },
   "spaceSettingsOpen": "Library settings…",
   "@spaceSettingsOpen": {
@@ -7254,16 +7254,6 @@
       }
     },
     "x-translated": "afc58289"
-  },
-  "spaceSettingsName": "Name",
-  "@spaceSettingsName": {
-    "description": "Label of the field with the name of the space (issue #297)",
-    "x-translated": "fe11d138"
-  },
-  "spaceSettingsNameHelp": "Shown in sign-in e-mails and authenticator apps.",
-  "@spaceSettingsNameHelp": {
-    "description": "Help below the name field of the space settings (issue #297)",
-    "x-translated": "442bd870"
   },
   "spaceSettingsAnonymous": "Visitors see the public photos",
   "@spaceSettingsAnonymous": {

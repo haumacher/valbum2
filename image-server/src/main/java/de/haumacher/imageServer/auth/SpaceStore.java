@@ -853,6 +853,9 @@ public class SpaceStore {
 	 *
 	 * @param folderName
 	 *        The name the space is addressed by, which a name equal to it need not repeat.
+	 * @param name
+	 *        The name to store; <code>null</code> or empty to keep the file's: the app of issue
+	 *        #345 sends none.
 	 * @param faces
 	 *        {@link #FACES_ON} or {@link #FACES_OFF}.
 	 * @param mapUrl
@@ -912,7 +915,9 @@ public class SpaceStore {
 		Path file = file(spaceRoot);
 		Stored stored = Files.isRegularFile(file) ? readStored(file) : new Stored();
 		String newName = trim(name);
-		stored.name = stored.name.trim().isEmpty() && newName.equals(folderName) ? "" : newName;
+		if (!newName.isEmpty()) {
+			stored.name = stored.name.trim().isEmpty() && newName.equals(folderName) ? "" : newName;
+		}
 		stored.anonymous = ANONYMOUS_PUBLIC.equals(anonymous) ? ANONYMOUS_PUBLIC : ANONYMOUS_NONE;
 		stored.faces = FACES_ON.equals(faces) ? FACES_ON : FACES_OFF;
 		String newMap = trim(mapUrl);
@@ -942,6 +947,35 @@ public class SpaceStore {
 
 	private static String trim(String value) {
 		return value == null ? "" : value.trim();
+	}
+
+	/**
+	 * Writes the given name as the name of the space at the given folder, everything else the file
+	 * says kept as it is written: the title somebody gave the space's top-level folder, see issue
+	 * #345.
+	 *
+	 * <p>
+	 * Written as a save of the settings writes it, through a temporary sibling, and where there is
+	 * no file yet, one is written, as a save of the settings writes one.
+	 * </p>
+	 *
+	 * @param name
+	 *        The name; <code>null</code> or empty writes nothing.
+	 * @throws IOException
+	 *         If the file is there but cannot be read; it is not touched then.
+	 */
+	public static void storeName(Path spaceRoot, String name) throws IOException {
+		String newName = trim(name);
+		if (newName.isEmpty()) {
+			return;
+		}
+		Path file = file(spaceRoot);
+		Stored stored = Files.isRegularFile(file) ? readStored(file) : new Stored();
+		if (newName.equals(stored.name.trim())) {
+			return;
+		}
+		stored.name = newName;
+		write(spaceRoot, stored, true);
 	}
 
 	/**

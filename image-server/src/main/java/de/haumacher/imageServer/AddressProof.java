@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -215,7 +216,8 @@ final class AddressProof {
 
 	private final OidcLogins _oidc;
 
-	private final String _spaceName;
+	/** The title of the library the mails say, read whenever one is written, see issue #345. */
+	private final Supplier<String> _spaceName;
 
 	private final Passkeys _passkeys;
 
@@ -224,11 +226,14 @@ final class AddressProof {
 	/**
 	 * Creates {@link AddressProof}.
 	 *
+	 * @param spaceName
+	 *        The title of the library ({@link ImageServlet#libraryTitle()}), asked for each mail:
+	 *        a title edited is said by the next one.
 	 * @param titles
 	 *        The title a link's visitor is told the shared folder by ({@link SharePreview#linkTitle}),
 	 *        which the code mail names (issue #232).
 	 */
-	AddressProof(AuthService auth, EmailProofs proofs, OidcLogins oidc, String spaceName, Passkeys passkeys,
+	AddressProof(AuthService auth, EmailProofs proofs, OidcLogins oidc, Supplier<String> spaceName, Passkeys passkeys,
 			Function<ShareStore.Link, String> titles) {
 		_auth = auth;
 		_proofs = proofs;
@@ -661,7 +666,7 @@ final class AddressProof {
 		// overview of issue #267 there is no link, and nobody shared it.
 		ShareStore.Link link = target._link;
 		CodeMail.About about = new CodeMail.About(link == null ? "" : link.getCreatedBy(),
-			link == null ? "" : _titles.apply(link), _spaceName, appAddress(_proofs.getPublicUrl(), spaceBase));
+			link == null ? "" : _titles.apply(link), _spaceName.get(), appAddress(_proofs.getPublicUrl(), spaceBase));
 		CodeMail.Purpose purpose = target._kind == Kind.ADD ? CodeMail.Purpose.ADD_ADDRESS
 			: link == null ? CodeMail.Purpose.SHARED : CodeMail.Purpose.OPEN;
 		EmailProofs.MailText text = (code, minutes) -> CodeMail.of(language, purpose, about, code, minutes);
@@ -700,7 +705,7 @@ final class AddressProof {
 	 */
 	private EmailProofSent proveMember(Target target, String client, String language, String spaceBase)
 			throws EmailProofs.Refused {
-		CodeMail.About about = new CodeMail.About("", "", _spaceName, appAddress(_proofs.getPublicUrl(), spaceBase));
+		CodeMail.About about = new CodeMail.About("", "", _spaceName.get(), appAddress(_proofs.getPublicUrl(), spaceBase));
 		EmailProofs.Sent sent;
 		if (target._kind == Kind.MEMBER) {
 			EmailProofs.MailText text = (code, minutes) -> CodeMail.of(language, CodeMail.Purpose.SIGN_IN, about,

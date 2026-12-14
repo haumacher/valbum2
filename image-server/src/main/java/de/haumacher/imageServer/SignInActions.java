@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -80,13 +81,17 @@ final class SignInActions {
 
 	private final AuthService _auth;
 
-	private final String _issuer;
+	/**
+	 * The name an authenticator app files the entry under, read when one is set up: the library's
+	 * title of issue #345, which may have been edited since.
+	 */
+	private final Supplier<String> _issuer;
 
 	private final Passkeys _passkeys;
 
 	private final String _space;
 
-	SignInActions(ImageServlet servlet, AuthService auth, String issuer, Passkeys passkeys, String space) {
+	SignInActions(ImageServlet servlet, AuthService auth, Supplier<String> issuer, Passkeys passkeys, String space) {
 		_servlet = servlet;
 		_auth = auth;
 		_issuer = issuer;
@@ -204,11 +209,12 @@ final class SignInActions {
 			return;
 		}
 		String account = holder.getSignInName();
+		String issuer = _issuer.get();
 		LOG.info("Setting up an authenticator app for " + holder.getSignInKey() + ".");
 		ImageServlet.serveJsonObject(context.response(), TotpSetup.create()
 			.setSecret(secret)
-			.setUri(otpauth(_issuer, account, secret))
-			.setIssuer(_issuer)
+			.setUri(otpauth(issuer, account, secret))
+			.setIssuer(issuer)
 			.setAccount(account));
 	}
 
@@ -332,7 +338,7 @@ final class SignInActions {
 		SignInHolder holder = own.holder();
 		try {
 			options(context, _passkeys.registration(registerBinding(holder), holder, holder.passkeyHandle(_space),
-				_issuer));
+				_issuer.get()));
 		} catch (Passkeys.Refused ex) {
 			passkeyRefused(context, ex);
 		}

@@ -115,7 +115,15 @@ public class SpaceSettings extends de.haumacher.msgbuf.data.AbstractDataObject {
 	}
 
 	/**
-	 * The name shown for the space; the folder's name where the file gives none. Never empty.
+	 * The name the <code>space.json</code> stores; the folder's name where the file gives none.
+	 * Answered never empty.
+	 *
+	 * <p>
+	 * Kept for the apps before issue #345, which still show and send it; this app neither shows nor
+	 * sends it. A library is titled by its top-level folder, and only where that has no title of
+	 * its own do the sign-in mails and authenticator apps say this name. A write that leaves it
+	 * empty keeps the stored name.
+	 * </p>
 	 */
 	public final String getName() {
 		return _name;

@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -76,9 +77,6 @@ final class SpaceConfiguration {
 
 	/** What an unreadable body is refused with. */
 	static final String UNREADABLE = "The settings could not be read: send them as SpaceSettings in JSON.";
-
-	/** What an empty name is refused with. */
-	static final String NAME_EMPTY = "The space needs a name.";
 
 	/** What a map template that is no web address is refused with. */
 	static final String MAP_NOT_WEB = "The map must be a web address starting with 'http://' or 'https://'.";
@@ -161,6 +159,8 @@ final class SpaceConfiguration {
 				ImageServlet.errorInfo(context, HttpServletResponse.SC_BAD_REQUEST, message);
 				return;
 			}
+			// The app of issue #345 sends no name, which keeps the stored one; an app before it
+			// sends the name it shows.
 			SpaceStore.storeSettings(_root, _folderName, request.getName(),
 				request.getAnonymous() == AnonymousAccess.PUBLIC ? SpaceStore.ANONYMOUS_PUBLIC
 					: SpaceStore.ANONYMOUS_NONE,
@@ -174,6 +174,37 @@ final class SpaceConfiguration {
 			_servlet.reconfigure(stored);
 		}
 		ImageServlet.serveJsonObject(context.response(), answer(stored));
+	}
+
+	/**
+	 * Stores the given title, just written as the title of the space's top-level folder, as the
+	 * space's name too, see issue #345: from then on the name the mails fall back on is the title
+	 * the start page shows, even where that title is the one made up from the folder's name.
+	 *
+	 * <p>
+	 * An empty title leaves the name as it is. Called after the folder's own sidecar is written: a
+	 * name that cannot be written is logged, and the title stays saved.
+	 * </p>
+	 */
+	void titled(String title) {
+		String name = title == null ? "" : title.trim();
+		if (name.isEmpty()) {
+			return;
+		}
+		synchronized (LOCK) {
+			try {
+				SpaceStore.storeName(_root, name);
+				SpaceStore.Config stored = SpaceStore.load(_root, _segment);
+				if (!stored.getName().equals(_servlet.config().getName())) {
+					LOG.info("The top-level folder of the space at '" + _root + "' was titled '" + name
+						+ "', which is its name now.");
+					_servlet.reconfigure(stored);
+				}
+			} catch (IOException | RuntimeException ex) {
+				LOG.log(Level.WARNING, "The top-level folder of the space at '" + _root + "' was titled '" + name
+					+ "', but the space's name could not be stored.", ex);
+			}
+		}
 	}
 
 	/**
@@ -265,9 +296,6 @@ final class SpaceConfiguration {
 	/** What is wrong with the given settings, one sentence per value; empty where nothing is. */
 	List<String> problems(SpaceSettings request, SpaceStore.Config current) {
 		List<String> result = new ArrayList<>();
-		if (request.getName() == null || request.getName().trim().isEmpty()) {
-			result.add(NAME_EMPTY);
-		}
 		boolean anonymous = request.getAnonymous() == AnonymousAccess.PUBLIC;
 		String fixed = _auth.anonymousFixed();
 		if (fixed != null && anonymous != current.isAnonymousAllowed()) {

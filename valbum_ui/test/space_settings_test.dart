@@ -156,6 +156,10 @@ void main() {
     var requests = <http.Request>[];
     await pumpSettings(tester, "admin", requests);
     expect(find.byKey(spaceSettingsSectionKey), findsOneWidget);
+    // A library is titled by its top-level folder (issue #345): the summary
+    // promises no name.
+    expect(find.text(testL10n.spaceSettingsLead), findsOneWidget);
+    expect(testL10n.spaceSettingsLead, isNot(contains("Name")));
 
     await tester.ensureVisible(find.byKey(spaceSettingsOpenKey));
     await tester.tap(find.byKey(spaceSettingsOpenKey));
@@ -165,7 +169,8 @@ void main() {
         requests
             .where((r) => r.url.queryParameters["type"] == "space-settings"),
         isNotEmpty);
-    expect(find.widgetWithText(TextField, "The Family"), findsOneWidget);
+    expect(find.widgetWithText(TextField, "The Family"), findsNothing,
+        reason: "The page shows no name of the library (issue #345).");
   });
 
   testWidgets('a member is not offered the page, and nothing is asked',
@@ -201,7 +206,6 @@ void main() {
           posts.add(request);
           var sent = jsonDecode(request.body) as Map<String, dynamic>;
           return json(settingsOf(
-            name: sent["name"] as String,
             faces: sent["faces"] as bool,
             anonymous: sent["anonymous"] as String,
             timeZone: sent["timeZone"] as String,
@@ -212,7 +216,6 @@ void main() {
       }),
     );
 
-    await tester.enterText(find.byKey(spaceSettingsNameKey), "Haumachers");
     await tester.tap(find.byKey(spaceSettingsFacesKey));
     await tester.tap(find.byKey(spaceSettingsAnonymousKey));
     await tester.enterText(
@@ -229,7 +232,8 @@ void main() {
         reason: "The data root of the space, spelled as the server named it.");
     expect(post.url.queryParameters, {"action": "space-settings"});
     var body = jsonDecode(post.body) as Map<String, dynamic>;
-    expect(body["name"], "Haumachers");
+    expect(body["name"], "",
+        reason: "No name is sent: the server keeps the one it stores.");
     expect(body["faces"], true);
     expect(body["anonymous"], "PUBLIC");
     expect(body["timeZone"], "Europe/Berlin");
@@ -237,6 +241,46 @@ void main() {
         body["mapUrl"], "https://www.openstreetmap.org/?mlat={lat}&mlon={lon}");
     expect(body["inbox"], "Inbox");
     expect(find.text(testL10n.spaceSettingsSaved), findsOneWidget);
+  });
+
+  testWidgets('the page has no name field', (tester) async {
+    await pumpPage(tester, MockClient((request) async => json(settingsOf())));
+    expect(find.widgetWithText(TextField, "The Family"), findsNothing);
+    for (var field in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(field.controller?.text, isNot("The Family"));
+      expect(field.decoration?.labelText, isNot(testL10n.nameLabel));
+    }
+  });
+
+  testWidgets('a save sends no name and the other settings as they are',
+      (tester) async {
+    var answered = settingsOf(
+      anonymous: "PUBLIC",
+      faces: true,
+      mapUrl: "https://www.openstreetmap.org/?mlat={lat}&mlon={lon}",
+      timeZone: "Europe/Berlin",
+      inbox: "Neu/Eingang",
+    );
+    var posts = <Map<String, dynamic>>[];
+    await pumpPage(
+      tester,
+      MockClient((request) async {
+        if (request.method == "POST") {
+          posts.add(jsonDecode(request.body) as Map<String, dynamic>);
+        }
+        return json(answered);
+      }),
+    );
+    await tester.tap(find.byKey(spaceSettingsSaveKey));
+    await tester.pumpAndSettle();
+
+    expect(posts, hasLength(1));
+    var body = posts.single;
+    expect(body["name"] ?? "", "");
+    var before = jsonDecode(answered) as Map<String, dynamic>;
+    for (var key in ["anonymous", "faces", "mapUrl", "timeZone", "inbox"]) {
+      expect(body[key], before[key], reason: key);
+    }
   });
 
   testWidgets('the content search is switched on with the right body',
@@ -633,7 +677,8 @@ void main() {
     );
     offline.goneOffline(null);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(spaceSettingsNameKey), "Offline");
+    await tester.enterText(
+        find.byKey(spaceSettingsTimeZoneKey), "Europe/Berlin");
     await tester.tap(find.byKey(spaceSettingsSaveKey));
     await tester.pumpAndSettle();
     expect(posts, isEmpty);

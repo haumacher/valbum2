@@ -4359,8 +4359,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get spaceSettingsHeading => 'Einstellungen der Bibliothek';
 
   @override
-  String get spaceSettingsLead =>
-      'Name, Besucher, Gesichter, Karte und Zeitzone.';
+  String get spaceSettingsLead => 'Besucher, Gesichter, Karte und Zeitzone.';
 
   @override
   String get spaceSettingsOpen => 'Einstellungen der Bibliothek…';
@@ -4375,13 +4374,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String spaceSettingsUnavailable(String reason) {
     return 'Die Einstellungen können nicht gelesen werden: $reason';
   }
-
-  @override
-  String get spaceSettingsName => 'Name';
-
-  @override
-  String get spaceSettingsNameHelp =>
-      'Erscheint in Anmelde-E-Mails und Authenticator-Apps.';
 
   @override
   String get spaceSettingsAnonymous => 'Besucher sehen die öffentlichen Fotos';
