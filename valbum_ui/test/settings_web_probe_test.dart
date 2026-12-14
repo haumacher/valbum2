@@ -65,7 +65,8 @@ void main() {
       "Connected to http://family.example/albums/",
     );
     expect(find.byKey(serverUrlFieldKey), findsNothing);
-    expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
+    // The sign-in is a page of its own (issue #348).
+    expect(find.byKey(deviceCodeFieldKey), findsNothing);
   });
 
   testWidgets('a page without a server still offers nothing to type an address into',

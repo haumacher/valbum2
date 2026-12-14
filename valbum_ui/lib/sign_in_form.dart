@@ -15,8 +15,6 @@
 /// device in exactly the same state.
 library;
 
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -38,11 +36,6 @@ import 'urls.dart';
 /// How the form signs this device in (issue #233): a code — the default —,
 /// a member's authenticator app, or an e-mail address of theirs.
 enum SignInWay { code, totp, email }
-
-/// How long the server of the form must stay the same before it is asked
-/// which ways it offers (issue #347): the settings sign in at the address
-/// being typed, and a keystroke is no server worth a request.
-const Duration signInWaysDelay = Duration(milliseconds: 500);
 
 /// The key of the field naming the member by name or e-mail address.
 const Key memberNameFieldKey = Key("signIn.memberName");
@@ -200,14 +193,10 @@ class SignInFormState extends State<SignInForm> {
   /// until it answered; asked by the form itself (issue #347).
   List<ProofMethod>? otherWays;
 
-  /// Asks the server for [otherWays] once its address rested, see
-  /// [signInWaysDelay].
-  Timer? _waysTimer;
-
   @override
   void initState() {
     super.initState();
-    _scheduleWays();
+    _askWays();
   }
 
   @override
@@ -220,19 +209,8 @@ class SignInFormState extends State<SignInForm> {
         way = SignInWay.code;
         emailSent = false;
       }
-      _scheduleWays();
+      _askWays();
     }
-  }
-
-  /// Asks the server of the form which ways it offers, once per server shown
-  /// (issue #347); an invitation is accepted by its own code and asks nothing.
-  void _scheduleWays() {
-    _waysTimer?.cancel();
-    _waysTimer = null;
-    if (widget.location.isInvitation || widget.location.dataUrl.isEmpty) {
-      return;
-    }
-    _waysTimer = Timer(signInWaysDelay, _askWays);
   }
 
   /// The member's name or e-mail address, for their authenticator app.
@@ -252,7 +230,6 @@ class SignInFormState extends State<SignInForm> {
 
   @override
   void dispose() {
-    _waysTimer?.cancel();
     codeController.dispose();
     userController.dispose();
     memberController.dispose();
@@ -469,13 +446,28 @@ class SignInFormState extends State<SignInForm> {
     ];
   }
 
-  /// Asks the server which ways it offers a member besides a code.
+  /// Asks the server which ways it offers a member besides a code, at once,
+  /// once per server shown (issue #347): the form is only ever shown for a
+  /// server that was settled on — the settings no longer build it from an
+  /// address being typed (issue #348). An invitation is accepted by its own
+  /// code and asks nothing.
   Future<void> _askWays() async {
-    _waysTimer = null;
     var asked = widget.location.dataUrl;
+    if (widget.location.isInvitation || asked.isEmpty) {
+      return;
+    }
+    // Over the same transport, but neither written into the diagnostics log
+    // nor taken as the device being offline: an unreachable server is said by
+    // the sign-in itself.
+    var base = widget.clientFor(asked);
+    var quiet = VAlbumClient(
+      dataUrl: asked,
+      httpClient: base.httpClient,
+      timeout: base.timeout,
+    );
     List<ProofMethod> ways;
     try {
-      var info = await widget.clientFor(asked).withToken(null).authInfo();
+      var info = await quiet.authInfo();
       ways = info.signInMethods;
     } catch (_) {
       // Unreachable or offline: the code is the way in, the sign-in itself

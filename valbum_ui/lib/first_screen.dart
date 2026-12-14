@@ -29,6 +29,9 @@ import 'page_app_bar.dart';
 /// The key of the whole screen.
 const Key firstScreenKey = Key("first.screen");
 
+/// The key of the heading "Sign in" of the screen opened as a page.
+const Key firstScreenHeadingKey = Key("first.heading");
+
 /// The key of the one field: a server address, or a link that carries one.
 const Key firstScreenFieldKey = Key("first.server");
 
@@ -80,12 +83,31 @@ class FirstScreen extends StatefulWidget {
   /// none: the field is filled in with it and the sign-in follows at once.
   final String? initialServer;
 
+  /// Whether the screen is the sign-in page of a device that is not signed in,
+  /// opened on top of the albums (issue #348), rather than the start-up of a
+  /// device that knows no server: the bar then carries only the way back, and
+  /// the heading "Sign in" stands with the form.
+  final bool asPage;
+
+  /// Called once the device signed in here, or chose to open the server
+  /// without signing in; `null` at start-up, where storing the server is what
+  /// moves the app on.
+  final VoidCallback? onDone;
+
+  /// An invitation link or a code link handed over from elsewhere — the
+  /// settings' address field (issue #348) — taken at once as if it had been
+  /// typed here and "Continue" pressed.
+  final String? initialLink;
+
   const FirstScreen({
     super.key,
     required this.settings,
     required this.clientFor,
     required this.onInvited,
     this.initialServer,
+    this.asPage = false,
+    this.onDone,
+    this.initialLink,
   });
 
   @override
@@ -110,7 +132,8 @@ class FirstScreenState extends State<FirstScreen> {
   @override
   void initState() {
     super.initState();
-    var server = widget.initialServer;
+    // A link handed over is what is taken, not the server around it.
+    var server = widget.initialLink == null ? widget.initialServer : null;
     if (server != null) {
       controller.text = server;
       try {
@@ -121,6 +144,15 @@ class FirstScreenState extends State<FirstScreen> {
       } on FormatException {
         // Left in the field, where "Continue" says what is wrong with it.
       }
+    }
+    var link = widget.initialLink;
+    if (link != null) {
+      controller.text = link;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          accept();
+        }
+      });
     }
   }
 
@@ -136,7 +168,9 @@ class FirstScreenState extends State<FirstScreen> {
     var server = accepted;
     return Scaffold(
       key: firstScreenKey,
-      appBar: PageAppBar(title: Text(firstScreenTitle(l10n))),
+      appBar: widget.asPage
+          ? const PageAppBar()
+          : PageAppBar(title: Text(firstScreenTitle(l10n))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
@@ -144,8 +178,20 @@ class FirstScreenState extends State<FirstScreen> {
             padding: pagePadding(context, const EdgeInsets.all(24)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children:
-                  server == null ? _asking(context) : _signingIn(context, server),
+              children: [
+                if (widget.asPage) ...[
+                  Text(
+                    l10n.signInHeading,
+                    key: firstScreenHeadingKey,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                ],
+                ...server == null
+                    ? _asking(context)
+                    : _signingIn(context, server),
+              ],
             ),
           ),
         ),
@@ -236,6 +282,7 @@ class FirstScreenState extends State<FirstScreen> {
         clientFor: widget.clientFor,
         server: server,
         scannedCode: scannedCode,
+        onDone: widget.onDone,
         onChange: () => setState(() {
           accepted = null;
           scannedCode = "";
@@ -343,6 +390,7 @@ List<Widget> _signInSteps(
   required ServerLocation server,
   String scannedCode = "",
   VoidCallback? onChange,
+  VoidCallback? onDone,
 }) {
   var l10n = AppLocalizations.of(context)!;
   return [
@@ -367,11 +415,15 @@ List<Widget> _signInSteps(
       initialCode: scannedCode,
       saveServer: true,
       explain: true,
+      onSignedIn: onDone == null ? null : (_, __) => onDone(),
     ),
     const SizedBox(height: 8),
     TextButton(
       key: firstScreenSkipKey,
-      onPressed: () => settings.save(server.serverUrl),
+      onPressed: () async {
+        await settings.save(server.serverUrl);
+        onDone?.call();
+      },
       child: Text(l10n.openWithoutSigningIn),
     ),
   ];

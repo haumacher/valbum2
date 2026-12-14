@@ -138,7 +138,9 @@ void main() {
       // Where the inbox is, as `?type=auth` names it (issue #226).
       if (request.url.queryParameters["type"] == "auth") {
         return http.Response(
-            '{"mode":"writes","role":"admin","inbox":"${inbox.join("/")}"}',
+            // A device the server knows names it (issue #348).
+            '{"mode":"writes","role":"admin","deviceName":"Phone",'
+            '"inbox":"${inbox.join("/")}"}',
             200);
       }
       if (request.method == "POST") {

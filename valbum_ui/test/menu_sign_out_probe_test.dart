@@ -5,7 +5,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:valbum_ui/first_screen.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/sign_in_page.dart';
 
 import 'menu_sign_out_test.dart'
     show Harness, expectSignedOut, oneDevice, tapMenuSignOut;
@@ -14,8 +16,8 @@ import 'util/l10n.dart';
 
 void main() {
   testWidgets(
-      'signing out from a nested listing lands on the root, and the settings '
-      'screen then has nothing to sign out', (tester) async {
+      'signing out from a nested listing lands on the root, and the menu then '
+      'offers the sign-in', (tester) async {
     await withFakeImageHttp(() async {
       var h = Harness();
       await h.pump(tester, devices: oneDevice, route: const ["2021"]);
@@ -30,22 +32,17 @@ void main() {
       expect(find.text("Summer"), findsNothing, reason: "the root is shown");
       expect(find.text("2021"), findsOneWidget);
 
-      // The settings screen agrees: the button that is the other door of the
-      // same room is shut, and the sign-in form is what is offered.
+      // Not signed in, the menu offers the way in instead of the settings,
+      // and it leads to the sign-in (issue #348).
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key("sign-out")), findsNothing);
-      await tester.tap(find.text(testL10n.serverMenuEntry));
+      expect(find.text(testL10n.serverMenuEntry), findsNothing);
+      await tester.tap(find.byKey(signInMenuKey));
       await tester.pumpAndSettle();
-      expect(find.byType(ServerSettingsScreen), findsOneWidget);
-      if (find.byKey(signOutButtonKey).evaluate().isEmpty) {
-        await tester.scrollUntilVisible(find.byKey(signOutButtonKey), 200,
-            scrollable: find.byType(Scrollable).first);
-        await tester.pumpAndSettle();
-      }
-      var button = tester.widget<TextButton>(find.byKey(signOutButtonKey));
-      expect(button.onPressed, isNull, reason: "nothing to sign out of");
-      expect(find.text(testL10n.signInHeading), findsWidgets);
+      expect(find.byType(ServerSettingsScreen), findsNothing);
+      expect(find.byType(FirstScreen), findsOneWidget);
+      expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
     });
   });
 }

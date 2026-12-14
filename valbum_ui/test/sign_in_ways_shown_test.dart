@@ -12,10 +12,8 @@ import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
 import 'package:valbum_ui/passkeys.dart';
 import 'package:valbum_ui/sign_in_form.dart';
-import 'package:valbum_ui/urls.dart';
 
 import 'passkeys_test.dart' show FakePasskeys;
-import 'sign_in_test.dart' show pumpSettings;
 import 'util/l10n.dart';
 
 /// What a server answers `?type=auth` with: the ways it offers.
@@ -98,10 +96,8 @@ Future<FormHostState> pumpForm(WidgetTester tester, http.Client transport,
   return tester.state<FormHostState>(find.byType(FormHost));
 }
 
-/// Lets the form ask its server.
+/// Lets the form ask its server: at once, with no timer (issues #347, #348).
 Future<void> waitForWays(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(signInWaysDelay);
   await tester.pumpAndSettle();
 }
 
@@ -130,11 +126,23 @@ void main() {
         reason: "the code stays the way the form opens with");
   });
 
-  testWidgets('a server offering none: the code field alone, no text',
-      (tester) async {
-    await pumpForm(tester, MockClient((request) async => authWith(const [])));
-    var before = find.byType(Text).evaluate().length;
-    await waitForWays(tester);
+  /// Pumps a form whose server answers [answer] once the test lets it,
+  /// counting the texts on screen while it is being asked.
+  Future<int> textsWhileAsking(
+    WidgetTester tester,
+    Completer<http.Response> answer,
+  ) async {
+    await pumpForm(tester, MockClient((request) => answer.future));
+    return find.byType(Text).evaluate().length;
+  }
+
+  testWidgets('a server offering none: the code field alone, no text', (
+    tester,
+  ) async {
+    var answer = Completer<http.Response>();
+    var before = await textsWhileAsking(tester, answer);
+    answer.complete(authWith(const []));
+    await tester.pumpAndSettle();
     for (var key in wayKeys) {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
@@ -143,14 +151,13 @@ void main() {
     expect(find.byKey(signInErrorKey), findsNothing);
   });
 
-  testWidgets('an unreachable server: the code field alone, no error',
-      (tester) async {
-    await pumpForm(
-        tester,
-        MockClient((request) async =>
-            throw http.ClientException("Connection refused", request.url)));
-    var before = find.byType(Text).evaluate().length;
-    await waitForWays(tester);
+  testWidgets('an unreachable server: the code field alone, no error', (
+    tester,
+  ) async {
+    var answer = Completer<http.Response>();
+    var before = await textsWhileAsking(tester, answer);
+    answer.completeError(http.ClientException("Connection refused"));
+    await tester.pumpAndSettle();
     for (var key in wayKeys) {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
@@ -158,20 +165,67 @@ void main() {
     expect(find.byKey(signInErrorKey), findsNothing);
   });
 
-  testWidgets(
-      'another server is asked again; the old one\'s late answer '
+  testWidgets('an unreachable server writes nothing into the diagnostics log', (
+    tester,
+  ) async {
+    var log = DiagnosticsLog();
+    var settings = ServerSettings(store: InMemorySettingsStore());
+    await settings.load();
+    await tester.pumpWidget(
+      localizedApp(
+        Scaffold(
+          body: SignInForm(
+            settings: settings,
+            clientFor: (dataUrl) => VAlbumClient(
+              dataUrl: dataUrl,
+              log: log,
+              httpClient: MockClient(
+                (request) async => throw http.ClientException(
+                  "Connection refused",
+                  request.url,
+                ),
+              ),
+            ),
+            location: serverAt("server"),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The sign-in itself says what fails (issue #348's decision).
+    expect(log.entries, isEmpty);
+  });
+
+  testWidgets('the ways are there in the first frame after the answer', (
+    tester,
+  ) async {
+    var answer = Completer<http.Response>();
+    await pumpForm(tester, MockClient((request) => answer.future));
+    expect(find.byKey(const Key("signIn.way.totp")), findsNothing);
+    answer.complete(authWith(const ["totp"]));
+    // The answer is read while this frame is drawn; the next one shows it.
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key("signIn.way.totp")), findsOneWidget);
+    // No timer: the test binding fails a test that ends with one pending.
+  });
+
+  testWidgets('another server is asked again; the old one\'s late answer '
       'changes nothing', (tester) async {
     var old = Completer<http.Response>();
     var asked = <String>[];
-    var host = await pumpForm(tester, MockClient((request) {
-      if (asksWays(request)) {
-        asked.add(request.url.host);
-      }
-      return request.url.host == "old"
-          ? old.future
-          : Future.value(authWith(const ["totp"]));
-    }), location: serverAt("old"));
-    await tester.pump(signInWaysDelay);
+    var host = await pumpForm(
+      tester,
+      MockClient((request) {
+        if (asksWays(request)) {
+          asked.add(request.url.host);
+        }
+        return request.url.host == "old"
+            ? old.future
+            : Future.value(authWith(const ["totp"]));
+      }),
+      location: serverAt("old"),
+    );
     expect(asked, ["old"], reason: "the old server is being asked");
 
     host.show(serverAt("new"));
@@ -203,29 +257,6 @@ void main() {
     await waitForWays(tester);
     expect(requests.where(asksWays).map((request) => request.url.host),
         ["server", "other"]);
-  });
-
-  testWidgets('a server address being typed is asked once it rests',
-      (tester) async {
-    var settings = ServerSettings(store: InMemorySettingsStore());
-    await settings.load();
-    var requests = <http.Request>[];
-    await pumpSettings(tester, settings, MockClient((request) async {
-      requests.add(request);
-      return authWith(const ["totp"]);
-    }));
-    const typed = "http://homepi:8082/valbum/";
-    for (var end = 8; end <= typed.length; end++) {
-      await tester.enterText(
-          find.byKey(serverUrlFieldKey), typed.substring(0, end));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(requests.where(asksWays), isEmpty,
-        reason: "no request per keystroke");
-    await waitForWays(tester);
-    expect(requests.where(asksWays).map((request) => request.url.toString()),
-        ["http://homepi:8082/valbum/data/?type=auth"]);
-    expect(find.byKey(const Key("signIn.way.totp")), findsOneWidget);
   });
 
   testWidgets('an invitation asks nothing', (tester) async {

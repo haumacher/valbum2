@@ -266,7 +266,8 @@ final List<PageCase> pages = [
     size: landscape,
     pump: pumpSignInRequired,
     scrollable: () => scrollableIn(find.byType(Scaffold).first),
-    last: () => find.widgetWithIcon(TextButton, Icons.settings),
+    // The way to another server ends the page in the app (issue #348).
+    last: () => find.widgetWithIcon(TextButton, Icons.edit),
     padding: (tester) => scrollPadding(tester, find.byType(Scaffold).first),
     formerPadding: const EdgeInsets.all(24),
   ),

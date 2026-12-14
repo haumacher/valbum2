@@ -163,6 +163,13 @@ void main() {
       expect(await thisDeviceName(testL10n, stored: " Kamera "), "Kamera");
       expect(await thisDeviceName(testL10n), "Firefox (Windows)");
       expect(await thisDeviceName(testL10n, stored: ""), "Firefox (Windows)");
+      // What the name field was pre-filled with before #346, in any
+      // language, is no name of the device's own.
+      for (var generic in ["This browser", "Dieser Browser", "Android phone"]) {
+        expect(await thisDeviceName(testL10n, stored: generic),
+            "Firefox (Windows)",
+            reason: generic);
+      }
 
       nameThisDevice(null);
       expect(await thisDeviceName(testL10n), testL10n.deviceNameAndroid);

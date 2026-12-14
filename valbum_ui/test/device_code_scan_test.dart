@@ -14,6 +14,7 @@ import 'package:valbum_ui/device_code_payload.dart';
 import 'package:valbum_ui/device_code_scanner.dart';
 import 'package:valbum_ui/main.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_host.dart';
 import 'util/sign_in_ways.dart';
 
 /// The server the screen starts at, and the one the QR code names.
@@ -27,7 +28,7 @@ final String payload = encodeDeviceCodePayload(scannedServerUrl, "ABCD2345");
 /// addressed by its widget.
 final Finder signInButton = find.widgetWithText(FilledButton, "Sign in");
 
-/// Pumps the settings screen with the given scanner behind it.
+/// Pumps the sign-in page with the given scanner behind it (issue #348).
 Future<void> pumpSettings(
   WidgetTester tester,
   ServerSettings settings,
@@ -42,7 +43,7 @@ Future<void> pumpSettings(
       supportedLocales: testSupportedLocales,
       home: DeviceCodeScannerScope(
         scanner: scanner,
-        child: ServerSettingsScreen(
+        child: SignInHost(
           settings: settings,
           clientFor: (dataUrl) =>
               VAlbumClient(dataUrl: dataUrl, httpClient: transport),
@@ -66,64 +67,9 @@ String fieldText(WidgetTester tester, Key key) =>
     tester.widget<TextField>(find.byKey(key)).controller?.text ?? "";
 
 void main() {
-  testWidgets('a scanned code fills the server and the code, and sends nothing',
-      (tester) async {
-    var requests = <http.Request>[];
-    var settings = ServerSettings(store: InMemorySettingsStore(serverUrl));
-    await settings.load();
-    var scanner = FakeDeviceCodeScanner(payload);
-
-    await pumpSettings(
-      tester,
-      settings,
-      MockClient((request) async {
-        // The form's own question of its ways is no sign-in (#347).
-        if (!isWaysQuestion(request)) {
-          requests.add(request);
-        }
-        return http.Response("{}", 200);
-      }),
-      scanner,
-    );
-    var before = requests.length;
-
-    await tapVisible(tester, find.byKey(deviceCodeScanKey));
-
-    expect(scanner.scans, 1);
-    expect(fieldText(tester, serverUrlFieldKey), scannedServerUrl);
-    // Spelled the way the other screen shows it and the way a typed one is.
-    expect(fieldText(tester, deviceCodeFieldKey), "ABCD-2345");
-    expect(
-      requests.length,
-      before,
-      reason: "A scan fills the fields; the sign-in is the button below.",
-    );
-    // Nothing is stored either: signing in is what stores anything.
-    expect(settings.token, isNull);
-  });
-
-  testWidgets('replaces whatever stood in the fields before', (tester) async {
-    var settings = ServerSettings(store: InMemorySettingsStore(serverUrl));
-    await settings.load();
-
-    await pumpSettings(
-      tester,
-      settings,
-      MockClient((request) async => http.Response("{}", 200)),
-      FakeDeviceCodeScanner(payload),
-    );
-
-    await tester.enterText(find.byKey(serverUrlFieldKey), "http://old/valbum/");
-    await tester.enterText(find.byKey(deviceCodeFieldKey), "WXYZ-6789");
-    await tester.pumpAndSettle();
-    await tapVisible(tester, find.byKey(deviceCodeScanKey));
-
-    expect(fieldText(tester, serverUrlFieldKey), scannedServerUrl);
-    expect(fieldText(tester, deviceCodeFieldKey), "ABCD-2345");
-  });
-
-  testWidgets('says so and changes nothing when what was read is no code',
-      (tester) async {
+  testWidgets('says so and changes nothing when what was read is no code', (
+    tester,
+  ) async {
     var requests = <http.Request>[];
     var settings = ServerSettings(store: InMemorySettingsStore(serverUrl));
     await settings.load();
@@ -142,8 +88,6 @@ void main() {
       // something the sign-in screen accepts from a camera.
       FakeDeviceCodeScanner("https://example.org/valbum/i/abc/"),
     );
-    await tester.enterText(find.byKey(serverUrlFieldKey), serverUrl);
-    await tester.pumpAndSettle();
     var before = requests.length;
 
     await tapVisible(tester, find.byKey(deviceCodeScanKey));
@@ -152,7 +96,6 @@ void main() {
       tester.widget<Text>(find.byKey(signInErrorKey)).data,
       "This is not a device code.",
     );
-    expect(fieldText(tester, serverUrlFieldKey), serverUrl);
     expect(fieldText(tester, deviceCodeFieldKey), "");
     expect(requests.length, before);
   });
@@ -173,45 +116,5 @@ void main() {
     // this machine does not have.
     expect(find.byKey(deviceCodeScanKey), findsNothing);
     expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
-  });
-
-  testWidgets('a scan replaces what was typed and signs in with it',
-      (tester) async {
-    var requests = <http.Request>[];
-    var settings = ServerSettings(store: InMemorySettingsStore(serverUrl));
-    await settings.load();
-
-    await pumpSettings(
-      tester,
-      settings,
-      MockClient((request) async {
-        // The form's own question of its ways is no sign-in (#347).
-        if (!isWaysQuestion(request)) {
-          requests.add(request);
-        }
-        return http.Response("{}", 200);
-      }),
-      FakeDeviceCodeScanner(payload),
-    );
-
-    await tester.enterText(find.byKey(deviceCodeFieldKey), "WXYZ-9876");
-    await tester.pumpAndSettle();
-    await tapVisible(tester, find.byKey(deviceCodeScanKey));
-
-    // What was scanned is what is in the fields; the scan alone sends nothing.
-    expect(fieldText(tester, serverUrlFieldKey), scannedServerUrl);
-    expect(fieldText(tester, deviceCodeFieldKey), "ABCD-2345");
-    expect(find.byKey(signInErrorKey), findsNothing);
-    expect(
-      requests.where((request) => request.url.query == "action=pair"),
-      isEmpty,
-    );
-
-    await tapVisible(tester, signInButton);
-
-    var pair = requests
-        .where((request) => request.url.query == "action=pair")
-        .single;
-    expect(pair.body, contains('"deviceCode":"ABCD-2345"'));
   });
 }

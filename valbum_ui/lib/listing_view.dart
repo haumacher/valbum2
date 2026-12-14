@@ -35,6 +35,7 @@ import 'selectable.dart';
 import 'settings.dart';
 import 'share_session.dart';
 import 'share_view.dart';
+import 'sign_in_page.dart' show settingsOrSignInMenuItems;
 import 'thumbnails.dart';
 import 'tile_keys.dart';
 import 'upload_target_view.dart';
@@ -342,10 +343,10 @@ class ListingView extends StatelessWidget {
               // says (issue #226).
               CallerInfo.refresh(context);
             }),
-            // A visitor of a link has no server of their own to configure.
-            if (link == null)
-              menuItem(
-                  Icons.settings, l10n.serverMenuEntry, openServerSettings),
+            // A visitor of a link has no server of their own to configure;
+            // the settings are a signed-in device's, "Sign in" the way in of
+            // one that is not (issue #348).
+            if (link == null) ...settingsOrSignInMenuItems(context, l10n),
             // The way out of this device's sign-in, the very one of the
             // settings screen; only where there is a sign-in to end.
             if (link == null && mayOfferSignOut(context))

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:valbum_ui/first_screen.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/sign_in_page.dart' show signInMenuKey;
 
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
@@ -87,15 +88,18 @@ void main() {
     expect(find.text("Test-album"), findsOneWidget);
     expect(requests.length, albumRequests, reason: "the listing is cached");
 
-    // Point the app at the other server, whose root is an album.
+    // Point the app at the other server, whose root is an album: not signed
+    // in, through the sign-in page of the app (issue #348).
     await tapAndSettle(tester, find.byIcon(Icons.more_vert));
-    await tapAndSettle(tester, find.text("Server..."));
+    await tapAndSettle(tester, find.byKey(signInMenuKey));
+    await tapAndSettle(tester, find.byKey(firstScreenChangeKey));
     await tester.enterText(
-        find.byKey(serverUrlFieldKey), "http://nas.local/valbum");
-    await tapAndSettle(tester, find.text("Save"));
+        find.byKey(firstScreenFieldKey), "http://nas.local/valbum");
+    await tapAndSettle(tester, find.byKey(firstScreenContinueKey));
+    await tapAndSettle(tester, find.byKey(firstScreenSkipKey));
 
-    expect(store.value, "http://nas.local/valbum");
-    expect(find.text("Album server"), findsNothing);
+    expect(store.value, "http://nas.local/valbum/");
+    expect(find.byType(FirstScreen), findsNothing);
     expect(find.text("Test-album"), findsNothing);
     expect(find.text("Bewertungen"), findsOneWidget);
     // The form's own question of its ways is no load (#347).

@@ -100,10 +100,13 @@ void main() {
       expect(find.byKey(cameraRollInboxKey), findsNothing);
     });
 
-    testWidgets('keeps sign-in, cache and diagnostics', (tester) async {
+    testWidgets('keeps cache and diagnostics; the sign-in is its own page', (
+      tester,
+    ) async {
       await pumpSettings(tester, isWeb: true);
 
-      expect(find.byKey(deviceCodeFieldKey), findsOneWidget);
+      // The settings are a signed-in device's (issue #348).
+      expect(find.byKey(deviceCodeFieldKey), findsNothing);
       expect(find.byKey(clearCacheButtonKey), findsOneWidget);
       expect(find.byKey(diagnosticsSectionKey), findsOneWidget);
     });

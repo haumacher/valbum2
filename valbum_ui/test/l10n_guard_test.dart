@@ -148,6 +148,7 @@ const List<String> convertedFiles = [
   "lib/similar_view.dart",
   "lib/sign_in_form.dart",
   "lib/sign_in_options.dart",
+  "lib/sign_in_page.dart",
   "lib/space_settings_view.dart",
   "lib/status.dart",
   "lib/thumbnails.dart",

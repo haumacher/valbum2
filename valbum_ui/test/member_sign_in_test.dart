@@ -39,10 +39,10 @@ http.Response authWith(List<String> methods) => json(jsonEncode({
 http.Response signedIn() => json('{"token": "tok-m", "deviceName": "Laptop", '
     '"userName": "alice", "role": "member", "space": ""}');
 
-/// Lets the form ask its server which ways it offers (issue #347).
+/// Lets the form ask its server which ways it offers: at once (issues #347,
+/// #348).
 Future<void> waitForWays(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(signInWaysDelay);
   await tester.pumpAndSettle();
 }
 
@@ -71,8 +71,6 @@ void main() {
 
     testWidgets('offers exactly the ways the server names', (tester) async {
       await pump(tester, (request) => authWith(const ["totp", "mail-code"]));
-      expect(find.byKey(const Key("signIn.way.totp")), findsNothing,
-          reason: "nothing before the server answered");
       await waitForWays(tester);
 
       expect(find.byKey(const Key("signIn.way.totp")), findsOneWidget);

@@ -8,13 +8,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:valbum_ui/first_screen.dart' show firstScreenHeadingKey;
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/sign_in_page.dart' show signInPageKey;
 import 'package:valbum_ui/resource.dart';
 
 import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
 import 'util/fixtures.dart';
 import 'util/l10n.dart';
+import 'util/sign_in_host.dart';
 
 /// The body a refusing server answers with, see `ErrorInfo` in `model.proto`.
 String refusal(String message) => '["ErrorInfo",{"message":"$message"}]';
@@ -58,7 +61,7 @@ Future<void> pumpSettings(
     MaterialApp(
       localizationsDelegates: testLocalizationsDelegates,
       supportedLocales: testSupportedLocales,
-      home: ServerSettingsScreen(
+      home: SignInHost(
         settings: settings,
         clientFor: (dataUrl) =>
             VAlbumClient(dataUrl: dataUrl, httpClient: transport),
@@ -384,7 +387,7 @@ void main() {
         }),
       );
 
-      expect(find.text("Not signed in"), findsOneWidget);
+      expect(find.byKey(signInPageKey), findsOneWidget);
 
       nameThisDevice("Kamera");
       // One field and one thing in it: the code (issue #89).
@@ -411,14 +414,9 @@ void main() {
         '{"secret":"","deviceName":"Kamera","userName":"","invitation":"",'
         '"deviceCode":"ABCD-EFGH","totpCode":""}',
       );
-      // The code is never kept on the device: it was spent.
-      expect(
-        tester
-            .widget<TextField>(find.byKey(deviceCodeFieldKey))
-            .controller!
-            .text,
-        "",
-      );
+      // The code is never kept on the device: it was spent, and the sign-in
+      // page with its field is gone (issue #348).
+      expect(find.byKey(deviceCodeFieldKey), findsNothing);
     });
 
     testWidgets('shows the server message for a code that does not work',
@@ -442,32 +440,7 @@ void main() {
 
       expect(find.text("There is no device code like that."), findsOneWidget);
       expect(store.token, isNull);
-      expect(find.text("Not signed in"), findsOneWidget);
-    });
-
-    testWidgets('signing out forgets the token', (tester) async {
-      var store =
-          InMemorySettingsStore("http://server/valbum/", "tok", "Phone");
-      var settings = ServerSettings(store: store);
-      await settings.load();
-
-      await pumpSettings(
-        tester,
-        settings,
-        MockClient((_) async => http.Response("", 200)),
-      );
-
-      expect(find.text("Device: Phone"), findsOneWidget);
-
-      await tapVisible(tester, find.text("Sign out"));
-      // The server could not say how many devices there are, so the sign-out
-      // asks before the door falls shut, see issue #92.
-      await tester.pumpAndSettle();
-      await tapVisible(tester, find.byKey(const Key("sign-out-confirmed")));
-
-      expect(store.token, isNull);
-      expect(settings.signedIn, isFalse);
-      expect(find.text("Not signed in"), findsOneWidget);
+      expect(find.byKey(signInPageKey), findsOneWidget);
     });
 
     testWidgets('the connection test reports the sign-in status',
@@ -500,35 +473,6 @@ void main() {
         findsOneWidget,
       );
     });
-
-    testWidgets('the connection test says when the sign-in is missing',
-        (tester) async {
-      var settings = ServerSettings(
-        store: InMemorySettingsStore("http://server/valbum/"),
-      );
-      await settings.load();
-
-      await pumpSettings(
-        tester,
-        settings,
-        MockClient((request) async {
-          if (request.url.query == "type=auth") {
-            return http.Response(
-              '{"mode":"writes","deviceName":"","writeAllowed":false}',
-              200,
-            );
-          }
-          return http.Response(fixture("listing.json"), 200);
-        }),
-      );
-
-      await tapVisible(tester, find.text("Test connection"));
-
-      expect(
-        find.text("Sign in to change something"),
-        findsOneWidget,
-      );
-    });
   });
 
   group('the app shows a refusal', () {
@@ -556,8 +500,9 @@ void main() {
       expect(find.byIcon(Icons.save), findsOneWidget);
     });
 
-    testWidgets('a 401 on the root load offers the server settings',
-        (tester) async {
+    testWidgets('a 401 on the root load offers another server in the app', (
+      tester,
+    ) async {
       var client = clientReturning(
         refusal("This server requires a paired device."),
         status: 401,
@@ -575,14 +520,15 @@ void main() {
 
       await withFakeImageHttp(() async {
         // Below the sign-in form the page now leads with (issue #91).
-        await tester.ensureVisible(find.text("Server settings..."));
+        await tester.ensureVisible(find.text(testL10n.anotherServer));
         await tester.pumpAndSettle();
-        await tester.tap(find.text("Server settings..."));
+        await tester.tap(find.text(testL10n.anotherServer));
         await tester.pumpAndSettle();
       });
 
-      expect(find.text("Album server"), findsOneWidget);
-      expect(find.byKey(serverUrlFieldKey), findsOneWidget);
+      // The sign-in page of the app, which changes the server (issue #348).
+      expect(find.byType(ServerSettingsScreen), findsNothing);
+      expect(find.byKey(firstScreenHeadingKey), findsOneWidget);
     });
 
     testWidgets('a 401 on the root load is a sign-in page, not an error',
@@ -599,14 +545,14 @@ void main() {
 
       // The page says what is missing and what to do, in the server's own
       // words, and never quotes a failure of the app, see issue #35.
-      expect(find.text("Sign-in required"), findsWidgets);
+      expect(find.text("Sign-in required"), findsOneWidget);
       expect(
         find.textContaining("This server requires a paired device."),
         findsOneWidget,
       );
       expect(find.textContaining("Loading failed"), findsNothing);
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-      expect(find.text("Server settings..."), findsOneWidget);
+      expect(find.text(testL10n.anotherServer), findsOneWidget);
     });
 
     testWidgets(
@@ -630,11 +576,13 @@ void main() {
       expect(find.textContaining("<!DOCTYPE"), findsNothing);
 
       await withFakeImageHttp(() async {
-        await tester.tap(find.text("Server settings..."));
+        // Not signed in, the button says so and leads to the sign-in page,
+        // which in the app also changes the server (issue #348).
+        await tester.tap(find.text(testL10n.signInHeading));
         await tester.pumpAndSettle();
       });
 
-      expect(find.byKey(serverUrlFieldKey), findsOneWidget);
+      expect(find.byKey(firstScreenHeadingKey), findsOneWidget);
     });
   });
 }

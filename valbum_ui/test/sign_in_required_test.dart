@@ -11,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:valbum_ui/main.dart';
+import 'package:valbum_ui/first_screen.dart' show firstScreenHeadingKey;
 import 'package:valbum_ui/sign_in_form.dart';
+import 'package:valbum_ui/sign_in_page.dart';
 
 import 'util/device_name.dart';
 import 'util/fake_image_http.dart';
@@ -178,11 +180,40 @@ void main() {
     );
   });
 
-  testWidgets('the way to the server screen stays', (tester) async {
+  testWidgets('says its title once, with the form, and not in the bar', (
+    tester,
+  ) async {
     await pumpRefused(tester, refusingUntilPaired(requests: []));
 
-    await tapVisible(tester, find.text("Server settings..."));
+    expect(find.text(testL10n.signInRequiredTitle), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text(testL10n.signInRequiredTitle),
+      ),
+      findsNothing,
+    );
+  });
 
-    expect(find.text("Album server"), findsOneWidget);
+  testWidgets('in the app, leads to the sign-in page that changes the server', (
+    tester,
+  ) async {
+    await pumpRefused(tester, refusingUntilPaired(requests: []));
+
+    await tapVisible(tester, find.byKey(signInRequiredOtherServerKey));
+
+    // The settings are a signed-in device's (issue #348).
+    expect(find.byType(ServerSettingsScreen), findsNothing);
+    expect(find.byKey(firstScreenHeadingKey), findsOneWidget);
+  });
+
+  testWidgets('in a browser, offers no other server', (tester) async {
+    signInInBrowser = () => true;
+    addTearDown(() => signInInBrowser = () => false);
+    await pumpRefused(tester, refusingUntilPaired(requests: []));
+
+    expect(find.byKey(signInRequiredFormKey), findsOneWidget);
+    expect(find.byKey(signInRequiredOtherServerKey), findsNothing);
+    expect(find.text(testL10n.serverSettingsAction), findsNothing);
   });
 }

@@ -33,7 +33,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get askingServer => 'Wird geladen …';
 
   @override
-  String get serverSettingsAction => 'Servereinstellungen...';
+  String get serverSettingsAction => 'Einstellungen...';
 
   @override
   String get signInRequiredTitle => 'Anmeldung erforderlich';
@@ -43,7 +43,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Verbinden Sie diese App zuerst mit einem Server.';
 
   @override
-  String get serverScreenTitle => 'Album-Server';
+  String get serverScreenTitle => 'Einstellungen';
 
   @override
   String get serverUrlHelp =>
@@ -78,9 +78,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get signInCodeExplanation => 'Geben Sie Ihren Anmeldecode ein.';
-
-  @override
-  String get signInNoServer => 'Geben Sie zuerst oben einen Server an.';
 
   @override
   String get signOut => 'Abmelden';
@@ -127,17 +124,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notADeviceCode => 'Dies ist kein Gerätecode.';
-
-  @override
-  String invitationMasked(String token) {
-    return 'Einladung $token';
-  }
-
-  @override
-  String get notThisOne => 'Nicht diese hier';
-
-  @override
-  String get askingAboutInvitation => 'Einladung wird geprüft …';
 
   @override
   String get invitationUnknown =>
@@ -1006,7 +992,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get videoDiagnosticsHint =>
-      'Details für einen Fehlerbericht: das Diagnoseprotokoll in den Servereinstellungen.';
+      'Details für einen Fehlerbericht: das Diagnoseprotokoll in den Einstellungen.';
 
   @override
   String videoPreparingRetry(int seconds, int attempt, int attempts) {
@@ -1229,7 +1215,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loading => 'Wird geladen...';
 
   @override
-  String get serverMenuEntry => 'Server...';
+  String get serverMenuEntry => 'Einstellungen...';
 
   @override
   String get titleLabel => 'Titel';
@@ -4787,7 +4773,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Server kann nicht abgefragt werden';
 
   @override
-  String get statusOpenServerSettings => 'Server-Einstellungen';
+  String get statusOpenServerSettings => 'Einstellungen';
 
   @override
   String statusFailure(String step, String files, String albums) {

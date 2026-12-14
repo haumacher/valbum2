@@ -34,6 +34,26 @@ String genericDeviceName(AppLocalizations l10n) {
   };
 }
 
+/// Whether [name] is one of the generic names, in any language of the app:
+/// "This browser", "Android phone", … — see [genericDeviceName].
+bool isGenericDeviceName(String name) {
+  for (var locale in AppLocalizations.supportedLocales) {
+    var l10n = lookupAppLocalizations(locale);
+    if ({
+      l10n.deviceNameThisBrowser,
+      l10n.deviceNameAndroid,
+      l10n.deviceNameIPhone,
+      l10n.deviceNameMac,
+      l10n.deviceNameWindows,
+      l10n.deviceNameLinux,
+      l10n.deviceNameOther,
+    }.contains(name)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// Reads what this device says its name is, `null` where it says nothing
 /// usable; a test replaces it, see [deviceNameReader].
 Future<String?> Function() _reader = platformDeviceName;
@@ -61,11 +81,13 @@ set deviceNameReader(Future<String?> Function() reader) {
 }
 
 /// The name this device signs in under: the [stored] one where the device
-/// has one (its entry in "My devices" keeps its name), else the one the
-/// device gives itself, else the generic name of its platform.
+/// has one of its own (its entry in "My devices" keeps its name), else the
+/// one the device gives itself, else the generic name of its platform.
 Future<String> thisDeviceName(AppLocalizations l10n, {String? stored}) async {
   var kept = stored?.trim() ?? "";
-  if (kept.isNotEmpty) {
+  // A generic name is what the name field was pre-filled with before issue
+  // #346 and nobody edited: no name of the device's own, so not kept.
+  if (kept.isNotEmpty && !isGenericDeviceName(kept)) {
     return kept;
   }
   var known = _known;
