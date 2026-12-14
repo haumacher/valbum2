@@ -1,7 +1,7 @@
 /// Probe of issue #145 composed with #125's merges and the viewer's paging:
 /// a face tagged under a merged-away id names the survivor, and paging
 /// between a photograph with a named face and one with only a suggestion
-/// draws the region exactly where a confirmed person is.
+/// draws the regions of each: the suggestion's asks "Anna?" (issue #341).
 library;
 
 import 'package:flutter/material.dart' hide Orientation;
@@ -20,7 +20,7 @@ void main() {
   mainNameOutsideTheBox();
   testWidgets(
       "a face under a merged-away id names the survivor, and paging draws "
-      "regions only where somebody is confirmed", (tester) async {
+      "the regions of each photograph", (tester) async {
     var a = viewerImagePart("a.jpg");
     a.faces = [
       faceOf(0,
@@ -43,13 +43,13 @@ void main() {
     expect(find.text("Anna"), findsOneWidget,
         reason: "the alias resolves to the survivor's name");
 
-    // Page to b.jpg: a suggestion only, so no region at all.
+    // Page to b.jpg: a suggestion only, whose region asks "Anna?".
     await withFakeImageHttp(() async {
       await tester.fling(regionOf(0), const Offset(-600, 0), 1200);
       await tester.pumpAndSettle();
     });
     expect(shownPictureUrl(tester), contains("b.jpg"));
-    expect(find.byKey(const Key("face-hover-0")), findsNothing);
+    expect(find.byKey(const Key("face-hover-0")), findsOneWidget);
 
     // And back: the region is there again, the register was asked once.
     await withFakeImageHttp(() async {

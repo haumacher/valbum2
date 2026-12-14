@@ -1295,7 +1295,53 @@ class ImageViewState extends State<ImageView>
     }
     setState(() => _editPersons = true);
     _loadPeople();
+    _askCandidates();
   }
+
+  /// The persons each face of [_candidatesFor] looks most like (issue #340),
+  /// by [FaceInfo.index], as the server answered them when they were asked
+  /// for: an album answer carries none (issue #341). Asked once per photograph
+  /// where they are shown — the edit-persons mode, a face's sheet — and the
+  /// suggestion alone stands while they are on their way.
+  Map<int, List<FaceCandidate>> _candidates = const {};
+
+  /// The photograph [_candidates] are of; by identity.
+  ImagePart? _candidatesFor;
+
+  /// Asks the server for the candidates of the faces of the photograph shown,
+  /// unless they were asked for it already; offline and inside a link
+  /// nothing is asked.
+  void _askCandidates() {
+    var shown = part;
+    if (identical(_candidatesFor, shown) ||
+        shown.faces.isEmpty ||
+        ShareSession.of(context) != null ||
+        OfflineScope.isOffline(context)) {
+      return;
+    }
+    _candidatesFor = shown;
+    _candidates = const {};
+    widget.client
+        .imageDescription("${widget.baseUrl}/${shown.name}", candidates: true)
+        .then(
+      (full) {
+        if (!mounted || !identical(_candidatesFor, shown)) {
+          return;
+        }
+        setState(() {
+          _candidates = {
+            for (var face in full.faces) face.index: face.candidates,
+          };
+        });
+      },
+      onError: (Object _) {},
+    );
+  }
+
+  /// The candidates of the given face of the photograph shown, see
+  /// [_candidates]; `null` where none were answered.
+  List<FaceCandidate>? candidatesOf(FaceInfo face) =>
+      identical(_candidatesFor, part) ? _candidates[face.index] : null;
 
   /// What `Escape` does: leaves the edit-persons mode where it is on, and
   /// the viewer otherwise, as `ArrowUp` does (issue #228).
@@ -1396,8 +1442,9 @@ class ImageViewState extends State<ImageView>
   /// "Ignore". A named face has the last two alone.
   Future<void> decideFace(FaceInfo face) async {
     var l10n = AppLocalizations.of(context)!;
+    _askCandidates();
     var guesses = [
-      for (var id in guessesOf(face))
+      for (var id in guessesOf(face, candidatesOf(face)))
         if (_people[id] != null) _people[id]!,
     ];
     var ignored = face.state == FaceState.notAFace;
@@ -1858,6 +1905,10 @@ class ImageViewState extends State<ImageView>
       // What a search answered of it is partial, see issue #243.
       _askedFor = null;
       _completePartial();
+      if (editPersons) {
+        // Paged in the edit-persons mode: the guesses of the new photograph.
+        _askCandidates();
+      }
     }
   }
 
@@ -2825,10 +2876,11 @@ class ImageViewState extends State<ImageView>
 
   /// The faces of the displayed image that name somebody (issue #145).
   ///
-  /// A confirmation and nothing else: a suggestion of issue #127 is what a
-  /// recogniser believes, and believing is not knowing — the face editor is
-  /// where a suggestion is answered. A face nobody decided about, one that was
-  /// rejected and one somebody said is no face at all carry no person either.
+  /// A confirmation, and a suggestion of issue #127 as the guess it is: the
+  /// region of a recognised face asks "Anna?" (issue #341), the one of a
+  /// confirmed face says "Anna". A face nobody decided about and nobody is
+  /// recognised as, one that was rejected and one somebody said is no face at
+  /// all carry no person.
   ///
   /// Never inside a share link. The server already answers a link caller no
   /// face at all (`Faces.maySee`), so this is the second lock on the same
@@ -2845,7 +2897,7 @@ class ImageViewState extends State<ImageView>
       for (var face in part.faces)
         // A face outside the region of a cropped photograph is not on the
         // picture that is shown (issue #212).
-        if (face.confirmed &&
+        if ((face.confirmed || isSuggestion(face)) &&
             face.person.isNotEmpty &&
             faceInRegion(face, renditionRegion(part)))
           face,
@@ -3664,7 +3716,7 @@ class FaceRegions extends StatefulWidget {
   /// The transport the register is loaded with, see [PeopleRegistry].
   final VAlbumClient client;
 
-  /// The faces to name, all of them confirmed as somebody.
+  /// The faces to name: confirmed as somebody, or recognised as them.
   final List<FaceInfo> faces;
 
   /// The width of the raw rectangle the boxes are fractions of.
@@ -3710,7 +3762,7 @@ class _FaceRegionsState extends State<FaceRegions> {
   void initState() {
     super.initState();
     // Lazily, and exactly once per client: this widget only exists where the
-    // picture really shows a confirmed face, see [ImageViewState.namedFaces].
+    // picture really shows a named face, see [ImageViewState.namedFaces].
     var registry = PeopleRegistry.of(widget.client);
     _people = registry.people;
     registry.load().then(
@@ -3732,6 +3784,10 @@ class _FaceRegionsState extends State<FaceRegions> {
       var person = _people[face.person];
       // What they are called on a photograph, and this is one (issue #146).
       var name = person == null ? "" : displayName(person);
+      if (name.isNotEmpty && !face.confirmed) {
+        // Recognised, not confirmed: a guess, and it says so (issue #341).
+        name = guessLabel(name);
+      }
       if (name.isEmpty) {
         // A face whose person the register does not know names nobody, and a
         // region that names nobody is not a region: it would outline a face

@@ -174,6 +174,13 @@ public final class SpaceIndex implements AutoCloseable {
 	 * photograph. <code>face_albums.faces</code> is the hash of the rows an album was last read into,
 	 * <code>NULL</code> where its faces were never read (an index of the build before); the vectors are
 	 * also in {@link FaceVectors}, whose marker of the album carries the same hash.</li>
+	 * <li>The photographs of the face store of issue #341: <code>face_photos</code>, per album every
+	 * photograph the detector looked at, with or without a face, and the EXIF orientation it was
+	 * described with (<code>0</code> for unknown): what the album answer needs besides the faces, so
+	 * that an album the store holds current is answered from the store alone. A step of its own and
+	 * not part of the one before: an index that recorded that step (a build of slice 1) would never
+	 * create a table added to it. Such an index holds faces read without their photographs; the face
+	 * store reads every album again once (the meta key <code>face_rows</code>).</li>
 	 * </ol>
 	 */
 	private static final String[][] MIGRATIONS = {
@@ -197,6 +204,10 @@ public final class SpaceIndex implements AutoCloseable {
 				+ "person VARCHAR NOT NULL, cluster VARCHAR NOT NULL, detected BOOLEAN NOT NULL, "
 				+ "embedding VARBINARY, match VARCHAR NOT NULL, UNIQUE (album, name, n))",
 			"CREATE INDEX IF NOT EXISTS faces_by_match ON faces(match, album, name)",
+		},
+		{
+			"CREATE TABLE IF NOT EXISTS face_photos (album VARCHAR NOT NULL REFERENCES face_albums(path) "
+				+ "ON DELETE CASCADE, name VARCHAR NOT NULL, exif INT NOT NULL, PRIMARY KEY (album, name))",
 		},
 	};
 

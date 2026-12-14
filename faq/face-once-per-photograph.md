@@ -9,10 +9,12 @@ may get its next person. Candidates (#340) are shared out the same way: a person
 one face of the photograph only, its suggestion first. For a single face and nobody confirmed
 `assign` answers exactly `personOf` and `candidatesOf`.
 
-Where it applies: the suggestions and candidates of an album answer (`FaceIndex.suggest`), the
-search (#341, through `assign`), and the groups of the persons editor — `Clustering.cluster` never
-joins two groups that hold faces of one photograph (the photograph is the file's hash in the
-`FaceCache`); a cache grouped before #342 is grouped again by the next walk.
+Where it applies: every suggestion and candidate, fed to `assign` by one method,
+`Recognition.judge` — the matches the face store keeps for the search and the album answer (#341,
+see `face-store.md`), the candidates of an album answer, an album judged from its caches — and the
+groups of the persons editor — `Clustering.cluster` never joins two groups that hold faces of one
+photograph (the photograph is the file's hash in the `FaceCache`); a cache grouped before #342 is
+grouped again by the next walk.
 
 A decision overrides the rule: a confirmed, rejected or ignored face is never changed by it, and
 naming the same person on two faces of one photograph by hand (a mirror, a collage) stays possible.

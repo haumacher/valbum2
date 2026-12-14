@@ -1387,14 +1387,38 @@ public class FaceIndex {
 	 * describes.
 	 */
 	public AlbumInfo derive(AlbumInfo album, File folder, PeopleStore people, boolean whole) {
+		return derive(album, folder, people, whole, false);
+	}
+
+	/**
+	 * {@link #derive(AlbumInfo, File, PeopleStore, boolean)}, with the
+	 * {@link FaceInfo#getCandidates() candidates} of issue #340 where <code>candidates</code> is set.
+	 *
+	 * <p>
+	 * <b>Candidates only where asked for</b> (issue #341): they are shown in a face's sheet, the
+	 * persons editor and a face's menu, never while somebody only looks at an album, and they are
+	 * the one thing of an answer that has to be judged — every face against every prototype, some
+	 * 75 µs a face. A plain answer carries the suggestions and nothing judged; with the store
+	 * current it is a read.
+	 * </p>
+	 */
+	public AlbumInfo derive(AlbumInfo album, File folder, PeopleStore people, boolean whole, boolean candidates) {
 		boolean enabled = isEnabled();
 		boolean tagged = tagged(album);
 		if (!enabled && !tagged) {
 			return album;
 		}
+		if (enabled) {
+			AlbumInfo stored = fromStore(album, folder, people, candidates);
+			if (stored != null) {
+				return stored;
+			}
+		}
+		// Before reading: a file written meanwhile leaves a stamp behind that is not its own.
+		long stamp = enabled ? Recognition.stampOf(folder) : Recognition.UNVERIFIED;
 		// The two small sidecars are read once for both questions: which faces are known, and
 		// whether anything is still to come.
-		FaceCache cache = enabled ? new FaceCache(folder) : null;
+		FaceCache cache = enabled ? readCache(folder) : null;
 		Map<String, String> hashByName =
 			enabled ? new HashCache(folder).storedHashByName() : Collections.emptyMap();
 		Map<String, List<FaceCache.Face>> cached = enabled
@@ -1407,15 +1431,25 @@ public class FaceIndex {
 			// The two sidecars are open anyway, so keeping the prototypes of issue #127 current
 			// costs no file access at all: an album that was moved, renamed or written behind the
 			// server's back is described afresh the moment somebody looks at it. Its faces (issue
-			// #341) are only compared, and read again behind the request where they differ.
+			// #341) are only compared, and read again where they differ.
 			if (whole) {
 				_recognition.put(folder, album, cache, hashByName);
+				if (!_recognition.holds(folder, stamp)) {
+					// Written by a request (a decision): read from its files once, so that the next
+					// listing answers from the store.
+					_recognition.refresh(folder);
+				}
 			}
-			suggest(byName, cached, people);
+			suggest(byName, cached, people, candidates);
 		}
 		// Last of all, and only on the way out: the wire speaks the frame of the picture the app
 		// draws on, see issue #142.
 		upright(byName, folder, cache, hashByName);
+		return answer(album, byName, pending);
+	}
+
+	/** The given album with the given faces of its photographs, see {@link #derive}. */
+	private static AlbumInfo answer(AlbumInfo album, Map<String, List<FaceInfo>> byName, boolean pending) {
 		if (byName.isEmpty() && !pending) {
 			return album;
 		}
@@ -1442,6 +1476,225 @@ public class FaceIndex {
 		}
 		result.setFacesPending(pending);
 		return result;
+	}
+
+	// --- The answer from the face store (issue #341). ---
+
+	/** How many times an album answer read the face cache of an album, for the tests. */
+	private final java.util.concurrent.atomic.AtomicInteger _cacheReads = new java.util.concurrent.atomic.AtomicInteger();
+
+	/** How many times an album answer read the face cache of an album since this index was created. */
+	public int cacheReads() {
+		return _cacheReads.get();
+	}
+
+	private FaceCache readCache(File folder) {
+		_cacheReads.incrementAndGet();
+		return new FaceCache(folder);
+	}
+
+	/**
+	 * The given album with the faces of its photographs read from the face store, see issue #341;
+	 * <code>null</code> where the store does not hold the album as its files are now.
+	 *
+	 * <p>
+	 * The store's rows are the faces exactly as {@link FaceTags#answer} numbers them — a detection
+	 * by its place in the cache, a tag no detection matched behind them, a face called no face kept
+	 * and not answered — so the numbers a tagging request names a face by are the same. A suggestion
+	 * is the match the store keeps (put right behind every naming, see {@link FaceStore}; the answer
+	 * waits for what is pending, as the search does); the candidates of issue #340 are computed here
+	 * from the store's numbers, as they always were, and never stored.
+	 * </p>
+	 *
+	 * <p>
+	 * Which photographs the detector looked at (for {@link AlbumInfo#isFacesPending()}, a photograph
+	 * without a face included) and how each is turned (issue #142) come from the store too
+	 * (<code>face_photos</code>), so an album the store holds current is answered from the store
+	 * alone, after a restart as well.
+	 * </p>
+	 *
+	 * <p>
+	 * <b>Only where the store holds the album current</b>: the stamp of its three files is the one
+	 * the store's faces were read at. An album the store has not read in its current state — a fresh
+	 * index, an album moved or written behind the server's back, one whose decision a request has
+	 * just written — and one whose decisions differ from its sidecar's are answered by reading its
+	 * caches and judging them as before, never with fewer suggestions; that answer reads the album
+	 * into the store, and the next one comes from here. So is every album while the store judges
+	 * every photograph again (a merge, another threshold, work a stop left undone): its matches may be
+	 * stale anywhere meanwhile, and an album answer is never answered from stale ones; the search is,
+	 * as decided for issue #341.
+	 * </p>
+	 */
+	private AlbumInfo fromStore(AlbumInfo album, File folder, PeopleStore people, boolean candidates) {
+		FaceStore store = _recognition.faceStore();
+		String path = _recognition.pathOf(folder);
+		if (store == null || !store.isActive() || path == null) {
+			return null;
+		}
+		if (!_recognition.holds(folder, Recognition.stampOf(folder))) {
+			// Not read in its current state: judged here.
+			return null;
+		}
+		store.awaitCurrent(FaceStore.AWAIT_MILLIS);
+		if (store.judgingAll()) {
+			// Every match is being judged again, and may be stale anywhere: judged here.
+			return null;
+		}
+		Map<String, Integer> photos = store.photosOf(path);
+		Map<String, List<FaceStore.StoredFace>> rows = new LinkedHashMap<>();
+		for (FaceStore.StoredFace face : store.facesOf(path, candidates)) {
+			rows.computeIfAbsent(face.face().name(), key -> new ArrayList<>()).add(face);
+		}
+		for (ImagePart image : imagesOf(album)) {
+			if (!sameDecisions(image.getTags(), rows.get(image.getName()))) {
+				// The album holds decisions its sidecar does not (yet): the names taken over from a
+				// file's metadata before the sidecar was written, see FaceImport.
+				return null;
+			}
+		}
+		Recognition.Match match = !candidates || _recognition.isEmpty() ? null : _recognition.matcher(people);
+		Map<String, List<FaceInfo>> byName = new LinkedHashMap<>();
+		List<Runnable> judging = new ArrayList<>();
+		boolean pending = false;
+		for (ImagePart image : imagesOf(album)) {
+			if (!pending && isPhotograph(image) && !photos.containsKey(image.getName())
+				&& !_unwritable.contains(folder.getAbsolutePath())
+				&& !_failed.containsKey(new File(folder, image.getName()).getAbsolutePath())) {
+				pending = true;
+			}
+			List<FaceStore.StoredFace> faces = rows.get(image.getName());
+			if (faces == null) {
+				continue;
+			}
+			List<FaceInfo> answered = new ArrayList<>();
+			List<FaceStore.StoredFace> kept = new ArrayList<>();
+			for (FaceStore.StoredFace stored : faces) {
+				FaceStore.Row row = stored.face();
+				if (row.state() == FaceState.NOT_A_FACE) {
+					// Somebody said this is no face: not answered, its number kept.
+					continue;
+				}
+				FaceInfo face = FaceInfo.create().setIndex(row.n()).setX(row.x()).setY(row.y()).setW(row.w())
+					.setH(row.h());
+				if (row.detected()) {
+					face.setCluster(row.cluster());
+				}
+				face.setState(row.state());
+				face.setConfirmed(row.state() == FaceState.CONFIRMED);
+				face.setPerson(FaceTags.person(row.person(), people));
+				answered.add(face);
+				kept.add(stored);
+			}
+			if (answered.isEmpty()) {
+				continue;
+			}
+			for (int n = 0; n < answered.size(); n++) {
+				FaceInfo face = answered.get(n);
+				String suggested = kept.get(n).match();
+				if (face.getState() == FaceState.UNDECIDED && face.getPerson().isEmpty() && !suggested.isEmpty()) {
+					// The suggestion is the match the store keeps: nothing judged.
+					face.setPerson(suggested);
+					face.setConfirmed(false);
+				}
+			}
+			if (match != null) {
+				judging.add(() -> suggestStored(match, answered, kept));
+			}
+			byName.put(image.getName(), answered);
+		}
+		if (judging.size() > 1) {
+			// Photograph by photograph, each on one thread with the same matcher: the result of one.
+			judging.parallelStream().forEach(Runnable::run);
+		} else {
+			judging.forEach(Runnable::run);
+		}
+		for (Map.Entry<String, List<FaceInfo>> entry : byName.entrySet()) {
+			Integer code = photos.get(entry.getKey());
+			Orientation exif = code != null && code.intValue() != 0 ? Orientations.fromCode(code.intValue())
+				: exifOrientation(new File(folder, entry.getKey()));
+			if (exif == Orientation.IDENTITY) {
+				continue;
+			}
+			for (FaceInfo face : entry.getValue()) {
+				double[] box = Faces.toUpright(exif, face.getX(), face.getY(), face.getW(), face.getH());
+				face.setX(box[0]).setY(box[1]).setW(box[2]).setH(box[3]);
+			}
+		}
+		return answer(album, byName, pending);
+	}
+
+	/**
+	 * Whether the decisions the album holds of a photograph are the ones the store's rows of it were
+	 * read with: every confirmation and rejection by its box, state and person, and every face called
+	 * no face.
+	 */
+	private static boolean sameDecisions(List<FaceTag> tags, List<FaceStore.StoredFace> rows) {
+		List<String> held = new ArrayList<>();
+		for (FaceTag tag : tags) {
+			if (tag.getState() == FaceState.CONFIRMED || tag.getState() == FaceState.REJECTED) {
+				held.add(tag.getState() + " " + tag.getPerson() + " " + tag.getX() + " " + tag.getY() + " " + tag.getW()
+					+ " " + tag.getH());
+			}
+		}
+		List<String> stored = new ArrayList<>();
+		int hidden = 0;
+		if (rows != null) {
+			for (FaceStore.StoredFace face : rows) {
+				FaceStore.Row row = face.face();
+				if (row.state() == FaceState.CONFIRMED || row.state() == FaceState.REJECTED) {
+					stored.add(row.state() + " " + row.person() + " " + row.x() + " " + row.y() + " " + row.w() + " "
+						+ row.h());
+				} else if (row.state() == FaceState.NOT_A_FACE) {
+					hidden++;
+				}
+			}
+		}
+		int ignored = 0;
+		for (FaceTag tag : tags) {
+			if (tag.getState() == FaceState.NOT_A_FACE) {
+				ignored++;
+			}
+		}
+		held.sort(null);
+		stored.sort(null);
+		// A face called no face that no detection meets is no row: there may be more such tags.
+		return held.equals(stored) && hidden <= ignored;
+	}
+
+	/**
+	 * The candidates of the answered faces of one photograph from the store, judged from its
+	 * numbers, the suggestion (the store's match, already on the face) first.
+	 */
+	private static void suggestStored(Recognition.Match match, List<FaceInfo> answered, List<FaceStore.StoredFace> rows) {
+		List<Recognition.Judged> judged = new ArrayList<>(answered.size());
+		for (int n = 0; n < answered.size(); n++) {
+			FaceInfo face = answered.get(n);
+			FaceStore.Row row = rows.get(n).face();
+			float[] embedding = row.detected() ? (row.embedding() == null ? new float[0] : row.embedding()) : null;
+			// As the faces stood before the suggestion was written onto them.
+			String person = face.isConfirmed() || face.getState() != FaceState.UNDECIDED ? face.getPerson()
+				: row.state() == FaceState.UNDECIDED && row.person().isEmpty() ? "" : face.getPerson();
+			judged.add(new Recognition.Judged(face.getState(), person, embedding));
+		}
+		List<Recognition.Assignment> assignments = Recognition.judge(match, judged, CANDIDATES);
+		for (int n = 0; n < answered.size(); n++) {
+			Recognition.Assignment assignment = assignments.get(n);
+			if (assignment == null) {
+				continue;
+			}
+			FaceInfo face = answered.get(n);
+			List<String> persons = new ArrayList<>(assignment.getCandidates());
+			String suggested = rows.get(n).match();
+			if (face.getState() == FaceState.UNDECIDED && !face.isConfirmed() && !suggested.isEmpty()) {
+				// The suggestion is the first candidate, as always.
+				persons.remove(suggested);
+				persons.add(0, suggested);
+				while (persons.size() > CANDIDATES) {
+					persons.remove(persons.size() - 1);
+				}
+			}
+			face.setCandidates(candidates(persons));
+		}
 	}
 
 	/** The album's own statements, without its parts. */
@@ -1747,7 +2000,7 @@ public class FaceIndex {
 	 * </p>
 	 */
 	private void suggest(Map<String, List<FaceInfo>> byName, Map<String, List<FaceCache.Face>> cached,
-			PeopleStore people) {
+			PeopleStore people, boolean candidates) {
 		if (byName.isEmpty() || _recognition.isEmpty()) {
 			return;
 		}
@@ -1760,7 +2013,7 @@ public class FaceIndex {
 			if (faces == null || faces.isEmpty()) {
 				continue;
 			}
-			suggest(match, entry.getValue(), faces);
+			suggest(match, entry.getValue(), faces, candidates);
 		}
 	}
 
@@ -1775,7 +2028,8 @@ public class FaceIndex {
 	 * @param faces
 	 *        The photograph's detections, by number.
 	 */
-	private static void suggest(Recognition.Match match, List<FaceInfo> answered, List<FaceCache.Face> faces) {
+	private static void suggest(Recognition.Match match, List<FaceInfo> answered, List<FaceCache.Face> faces,
+			boolean candidates) {
 		List<Recognition.Judged> judged = new ArrayList<>(answered.size());
 		for (FaceInfo face : answered) {
 			// By its number, which is its position in the cache for a detection: a hidden
@@ -1785,7 +2039,7 @@ public class FaceIndex {
 			// The person already resolved through the merges, see FaceTags.merge.
 			judged.add(new Recognition.Judged(face.getState(), face.getPerson(), embedding));
 		}
-		List<Recognition.Assignment> assignments = Recognition.judge(match, judged, CANDIDATES);
+		List<Recognition.Assignment> assignments = Recognition.judge(match, judged, candidates ? CANDIDATES : 0);
 		for (int n = 0; n < answered.size(); n++) {
 			Recognition.Assignment assignment = assignments.get(n);
 			if (assignment == null) {
@@ -1796,7 +2050,9 @@ public class FaceIndex {
 				face.setPerson(assignment.getPerson());
 				face.setConfirmed(false);
 			}
-			face.setCandidates(candidates(assignment.getCandidates()));
+			if (candidates) {
+				face.setCandidates(candidates(assignment.getCandidates()));
+			}
 		}
 	}
 

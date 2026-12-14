@@ -1126,8 +1126,16 @@ message FaceInfo {
 	 * <p>
 	 * Empty for a {@link FaceState#CONFIRMED confirmed} face, and where the space has no named person
 	 * to compare with. Always the <em>surviving</em> person of a merge, see {@link #person}, and no
-	 * person twice. Derived on every read like the suggestion and never stored, see
-	 * {@link ImagePart#faces}.
+	 * person twice. Never stored, see {@link ImagePart#faces}.
+	 * </p>
+	 *
+	 * <p>
+	 * <b>Answered where asked for</b> (issue #341): an album answer or a photograph's description
+	 * carries them only with the parameter <code>candidates=true</code>, which the screens that show
+	 * them send (a face's sheet, the persons editor); they are judged on every such read, every face
+	 * against every confirmed face of the space, while the suggestion is kept and only read. Without
+	 * the parameter the list is empty, and an application that never sends it shows the suggestion
+	 * alone.
 	 * </p>
 	 *
 	 * <p>
@@ -5135,7 +5143,9 @@ message SearchNot extends SearchCriterion {
 
 /**
  * The given person is in the photograph: somebody confirmed a face of the photograph as that
- * person (a {@link FaceTag} of {@link FaceState#CONFIRMED}), see issue #125.
+ * person (a {@link FaceTag} of {@link FaceState#CONFIRMED}), see issue #125, or the server
+ * recognises an undecided face of it as that person (the suggestion of a face, see issue #341).
+ * Both count alike, and so does the "not" of this criterion.
  *
  * <p>
  * Compared through the merges of the register: a person merged into another one afterwards is

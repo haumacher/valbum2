@@ -2,7 +2,9 @@ package de.haumacher.imageServer.shared.model;
 
 /**
  * The given person is in the photograph: somebody confirmed a face of the photograph as that
- * person (a {@link FaceTag} of {@link FaceState#CONFIRMED}), see issue #125.
+ * person (a {@link FaceTag} of {@link FaceState#CONFIRMED}), see issue #125, or the server
+ * recognises an undecided face of it as that person (the suggestion of a face, see issue #341).
+ * Both count alike, and so does the "not" of this criterion.
  *
  * <p>
  * Compared through the merges of the register: a person merged into another one afterwards is

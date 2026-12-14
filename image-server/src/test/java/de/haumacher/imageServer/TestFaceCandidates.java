@@ -163,12 +163,12 @@ public class TestFaceCandidates extends FacesTestCase {
 		Person[] named = annaAndBob(C);
 		assertEquals(2, candidates(face(ELSEWHERE, C)).size());
 
-		FakeResponse shared = get("/", "json", shareToken());
+		FakeResponse shared = get("/", "json", shareToken(), ASKED);
 		assertEquals(200, shared.status());
 		assertFalse("A share link is told nobody: " + shared.body(), shared.body().contains("candidates"));
 		assertFalse(shared.body().contains(named[0].getId()));
 
-		FakeResponse anonymous = get("/" + ELSEWHERE + "/", "json", null);
+		FakeResponse anonymous = get("/" + ELSEWHERE + "/", "json", null, ASKED);
 		assertEquals(200, anonymous.status());
 		assertFalse("Nor is a visitor: " + anonymous.body(), anonymous.body().contains("candidates"));
 	}
@@ -178,7 +178,7 @@ public class TestFaceCandidates extends FacesTestCase {
 		_embeddings.put(C, mix(0.30, 0.20));
 		annaAndBob(C);
 
-		FakeResponse read = get("/" + ELSEWHERE + "/", "json", _adminToken);
+		FakeResponse read = get("/" + ELSEWHERE + "/", "json", _adminToken, ASKED);
 		assertTrue("The answer carries the guesses: " + read.body(), read.body().contains("\"candidates\":[{"));
 		FakeResponse written = put("/" + ELSEWHERE + "/", read.body(), _adminToken);
 		assertEquals(written.body(), 200, written.status());
@@ -192,7 +192,36 @@ public class TestFaceCandidates extends FacesTestCase {
 		assertFalse("Nor beside a decision: " + decided, decided.contains("candidates"));
 	}
 
+	/**
+	 * The guesses are answered where they are asked for, and only there (issue #341): a plain listing
+	 * carries the suggestion and judges nothing.
+	 */
+	public void testAPlainListingCarriesNoGuesses() throws Exception {
+		_embeddings.put(C, mix(0.30, 0.20));
+		annaAndBob(C);
+		_servlet.faces().recognition().faceStore().settle();
+		get("/" + ELSEWHERE + "/", "json", _adminToken);
+		long judged = de.haumacher.imageServer.faces.Recognition.judgements();
+		FakeResponse plain = get("/" + ELSEWHERE + "/", "json", _adminToken);
+		assertEquals(plain.body(), 200, plain.status());
+		assertFalse("No guesses: " + plain.body(), plain.body().contains("\"candidates\":[{"));
+		assertEquals("Nothing judged for a listing of an album the store holds current.", judged,
+			de.haumacher.imageServer.faces.Recognition.judgements());
+		assertEquals(2, candidates(face(ELSEWHERE, C)).size());
+	}
+
 	// --- Helpers. ---
+
+	/** The parameter that asks an answer for the guesses, see ImageServlet#CANDIDATES_PARAMETER. */
+	static final Map<String, String> ASKED = Map.of(ImageServlet.CANDIDATES_PARAMETER, "true");
+
+	/** The album at the given path with the guesses of its faces. */
+	de.haumacher.imageServer.shared.model.AlbumInfo asked(String path) throws Exception {
+		FakeResponse response = get(path, "json", _adminToken, ASKED);
+		assertEquals(response.body(), 200, response.status());
+		return (de.haumacher.imageServer.shared.model.AlbumInfo) de.haumacher.imageServer.shared.model.Resource
+			.readResource(reader(response.body()));
+	}
 
 	/** Anna and Bob, each confirmed on their own portrait, and the given one in another album. */
 	Person[] annaAndBob(String other) throws Exception {
@@ -222,7 +251,7 @@ public class TestFaceCandidates extends FacesTestCase {
 	}
 
 	FaceInfo face(String folder, String name) throws Exception {
-		ImagePart image = image(album("/" + folder + "/", _adminToken), name);
+		ImagePart image = image(asked("/" + folder + "/"), name);
 		assertFalse("No face in '" + folder + "/" + name + "'.", image.getFaces().isEmpty());
 		return image.getFaces().get(0);
 	}

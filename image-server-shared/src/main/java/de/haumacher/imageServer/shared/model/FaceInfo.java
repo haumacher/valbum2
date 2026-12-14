@@ -320,8 +320,16 @@ public class FaceInfo extends de.haumacher.msgbuf.data.AbstractDataObject {
 	 * <p>
 	 * Empty for a {@link FaceState#CONFIRMED confirmed} face, and where the space has no named person
 	 * to compare with. Always the <em>surviving</em> person of a merge, see {@link #getPerson()}, and no
-	 * person twice. Derived on every read like the suggestion and never stored, see
-	 * {@link ImagePart#getFaces()}.
+	 * person twice. Never stored, see {@link ImagePart#getFaces()}.
+	 * </p>
+	 *
+	 * <p>
+	 * <b>Answered where asked for</b> (issue #341): an album answer or a photograph's description
+	 * carries them only with the parameter <code>candidates=true</code>, which the screens that show
+	 * them send (a face's sheet, the persons editor); they are judged on every such read, every face
+	 * against every confirmed face of the space, while the suggestion is kept and only read. Without
+	 * the parameter the list is empty, and an application that never sends it shows the suggestion
+	 * alone.
 	 * </p>
 	 *
 	 * <p>

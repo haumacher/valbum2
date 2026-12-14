@@ -116,6 +116,27 @@ import org.apache.lucene.util.Bits;
  * (issue #276): a query is refined one criterion at a time, and the others are asked again.
  * </p>
  *
+ * <h2>A person, confirmed or recognised (issue #341)</h2>
+ *
+ * <p>
+ * A photograph shows a person where a face of it is confirmed as them (<code>photo_persons</code>,
+ * read from the album's sidecar) or recognised as them: an undecided face whose match in the face
+ * store of the space is the person ({@link de.haumacher.imageServer.faces.FaceStore}, the table
+ * <code>faces</code> of the same database). Both count alike, everywhere: a person criterion, its
+ * "not", and the persons the options offer. The two tables are written by different walks, and a
+ * photograph is found by what each holds: one the search has no row of yet is not found at all (the
+ * match joins to <code>photos</code> by album path and name), one the face store has not read yet
+ * is found by its confirmed faces alone. A space that looks for no faces asks the face store
+ * nothing.
+ * </p>
+ *
+ * <p>
+ * The face store judges a naming behind the request that made it. A search for a person waits until
+ * the store has done what was handed to it so far ({@link de.haumacher.imageServer.faces.FaceStore#awaitCurrent(long)},
+ * at most {@link #FACE_WAIT_MILLIS}), so that a search issued after a naming returned finds what the
+ * naming changed; beyond that it answers what the store holds, and the next search finds the rest.
+ * </p>
+ *
  * <h2>The temporary truth</h2>
  *
  * <p>
@@ -423,6 +444,58 @@ public final class SearchIndex implements FolderPipeline.Step {
 	 *        Whether a background keeps the index current; where none does, a search does its work
 	 *        first, see the class comment.
 	 */
+	/**
+	 * How long a search for a person waits at most for the face store to judge what was handed to it,
+	 * see {@link SearchIndex}.
+	 */
+	public static final long FACE_WAIT_MILLIS = de.haumacher.imageServer.faces.FaceStore.AWAIT_MILLIS;
+
+	/** The face store of the space, see {@link SearchIndex}; <code>null</code> for none. */
+	private volatile de.haumacher.imageServer.faces.FaceStore _faces;
+
+	/**
+	 * Lets a person be found where a face of theirs is recognised, not only confirmed, see
+	 * {@link SearchIndex}.
+	 */
+	public void setFaces(de.haumacher.imageServer.faces.FaceStore faces) {
+		_faces = faces;
+	}
+
+	/** The face store to ask, <code>null</code> where there is none or the space looks for no faces. */
+	private de.haumacher.imageServer.faces.FaceStore faces() {
+		de.haumacher.imageServer.faces.FaceStore result = _faces;
+		return result != null && result.isActive() ? result : null;
+	}
+
+	/** Waits for the face store where the given criterion asks for a person, see {@link SearchIndex}. */
+	private void awaitFaces(SearchCriterion criterion) {
+		de.haumacher.imageServer.faces.FaceStore faces = faces();
+		if (faces != null && asksForPerson(criterion)) {
+			faces.awaitCurrent(FACE_WAIT_MILLIS);
+		}
+	}
+
+	private static boolean asksForPerson(SearchCriterion criterion) {
+		if (criterion instanceof SearchPerson) {
+			return true;
+		}
+		if (criterion instanceof SearchAnd) {
+			for (SearchCriterion each : ((SearchAnd) criterion).getCriteria()) {
+				if (asksForPerson(each)) {
+					return true;
+				}
+			}
+		}
+		if (criterion instanceof SearchOr) {
+			for (SearchCriterion each : ((SearchOr) criterion).getCriteria()) {
+				if (asksForPerson(each)) {
+					return true;
+				}
+			}
+		}
+		return criterion instanceof SearchNot && asksForPerson(((SearchNot) criterion).getCriterion());
+	}
+
 	public SearchIndex(Path basePath, SpaceIndex store, Function<PathInfo, Resource> albums, LongSupplier placesEpoch,
 			BooleanSupplier background) {
 		_basePath = basePath;
@@ -1140,6 +1213,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 			sync(prefix, false);
 		}
 		SearchCriterion root = query == null ? null : query.getRoot();
+		awaitFaces(root);
 		// Read before the rows: a write in between makes the next query compute again.
 		long version = _store.version();
 		List<Match> result = _store.read(connection -> {
@@ -1494,6 +1568,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 		if (syncsOnRequest()) {
 			sync(prefix, false);
 		}
+		awaitFaces(filter == null ? null : filter.getRoot());
 		long version = _store.version();
 		List<Scored> result = _store.read(connection -> {
 			Evaluation evaluation = new Evaluation(connection, people, -1, version);
@@ -1605,6 +1680,7 @@ public final class SearchIndex implements FolderPipeline.Step {
 			update(path, false);
 		}
 		SearchCriterion root = query == null ? null : query.getRoot();
+		awaitFaces(root);
 		return _store.read(connection -> {
 			long id = -1;
 			try (PreparedStatement select = connection.prepareStatement(
@@ -1703,10 +1779,17 @@ public final class SearchIndex implements FolderPipeline.Step {
 		if (ids.isEmpty()) {
 			return result;
 		}
+		de.haumacher.imageServer.faces.FaceStore faces = faces();
+		if (faces != null) {
+			faces.awaitCurrent(FACE_WAIT_MILLIS);
+		}
 		return _store.read(connection -> {
 			Long[] all = ids.toArray(new Long[ids.size()]);
 			collect(connection, "SELECT DISTINCT f.person FROM TABLE(x BIGINT = ?) t JOIN photo_persons f ON f.photo = t.x",
 				all, rows -> result._persons.add(rows.getString(1)));
+			if (faces != null) {
+				recognised(connection, all, result._persons);
+			}
 			collect(connection, "SELECT DISTINCT f.label FROM TABLE(x BIGINT = ?) t JOIN photo_labels f ON f.photo = t.x",
 				all, rows -> result._labels.add(rows.getString(1)));
 			collect(connection, "SELECT DISTINCT p.camera FROM TABLE(x BIGINT = ?) t JOIN photos p ON p.id = t.x "
@@ -1723,6 +1806,64 @@ public final class SearchIndex implements FolderPipeline.Step {
 			return result;
 		}, result);
 	}
+
+	/**
+	 * Adds to the given persons those recognised in one at least of the photographs of the given
+	 * rows, see {@link SearchIndex}: exactly the photographs the confirmed persons are read off, so
+	 * that nobody is offered who is recognised only where the caller may not look.
+	 *
+	 * <p>
+	 * Few rows (a caller who sees a little, one album) are joined to their faces, photograph by
+	 * photograph, through the index on album and name. Many are asked person by person: of every
+	 * person matched anywhere and not offered already, the photographs matched as them are read in
+	 * the order of the index until one is among the given rows — a person seen at all is mostly seen
+	 * in the first photograph read. The join of 40 000 rows took 400–500 ms in the measurement of
+	 * issue #341, the persons 50–80 ms; the persons of one album of 50 photographs read every matched
+	 * face of the library, the join 50 rows.
+	 * </p>
+	 */
+	private static void recognised(Connection connection, Long[] ids, Set<String> persons) throws SQLException {
+		if (ids.length <= JOIN_ROWS) {
+			collect(connection, "SELECT DISTINCT f.match FROM TABLE(x BIGINT = ?) t JOIN photos p ON p.id = t.x "
+				+ "JOIN albums a ON a.id = p.album JOIN faces f ON f.album = a.path AND f.name = p.name "
+				+ "WHERE f.match <> ''", ids, rows -> persons.add(rows.getString(1)));
+			return;
+		}
+		BitSet visible = new BitSet();
+		for (Long id : ids) {
+			if (id.longValue() >= 0 && id.longValue() <= Integer.MAX_VALUE) {
+				visible.set((int) id.longValue());
+			}
+		}
+		List<String> matched = new ArrayList<>();
+		try (Statement statement = connection.createStatement();
+				ResultSet rows = statement.executeQuery("SELECT DISTINCT match FROM faces WHERE match <> ''")) {
+			while (rows.next()) {
+				matched.add(rows.getString(1));
+			}
+		}
+		try (PreparedStatement select = connection.prepareStatement("SELECT p.id FROM faces f "
+			+ "JOIN albums a ON a.path = f.album JOIN photos p ON p.album = a.id AND p.name = f.name WHERE f.match = ?")) {
+			for (String person : matched) {
+				if (persons.contains(person)) {
+					continue;
+				}
+				select.setString(1, person);
+				try (ResultSet rows = select.executeQuery()) {
+					while (rows.next()) {
+						long id = rows.getLong(1);
+						if (id >= 0 && id <= Integer.MAX_VALUE && visible.get((int) id)) {
+							persons.add(person);
+							break;
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/** Up to how many rows the persons recognised in them are found by a join, see {@link #recognised}. */
+	static int JOIN_ROWS = 8192;
 
 	/** What is taken of a row of a facet, see {@link SearchIndex#collect}. */
 	private interface Collector {
@@ -1885,8 +2026,10 @@ public final class SearchIndex implements FolderPipeline.Step {
 		 */
 		private String leafKey(SearchCriterion criterion) {
 			if (criterion instanceof SearchPerson) {
-				return "person\u0000" + String.join("\u0000",
-					new TreeSet<>(PhotoSearch.idsOf(((SearchPerson) criterion).getPerson(), _people)));
+				// The matches of the face store change without the index's version: theirs is in the key.
+				de.haumacher.imageServer.faces.FaceStore faces = faces();
+				return "person\u0000" + (faces == null ? "-" : Long.toString(faces.version())) + "\u0000"
+					+ String.join("\u0000", new TreeSet<>(PhotoSearch.idsOf(((SearchPerson) criterion).getPerson(), _people)));
 			}
 			if (criterion instanceof SearchDate) {
 				return "date\u0000" + ((SearchDate) criterion).getFrom() + "\u0000" + ((SearchDate) criterion).getTo();
@@ -1934,7 +2077,22 @@ public final class SearchIndex implements FolderPipeline.Step {
 					parameters.add(id);
 				}
 				sql.append(")");
-				return ids(sql, "photo", parameters);
+				BitSet result = ids(sql, "photo", parameters);
+				if (faces() != null) {
+					// Recognised counts like confirmed, see SearchIndex: only ever added. The ids as one
+					// array parameter, cast so that no varargs spreads them over the statement.
+					Object all = ids.toArray(new String[ids.size()]);
+					try {
+						result.or(ids(new StringBuilder("SELECT DISTINCT p.id FROM TABLE(x VARCHAR = ?) t "
+							+ "JOIN faces f ON f.match = t.x JOIN albums a ON a.path = f.album "
+							+ "JOIN photos p ON p.album = a.id AND p.name = f.name"), "p.id",
+							java.util.Collections.singletonList(all)));
+					} catch (SQLException ex) {
+						// The face store cannot answer: the confirmed photographs are found all the same.
+						LOG.warning("Cannot ask the face store of '" + _root + "' for a person: " + ex.getMessage());
+					}
+				}
+				return result;
 			}
 			if (criterion instanceof SearchDate) {
 				long from = ((SearchDate) criterion).getFrom();

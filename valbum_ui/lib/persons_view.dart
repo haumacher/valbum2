@@ -555,6 +555,9 @@ class PersonsContentState extends State<PersonsContent>
         .registerPersonsGuard(path, _leaveGuard);
     _loadPeople();
     _schedulePoll();
+    if (!pending) {
+      _fetchCandidates();
+    }
   }
 
   @override
@@ -569,7 +572,49 @@ class PersonsContentState extends State<PersonsContent>
     if (!identical(oldWidget.album, widget.album)) {
       _read(widget.album);
       _schedulePoll();
+      // A new answer of the album — a Save, the detection finishing — brings
+      // faces whose guesses are asked for again; not while the detection still
+      // runs and the album is asked again every few seconds.
+      if (!pending) {
+        _fetchCandidates();
+      }
     }
+  }
+
+  /// The persons each face of the album looks most like (issue #340), by
+  /// [AlbumFace.key], as the server answered them when they were asked for
+  /// apart: a plain answer of the album carries none (issue #341). Empty
+  /// while they are on their way; the suggestions alone stand meanwhile.
+  Map<String, List<FaceCandidate>> _candidates = const {};
+
+  /// The key of every face of the album shown, by identity, see [_candidates].
+  final Map<FaceInfo, String> _faceKeys = Map.identity();
+
+  /// Asks the server once for the candidates of the album's faces, see
+  /// [_candidates]; offline, inside a link and with an older server nothing
+  /// comes, and the suggestions stand alone.
+  void _fetchCandidates() {
+    var asked = widget.album;
+    client.albumCandidates(path).then(
+      (answer) {
+        if (!mounted || !identical(asked, widget.album) || answer == null) {
+          return;
+        }
+        setState(() {
+          _candidates = {
+            for (var face in facesOf(answer)) face.key: face.face.candidates,
+          };
+        });
+      },
+      onError: (Object _) {},
+    );
+  }
+
+  /// The candidates of the given face of the album shown, see [_candidates];
+  /// `null` where none were answered.
+  List<FaceCandidate>? candidatesOf(FaceInfo face) {
+    var key = _faceKeys[face];
+    return key == null ? null : _candidates[key];
   }
 
   @override
@@ -604,7 +649,9 @@ class PersonsContentState extends State<PersonsContent>
     placement.clear();
     selection.clear();
     anchor = null;
+    _faceKeys.clear();
     for (var face in facesOf(album)) {
+      _faceKeys[face.face] = face.key;
       var where = storedGroupOf(face.face);
       stored[face.key] = where;
       placement[face.key] = kept[face.key] ?? where;
@@ -858,6 +905,7 @@ class PersonsContentState extends State<PersonsContent>
   List<String> guessesOfGroup(FaceGroup group) => groupGuesses(
         [for (var face in group.faces) face.face],
         first: group.suggested ? group.person : "",
+        candidatesOf: candidatesOf,
       );
 
   /// Who the given face is guessed to be while it stands undecided on the
@@ -868,7 +916,7 @@ class PersonsContentState extends State<PersonsContent>
     if (shown.startsWith(personGroupPrefix) || shown == notAFaceGroup) {
       return const [];
     }
-    return guessesOf(face.face);
+    return guessesOf(face.face, candidatesOf(face.face));
   }
 
   /// What the person of the given id is called, the id itself where the

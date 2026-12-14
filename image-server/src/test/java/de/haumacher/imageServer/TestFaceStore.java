@@ -427,11 +427,13 @@ public class TestFaceStore extends TestCase {
 		try (SpaceIndex index = SpaceIndex.open(_root)) {
 			assertTrue(index.write(connection -> {
 				try (Statement statement = connection.createStatement()) {
+					statement.execute("DROP TABLE face_photos");
 					statement.execute("DROP TABLE faces");
 					statement.execute("ALTER TABLE face_albums DROP COLUMN faces");
-					statement.execute("DELETE FROM meta WHERE name = '" + FaceStore.RULES_KEY + "'");
-					statement.execute("UPDATE meta SET val = '" + (SpaceIndex.MIGRATION - 1) + "' WHERE name = '"
-						+ SpaceIndex.MIGRATION_KEY + "'");
+					statement.execute("DELETE FROM meta WHERE name IN ('" + FaceStore.RULES_KEY + "', '"
+						+ FaceStore.ROWS_KEY + "')");
+					// The build before #341: the prototypes and the status page.
+					statement.execute("UPDATE meta SET val = '2' WHERE name = '" + SpaceIndex.MIGRATION_KEY + "'");
 				}
 			}));
 		}
@@ -453,6 +455,143 @@ public class TestFaceStore extends TestCase {
 		reads = recognition().reads();
 		walk();
 		assertEquals(reads, recognition().reads());
+	}
+
+	/**
+	 * An index of slice 1 of issue #341 (step 3, faces without their photographs) gains the
+	 * photographs in place: every album is read again once, and then answered from the store.
+	 */
+	public void testAnIndexOfSliceOneGainsThePhotographs() throws Exception {
+		open();
+		library(new Random(9));
+		Map<String, String> expected = stored(null);
+		close();
+		try (SpaceIndex index = SpaceIndex.open(_root)) {
+			assertTrue(index.write(connection -> {
+				try (Statement statement = connection.createStatement()) {
+					statement.execute("DROP TABLE face_photos");
+					statement.execute("DELETE FROM meta WHERE name = '" + FaceStore.ROWS_KEY + "'");
+					statement.execute("UPDATE meta SET val = '3' WHERE name = '" + SpaceIndex.MIGRATION_KEY + "'");
+				}
+			}));
+		}
+
+		open();
+		assertEquals(0, count("SELECT COUNT(*) FROM face_photos"));
+		assertEquals("Every album counts as not read.", 0, count("SELECT COUNT(*) FROM face_albums WHERE faces IS NOT NULL"));
+		int reads = recognition().reads();
+		walk();
+		assertEquals(_albums.size(), recognition().reads() - reads);
+		store().settle();
+		assertEquals(expected, stored(null));
+		assertEquals("Every photograph looked at.", _photos, count("SELECT COUNT(*) FROM face_photos"));
+	}
+
+	/**
+	 * More albums than any cache in memory would keep: every album is answered from the store, byte
+	 * for byte as judged from its caches, without a read of a face cache — before a restart and
+	 * after it.
+	 */
+	public void testManyAlbumsAreAnsweredFromTheStoreAlone() throws Exception {
+		Random random = new Random(10);
+		open();
+		List<String> persons = new ArrayList<>();
+		for (int n = 0; n < 3; n++) {
+			persons.add(_people.create("Person " + n, "test").getId());
+		}
+		float[][] centres = new float[persons.size()][];
+		for (int n = 0; n < centres.length; n++) {
+			centres[n] = normalised(gauss(random));
+		}
+		for (int n = 0; n < 600; n++) {
+			String album = String.format("Many/%03d", n);
+			addPhoto(album, random, centres, persons);
+			write(album);
+		}
+		walk();
+		store().settle();
+
+		Map<String, String> judged = judgedAnswers();
+		for (int round = 0; round < 2; round++) {
+			int reads = _faces.cacheReads();
+			for (String album : _albums.keySet()) {
+				assertEquals(album, judged.get(album), TestSavedSearch.write(_faces.derive(sidecar(album), folder(album), _people)));
+			}
+			assertEquals("No face cache read (round " + round + ").", reads, _faces.cacheReads());
+			close();
+			open();
+			store().settle();
+		}
+	}
+
+	/** Every album answered as judged from its caches, by a recognition in memory alone. */
+	private Map<String, String> judgedAnswers() throws Exception {
+		FaceIndex memory = new FaceIndex(_root, true);
+		Map<String, AlbumInfo> sidecars = new LinkedHashMap<>();
+		for (String album : _albums.keySet()) {
+			AlbumInfo info = sidecar(album);
+			sidecars.put(album, info);
+			memory.recognition().observe(folder(album), info);
+		}
+		Map<String, String> result = new TreeMap<>();
+		for (Map.Entry<String, AlbumInfo> entry : sidecars.entrySet()) {
+			result.put(entry.getKey(), TestSavedSearch.write(memory.derive(entry.getValue(), folder(entry.getKey()), _people)));
+		}
+		memory.shutdown();
+		return result;
+	}
+
+	/**
+	 * The work a change hands to the background is recorded in the very transaction that writes the
+	 * change: committed with it, before the background ran; and gone once the background is done.
+	 */
+	public void testTheHandedOverWorkIsCommittedWithTheChange() throws Exception {
+		open();
+		String anna = library(new Random(11));
+		String before = meta(FaceStore.PENDING_KEY);
+		assertTrue("Nothing pending: " + before, before.isEmpty() || before.equals(FaceStore.DONE_FOR_TESTS));
+
+		store().hold(true);
+		confirmSomewhere(anna);
+		String token = meta(FaceStore.PENDING_KEY);
+		assertFalse("The token is committed with the decision: " + token,
+			token.isEmpty() || token.equals(FaceStore.DONE_FOR_TESTS));
+		assertTrue("And so is the decision.",
+			count("SELECT COUNT(*) FROM faces WHERE state = 1 AND person = '" + anna + "'") > 0);
+		store().hold(false);
+		store().settle();
+		assertEquals(FaceStore.DONE_FOR_TESTS, meta(FaceStore.PENDING_KEY));
+
+		// An album with a confirmed face deleted: its removal carries the token.
+		String album = null;
+		for (String path : _albums.keySet()) {
+			if (count("SELECT COUNT(*) FROM faces WHERE state = 1 AND album = '" + path + "'") > 0) {
+				album = path;
+			}
+		}
+		assertNotNull(album);
+		store().hold(true);
+		delete(_root.resolve(album));
+		_albums.remove(album);
+		recognition().treeChanged(_root.toFile(), true);
+		token = meta(FaceStore.PENDING_KEY);
+		assertFalse(token.isEmpty() || token.equals(FaceStore.DONE_FOR_TESTS));
+		assertEquals(0, count("SELECT COUNT(*) FROM face_albums WHERE path = '" + album + "'"));
+		store().hold(false);
+		store().settle();
+		assertEquals(FaceStore.DONE_FOR_TESTS, meta(FaceStore.PENDING_KEY));
+		assertEquals(oracle(null), stored(null));
+	}
+
+	private String meta(String key) {
+		return _index.read(connection -> {
+			try (PreparedStatement select = connection.prepareStatement("SELECT val FROM meta WHERE name = ?")) {
+				select.setString(1, key);
+				try (ResultSet rows = select.executeQuery()) {
+					return rows.next() ? rows.getString(1) : "";
+				}
+			}
+		}, null);
 	}
 
 	/** What is read before a restart is read after it. */

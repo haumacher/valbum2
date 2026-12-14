@@ -127,6 +127,38 @@ public final class FaceStore {
 	/** The key of the stamp of the rule the matches were judged by, in the meta table. */
 	public static final String RULES_KEY = "face_rules";
 
+	/**
+	 * The key of the work handed to the background and not done yet, in the meta table: a token
+	 * written in the very transaction that writes a change of the prototypes (so that a kill leaves
+	 * both or neither), {@value #DONE} once the background has done everything. A start that finds a
+	 * token judges every photograph again: the work a stop or a kill lost is not known photograph by
+	 * photograph.
+	 */
+	public static final String PENDING_KEY = "face_pending";
+
+	/** The value of {@link #PENDING_KEY} when nothing is pending. */
+	static final String DONE = "0";
+
+	/** {@link #DONE}, for the tests. */
+	public static final String DONE_FOR_TESTS = DONE;
+
+	/**
+	 * The key of the layout of the rows of the face store in the meta table: {@value #ROWS} for faces
+	 * read together with their photographs (<code>face_photos</code>). Faces stored by a build before
+	 * are read again, see {@link #upgrade()}.
+	 */
+	public static final String ROWS_KEY = "face_rows";
+
+	/** The layout of the rows this build writes, see {@link #ROWS_KEY}. */
+	static final String ROWS = "2";
+
+	/**
+	 * How long a reader of the matches waits at most for the background to judge what was handed to
+	 * it, see {@link #awaitCurrent(long)}: the most the background took for one naming in the
+	 * measurement of issue #341 (100 000 faces, the most frequent person) was some 600 ms.
+	 */
+	public static final long AWAIT_MILLIS = 2000;
+
 	/** How long after a write of the vectors they are committed at the latest, in milliseconds. */
 	static final long COMMIT_MILLIS = 2000;
 
@@ -161,6 +193,19 @@ public final class FaceStore {
 				&& h == other.h && state == other.state && person.equals(other.person) && cluster.equals(other.cluster)
 				&& detected == other.detected && Arrays.equals(embedding, other.embedding);
 		}
+	}
+
+	/**
+	 * A photograph the detector looked at, with or without a face, as the store holds it.
+	 *
+	 * @param name
+	 *        Its file name.
+	 * @param exif
+	 *        The EXIF orientation it was described with, see issue #142; <code>0</code> where the
+	 *        cache does not say.
+	 */
+	public record Photo(String name, int exif) {
+		// A pair.
 	}
 
 	/**
@@ -207,11 +252,14 @@ public final class FaceStore {
 
 		private final List<Row> _rows;
 
+		private final List<Photo> _photos;
+
 		private final long _hash;
 
-		private Album(List<Row> rows) {
+		private Album(List<Row> rows, List<Photo> photos) {
 			_rows = rows;
-			_hash = hashOf(rows);
+			_photos = photos;
+			_hash = hashOf(rows, photos);
 		}
 
 		/**
@@ -250,6 +298,16 @@ public final class FaceStore {
 					}
 				}
 			}
+			List<Photo> photos = new ArrayList<>();
+			if (cache != null && !cache.isEmpty()) {
+				for (String name : new TreeSet<>(hashByName.keySet())) {
+					String hash = hashByName.get(name);
+					if (cache.knows(hash)) {
+						Integer exif = cache.exifOf(hash);
+						photos.add(new Photo(name, exif == null ? 0 : exif.intValue()));
+					}
+				}
+			}
 			List<Row> rows = new ArrayList<>();
 			for (String name : names) {
 				String hash = hashByName.get(name);
@@ -273,12 +331,17 @@ public final class FaceStore {
 						face.getPerson(), face.getCluster(), isDetection, isDetection ? cached.get(n).getEmbedding() : null));
 				}
 			}
-			return new Album(rows);
+			return new Album(rows, photos);
 		}
 
 		/** The faces, by photograph and number. */
 		public List<Row> rows() {
 			return _rows;
+		}
+
+		/** The photographs the detector looked at, by name. */
+		public List<Photo> photos() {
+			return _photos;
 		}
 
 		/** A hash of everything kept of the faces, never {@link FaceStore#NONE}. */
@@ -342,6 +405,30 @@ public final class FaceStore {
 
 	/** The threads a batch is judged on, see {@link FaceStore}; <code>null</code> before the first. */
 	private java.util.concurrent.ExecutorService _judges;
+
+	/** The tokens of {@link #PENDING_KEY}, unlike those of another process. */
+	private final AtomicLong _tokens = new AtomicLong(System.nanoTime() & 0x7fffffffffffL);
+
+	/** The last token written to {@link #PENDING_KEY} and not cleared, <code>null</code> for none; under {@link #_queue}. */
+	private String _pendingToken;
+
+	/** Whether the background works for a naming (or an album written), see {@link #awaitCurrent(long)}; under {@link #_queue}. */
+	private boolean _working;
+
+	/** Whether the background judges every photograph again, see {@link #awaitCurrent(long)}; under {@link #_queue}. */
+	private boolean _fullRunning;
+
+	/** Whether the background compares the rule, which may judge everything again; under {@link #_queue}. */
+	private boolean _checkingRules;
+
+	/** Whether the background is held, see {@link #hold(boolean)}; under {@link #_queue}. */
+	private boolean _held;
+
+	/** What runs at the start of every pass over every photograph, see {@link #onFullPass(Runnable)}. */
+	private volatile Runnable _onFullPass;
+
+	/** Counts every change of the matches, see {@link #version()}. */
+	private final AtomicLong _matches = new AtomicLong();
 
 	/** Counts every write of an album's rows, see {@link FaceStore}. */
 	private final AtomicLong _epoch = new AtomicLong();
@@ -460,12 +547,52 @@ public final class FaceStore {
 						update.executeUpdate();
 					}
 				});
+				_matches.incrementAndGet();
 			}
 		}
+		String pending = meta(PENDING_KEY);
 		synchronized (_queue) {
 			_check = true;
 			_rules = true;
+			if (!pending.isEmpty() && !pending.equals(DONE)) {
+				// What a stop or a kill left undone: nobody knows which photographs it was about.
+				_full = true;
+				_pendingToken = pending;
+			}
 			schedule();
+		}
+	}
+
+	/** A new token of work handed to the background, see {@link #PENDING_KEY}. */
+	String newToken() {
+		return Long.toString(_tokens.incrementAndGet());
+	}
+
+	/**
+	 * Records the given token of work handed to the background in the given transaction: in the one
+	 * that writes the change, so that a kill leaves both or neither, see {@link #PENDING_KEY}.
+	 */
+	static void writeToken(Connection connection, String token) throws SQLException {
+		setMeta(connection, PENDING_KEY, token);
+	}
+
+	/** The value of the given key in the meta table, the empty string for none. */
+	private String meta(String key) {
+		return _index.read(connection -> {
+			try (PreparedStatement select = connection.prepareStatement("SELECT val FROM meta WHERE name = ?")) {
+				select.setString(1, key);
+				try (ResultSet rows = select.executeQuery()) {
+					return rows.next() ? rows.getString(1) : "";
+				}
+			}
+		}, "");
+	}
+
+	private static void setMeta(Connection connection, String key, String value) throws SQLException {
+		try (PreparedStatement merge = connection.prepareStatement("MERGE INTO meta (name, val) KEY (name) VALUES (?, ?)")) {
+			merge.setString(1, key);
+			merge.setString(2, value);
+			merge.executeUpdate();
 		}
 	}
 
@@ -553,6 +680,20 @@ public final class FaceStore {
 			rematch.executeBatch();
 			insert.executeBatch();
 		}
+		try (PreparedStatement delete = connection.prepareStatement("DELETE FROM face_photos WHERE album = ?")) {
+			delete.setString(1, path);
+			delete.executeUpdate();
+		}
+		try (PreparedStatement insert =
+			connection.prepareStatement("INSERT INTO face_photos (album, name, exif) VALUES (?, ?, ?)")) {
+			for (Photo photo : album.photos()) {
+				insert.setString(1, path);
+				insert.setString(2, photo.name());
+				insert.setInt(3, photo.exif());
+				insert.addBatch();
+			}
+			insert.executeBatch();
+		}
 		out._vectors = vectors;
 		_writes.incrementAndGet();
 	}
@@ -563,6 +704,7 @@ public final class FaceStore {
 	 * too, after the feed, so none asks before the album's vectors are there.
 	 */
 	void albumWritten(String path, Written written) {
+		_matches.incrementAndGet();
 		synchronized (_queue) {
 			_refeed.merge(path, Boolean.valueOf(written._vectors), Boolean::logicalOr);
 			schedule();
@@ -575,6 +717,7 @@ public final class FaceStore {
 	 */
 	void albumsRemoved(String path, boolean tree) {
 		_removed = _epoch.incrementAndGet();
+		_matches.incrementAndGet();
 		if (!isActive()) {
 			// A space that looks for no faces opens no vectors; the comparison with H2 drops what is
 			// left once it does again.
@@ -612,11 +755,18 @@ public final class FaceStore {
 	 * Prototypes came and went: the photographs whose matches they may change are judged again in
 	 * the background, see {@link FaceStore}.
 	 */
-	void prototypesChanged(List<Recognition.Prototype> came, List<Recognition.Prototype> went) {
-		if (!isActive() || (came.isEmpty() && went.isEmpty())) {
+	void prototypesChanged(List<Recognition.Prototype> came, List<Recognition.Prototype> went, String token,
+			boolean recorded) {
+		if (!isActive() || token == null || (came.isEmpty() && went.isEmpty())) {
 			return;
 		}
+		if (!recorded) {
+			// Nothing of the index was written with the change (the album was not known to it): the
+			// token on its own, before the work is handed over.
+			write(connection -> writeToken(connection, token));
+		}
 		synchronized (_queue) {
+			_pendingToken = token;
 			_came.addAll(came);
 			_went.addAll(went);
 			schedule();
@@ -721,6 +871,7 @@ public final class FaceStore {
 				update.executeBatch();
 			}
 		});
+		_matches.incrementAndGet();
 	}
 
 	/** Splits the given list into at most the given number of parts of about the same size, in order. */
@@ -861,8 +1012,28 @@ public final class FaceStore {
 		return false;
 	}
 
+	/**
+	 * Holds the background before its next piece of work, or lets it go on; for the tests, which
+	 * look at what a request committed before the background ran.
+	 */
+	public void hold(boolean held) {
+		synchronized (_queue) {
+			_held = held;
+			_queue.notifyAll();
+		}
+	}
+
+	/** Runs the given hook at the start of every pass over every photograph; for the tests. */
+	public void onFullPass(Runnable hook) {
+		_onFullPass = hook;
+	}
+
 	/** Judges every photograph again, in batches; writes only what changed. */
 	private void judgeAll() {
+		Runnable hook = _onFullPass;
+		if (hook != null) {
+			hook.run();
+		}
 		Map<String, Long> counts = _index.read(connection -> {
 			Map<String, Long> result = new LinkedHashMap<>();
 			try (Statement statement = connection.createStatement();
@@ -1149,6 +1320,16 @@ public final class FaceStore {
 			+ Long.toHexString(hashOf(merges.toString()));
 	}
 
+	/** Whether the store holds any face at all. */
+	private boolean anyFace() {
+		return _index.read(connection -> {
+			try (Statement statement = connection.createStatement();
+					ResultSet rows = statement.executeQuery("SELECT 1 FROM faces LIMIT 1")) {
+				return Boolean.valueOf(rows.next());
+			}
+		}, Boolean.TRUE).booleanValue();
+	}
+
 	private String storedRules() {
 		return _index.read(connection -> {
 			try (PreparedStatement select = connection.prepareStatement("SELECT val FROM meta WHERE name = ?")) {
@@ -1207,6 +1388,16 @@ public final class FaceStore {
 	/** Does what is pending until nothing is, see {@link FaceStore}. */
 	private void drain() {
 		for (;;) {
+			synchronized (_queue) {
+				while (_held && !_closed) {
+					try {
+						_queue.wait();
+					} catch (InterruptedException ex) {
+						Thread.currentThread().interrupt();
+						return;
+					}
+				}
+			}
 			boolean check;
 			boolean rules;
 			boolean full;
@@ -1214,6 +1405,7 @@ public final class FaceStore {
 			List<Recognition.Prototype> went;
 			Map<String, Boolean> refeed;
 			Map<String, Boolean> removals;
+			String cleared = null;
 			synchronized (_queue) {
 				check = _check;
 				rules = _rules;
@@ -1229,11 +1421,44 @@ public final class FaceStore {
 				_came = new ArrayList<>();
 				_went = new ArrayList<>();
 				_refeed.clear();
+				// What a reader waits for, see awaitCurrent(long): the work of a naming, never a pass
+				// over everything.
+				_fullRunning = full;
+				_checkingRules = rules;
+				_working = !full && (!came.isEmpty() || !went.isEmpty() || !refeed.isEmpty() || !removals.isEmpty());
+				if (full) {
+					_queue.notifyAll();
+				}
 				if (_closed || (!check && !rules && !full && came.isEmpty() && went.isEmpty() && refeed.isEmpty()
 					&& removals.isEmpty())) {
-					_scheduled = false;
-					return;
+					if (_pendingToken != null && !_closed) {
+						cleared = _pendingToken;
+					} else {
+						_scheduled = false;
+						// Whoever waits for the matches to be current, see awaitCurrent(long).
+						_queue.notifyAll();
+						return;
+					}
 				}
+			}
+			if (cleared != null) {
+				// Everything is done: the token goes, unless a newer one came meanwhile.
+				String token = cleared;
+				write(connection -> {
+					try (PreparedStatement update =
+						connection.prepareStatement("UPDATE meta SET val = ? WHERE name = ? AND val = ?")) {
+						update.setString(1, DONE);
+						update.setString(2, PENDING_KEY);
+						update.setString(3, token);
+						update.executeUpdate();
+					}
+				});
+				synchronized (_queue) {
+					if (token.equals(_pendingToken)) {
+						_pendingToken = null;
+					}
+				}
+				continue;
 			}
 			try {
 				if (check) {
@@ -1249,7 +1474,23 @@ public final class FaceStore {
 				String current = null;
 				if (rules) {
 					current = rules();
-					full |= !current.equals(storedRules());
+					String stored = storedRules();
+					if (!current.equals(stored)) {
+						if (stored.isEmpty() && !anyFace()) {
+							// A fresh index: nothing judged by another rule, what comes is judged by this one.
+							storeRules(current);
+						} else {
+							full = true;
+						}
+					}
+				}
+				synchronized (_queue) {
+					_checkingRules = false;
+					if (full) {
+						_fullRunning = true;
+						_working = false;
+						_queue.notifyAll();
+					}
 				}
 				if (full) {
 					// Every photograph with the prototypes of the moment: what came and went is in it.
@@ -1260,7 +1501,69 @@ public final class FaceStore {
 				}
 			} catch (RuntimeException ex) {
 				LOG.log(Level.WARNING, "The face store of '" + _root + "' failed: " + ex.getMessage(), ex);
+			} finally {
+				synchronized (_queue) {
+					_fullRunning = false;
+					_checkingRules = false;
+					_working = false;
+					_queue.notifyAll();
+				}
 			}
+		}
+	}
+
+	/**
+	 * A number that changes after every committed change of the matches (an album written or
+	 * removed, a batch of matches judged again): what was computed from them stays true while it does
+	 * not change. Only compared for equality, within this process.
+	 */
+	public long version() {
+		return _matches.get();
+	}
+
+	/**
+	 * Waits until the background has put right everything handed to it so far, at most the given
+	 * time: what the search does before it asks for the photographs of a person, so that a search
+	 * issued after a naming returned finds what the naming changed (issue #341).
+	 *
+	 * <p>
+	 * Waits for nothing where nothing is pending, and never inside a lock of the store. Never for a
+	 * pass over every photograph (a change of the rule, work a stop left undone): while it runs, or is
+	 * about to, the old matches answer, as decided for issue #341 — it takes seconds on a large
+	 * library. Beyond the given time the matches of the moment answer as well: the photographs the
+	 * background has not judged yet are found as before the change, and the next search finds them.
+	 * </p>
+	 *
+	 * @return Whether nothing is pending any more.
+	 */
+	public boolean awaitCurrent(long millis) {
+		long end = System.currentTimeMillis() + millis;
+		synchronized (_queue) {
+			while (!_closed && !_full && !_fullRunning && (_working || !_came.isEmpty() || !_went.isEmpty()
+				|| !_refeed.isEmpty() || !_removals.isEmpty())) {
+				long remaining = end - System.currentTimeMillis();
+				if (remaining <= 0) {
+					return false;
+				}
+				try {
+					_queue.wait(remaining);
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					return false;
+				}
+			}
+			return true;
+		}
+	}
+
+	/**
+	 * Whether every photograph is to be judged again, or is being judged again (a change of the rule,
+	 * work a stop left undone), so that the matches may be stale anywhere: the album answer judges
+	 * an album itself meanwhile, see {@link FaceIndex}.
+	 */
+	public boolean judgingAll() {
+		synchronized (_queue) {
+			return _full || _fullRunning || _rules || _checkingRules;
 		}
 	}
 
@@ -1307,6 +1610,7 @@ public final class FaceStore {
 		java.util.concurrent.ExecutorService judges;
 		synchronized (_queue) {
 			_closed = true;
+			_queue.notifyAll();
 			worker = _worker;
 			_worker = null;
 			judges = _judges;
@@ -1481,13 +1785,72 @@ public final class FaceStore {
 	 * matches and numbers, by photograph and number.
 	 */
 	public List<StoredFace> facesOf(String album) {
+		return facesOf(album, true);
+	}
+
+	/**
+	 * {@link #facesOf(String)}, without their numbers where <code>numbers</code> is not set (the
+	 * {@link Row#embedding()} then <code>null</code> for every face): what an album answer reads that
+	 * judges nothing.
+	 */
+	public List<StoredFace> facesOf(String album, boolean numbers) {
 		return _index.read(connection -> {
 			try (PreparedStatement select = connection.prepareStatement("SELECT id, album, name, n, x, y, w, h, state, "
-				+ "person, cluster, detected, embedding, match FROM faces WHERE album = ? ORDER BY name, n")) {
+				+ "person, cluster, detected, " + (numbers ? "embedding" : "NULL") + ", match FROM faces WHERE album = ? "
+				+ "ORDER BY name, n")) {
 				select.setString(1, album);
 				return storedFaces(select);
 			}
 		}, Collections.<StoredFace> emptyList());
+	}
+
+	/**
+	 * The photographs of the album at the given path the detector looked at, with or without a
+	 * face, each with the EXIF orientation it was described with ({@link Photo#exif()}), by name.
+	 */
+	public Map<String, Integer> photosOf(String album) {
+		return _index.read(connection -> {
+			Map<String, Integer> result = new HashMap<>();
+			try (PreparedStatement select = connection.prepareStatement("SELECT name, exif FROM face_photos WHERE album = ?")) {
+				select.setString(1, album);
+				try (ResultSet rows = select.executeQuery()) {
+					while (rows.next()) {
+						result.put(rows.getString(1), Integer.valueOf(rows.getInt(2)));
+					}
+				}
+			}
+			return result;
+		}, Collections.<String, Integer> emptyMap());
+	}
+
+	/**
+	 * Puts right an index whose faces were stored in a layout before this build's
+	 * ({@link #ROWS_KEY}): every album counts as not read, in one transaction with the new layout's
+	 * stamp, so that the walk reads each again once and a kill leaves either. What the recognition
+	 * does before it reads the index.
+	 */
+	void upgrade() {
+		if (ROWS.equals(meta(ROWS_KEY))) {
+			return;
+		}
+		boolean stored = _index.read(connection -> {
+			try (Statement statement = connection.createStatement();
+					ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM face_albums WHERE faces IS NOT NULL")) {
+				return Boolean.valueOf(rows.next() && rows.getLong(1) > 0);
+			}
+		}, Boolean.FALSE).booleanValue();
+		if (!stored && !isActive()) {
+			// Nothing to put right, and a space that looks for no faces writes nothing.
+			return;
+		}
+		write(connection -> {
+			if (stored) {
+				try (Statement statement = connection.createStatement()) {
+					statement.executeUpdate("UPDATE face_albums SET faces = NULL");
+				}
+			}
+			setMeta(connection, ROWS_KEY, ROWS);
+		});
 	}
 
 	// --- Helpers. ---
@@ -1557,10 +1920,16 @@ public final class FaceStore {
 		}
 	}
 
-	/** A hash of the given rows, see {@link Album#hash()}. */
-	static long hashOf(List<Row> rows) {
+	/** A hash of the given rows and photographs, see {@link Album#hash()}. */
+	static long hashOf(List<Row> rows, List<Photo> photos) {
 		MessageDigest digest = sha256();
 		ByteBuffer number = ByteBuffer.allocate(8);
+		for (Photo photo : photos) {
+			digest.update(photo.name().getBytes(StandardCharsets.UTF_8));
+			digest.update((byte) 0);
+			update(digest, number, photo.exif());
+		}
+		digest.update((byte) 1);
 		for (Row row : rows) {
 			digest.update(row.name().getBytes(StandardCharsets.UTF_8));
 			digest.update((byte) 0);

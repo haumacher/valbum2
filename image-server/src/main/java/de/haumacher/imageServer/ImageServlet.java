@@ -1169,6 +1169,8 @@ public class ImageServlet extends HttpServlet {
 			return places == null ? -1 : places.epoch();
 		}, _cache::hasBackground);
 		_index.pipeline().addStep(_searchIndex);
+		// A person is found where recognised too, see issue #341.
+		_searchIndex.setFaces(_faces.recognition().faceStore());
 		// The vectors of the content search, where the space has it on, see issue #257.
 		_content = new ContentIndex(_basePath, this::lookupOrSkip, config != null && config.isContentEnabled());
 		// Their index, fed from each album's cache whenever the step writes it, see issue #264.
@@ -7506,7 +7508,7 @@ public class ImageServlet extends HttpServlet {
 		if (shown == null) {
 			return null;
 		}
-		Resource answer = folderAnswer(shown, path, caller, clearance, viewAs);
+		Resource answer = folderAnswer(shown, path, caller, clearance, viewAs, candidatesAsked(context));
 		return stacked(PhotoSearch.partial(localized(withRights(answer, _auth.rights(caller, path)), context)), path);
 	}
 
@@ -8318,7 +8320,7 @@ public class ImageServlet extends HttpServlet {
 				return null;
 			}
 		}
-		Resource answer = folderAnswer(resource, pathInfo, caller, clearance, viewAs);
+		Resource answer = folderAnswer(resource, pathInfo, caller, clearance, viewAs, candidatesAsked(context));
 		// A saved search answers its photographs slim, see ImagePart#isPartial().
 		return stacked(PhotoSearch.partial(localized(withRights(answer, _auth.rights(caller, pathInfo)), context)),
 			pathInfo);
@@ -8515,6 +8517,11 @@ public class ImageServlet extends HttpServlet {
 				// What an album answer hides is hidden here too: a single photograph carries the
 				// tags of issue #125 in the cached object, and they are the members' business.
 				resource = Faces.withoutTags((ImagePart) resource);
+			} else if (resource instanceof ImagePart) {
+				// And what it shows is shown here too: the faces, their suggestions and candidates,
+				// as the album answer derives them, so that a photograph opened from a search is
+				// described like one opened in its album (issue #341).
+				resource = withOwnFaces((ImagePart) resource, pathInfo, caller, viewAs, candidatesAsked(context));
 			}
 			if (resource instanceof ImagePart && !Faces.maySee(_auth, caller, viewAs)) {
 				// The labels are the members' bookkeeping too, see issue #213.
@@ -11640,7 +11647,7 @@ public class ImageServlet extends HttpServlet {
 		Resource stored = _cache.lookup(folderPath);
 		int viewAs = Privacy.PRIVATE;
 		int clearance = Math.min(_auth.clearance(caller, folderPath), viewAs);
-		Resource answer = folderAnswer(stored, folderPath, caller, clearance, viewAs);
+		Resource answer = folderAnswer(stored, folderPath, caller, clearance, viewAs, candidatesAsked(context));
 		serveJson(context.response(), stacked(
 			PhotoSearch.partial(localized(withRights(answer, _auth.rights(caller, folderPath)), context)), folderPath));
 	}
@@ -11652,7 +11659,30 @@ public class ImageServlet extends HttpServlet {
 	 * @param resource
 	 *        What the cache holds, the inbox rule already applied; never modified.
 	 */
+	/**
+	 * The parameter that asks an album answer or the description of a photograph for the
+	 * {@link de.haumacher.imageServer.shared.model.FaceInfo#getCandidates() candidates} of its faces
+	 * (issue #341): <code>candidates=true</code>. They are judged per answer, so they are answered
+	 * only where a screen shows them (a face's sheet, the persons editor), never to a plain listing.
+	 */
+	public static final String CANDIDATES_PARAMETER = "candidates";
+
+	/** Whether the given request asks for the candidates of the faces, see {@link #CANDIDATES_PARAMETER}. */
+	private static boolean candidatesAsked(Context context) {
+		String value = context.getParameter(CANDIDATES_PARAMETER);
+		return "true".equals(value) || "1".equals(value);
+	}
+
 	private Resource folderAnswer(Resource resource, PathInfo pathInfo, Caller caller, int clearance, int viewAs) {
+		return folderAnswer(resource, pathInfo, caller, clearance, viewAs, false);
+	}
+
+	/**
+	 * The answer of a folder for the given caller, with the candidates of its faces where
+	 * <code>candidates</code> is set, see {@link #CANDIDATES_PARAMETER}.
+	 */
+	private Resource folderAnswer(Resource resource, PathInfo pathInfo, Caller caller, int clearance, int viewAs,
+			boolean candidates) {
 		int minRating = _auth.minRating(caller, pathInfo, viewAs);
 		String label = _auth.photoLabel(caller);
 		if (PhotoCollections.holdsReferences(resource)) {
@@ -11662,7 +11692,7 @@ public class ImageServlet extends HttpServlet {
 			// files are its own.
 			AlbumInfo resolved = resolveReferences((AlbumInfo) resource, pathInfo, caller, viewAs);
 			Resource answer = _privacy.filter(resolved, pathInfo, clearance, minRating, label);
-			return withLabels(withOwnFaces(answer, pathInfo, caller, viewAs), caller, viewAs);
+			return withLabels(withOwnFaces(answer, pathInfo, caller, viewAs, candidates), caller, viewAs);
 		}
 		if (PhotoSearch.isSearch(resource)) {
 			// Every match as the caller would be answered it in its own album, then a link's own
@@ -11674,7 +11704,7 @@ public class ImageServlet extends HttpServlet {
 			return withLabels(answer, caller, viewAs);
 		}
 		Resource answer = _privacy.filter(resource, pathInfo, clearance, minRating, label);
-		answer = withLabels(withFaces(answer, pathInfo, caller, viewAs), caller, viewAs);
+		answer = withLabels(withFaces(answer, pathInfo, caller, viewAs, true, candidates), caller, viewAs);
 		if (answer instanceof ListingInfo) {
 			answer = withCollectionCovers((ListingInfo) answer, pathInfo, caller, viewAs, label);
 		}
@@ -11686,16 +11716,16 @@ public class ImageServlet extends HttpServlet {
 	 * references, see issue #307: a resolved reference carries the faces its own album answers, and
 	 * the faces of this folder are derived for this folder's files alone.
 	 */
-	private Resource withOwnFaces(Resource answer, PathInfo pathInfo, Caller caller, int viewAs) {
+	private Resource withOwnFaces(Resource answer, PathInfo pathInfo, Caller caller, int viewAs, boolean candidates) {
 		if (!(answer instanceof AlbumInfo) || !Faces.maySee(_auth, caller, viewAs)) {
-			return withFaces(answer, pathInfo, caller, viewAs);
+			return withFaces(answer, pathInfo, caller, viewAs, true, candidates);
 		}
 		AlbumInfo album = (AlbumInfo) answer;
 		AlbumInfo own = PhotoCollections.ownOnly(album);
 		if (own == album) {
-			return withFaces(answer, pathInfo, caller, viewAs);
+			return withFaces(answer, pathInfo, caller, viewAs, true, candidates);
 		}
-		Resource faced = withFaces(own, pathInfo, caller, viewAs);
+		Resource faced = withFaces(own, pathInfo, caller, viewAs, true, candidates);
 		if (faced == own || !(faced instanceof AlbumInfo)) {
 			return answer;
 		}
@@ -12140,6 +12170,15 @@ public class ImageServlet extends HttpServlet {
 	 * (<code>whole</code>), or some of its photographs, see {@link FaceIndex#derive(AlbumInfo, File, PeopleStore, boolean)}.
 	 */
 	private Resource withFaces(Resource answer, PathInfo pathInfo, Caller caller, int viewAs, boolean whole) {
+		return withFaces(answer, pathInfo, caller, viewAs, whole, false);
+	}
+
+	/**
+	 * {@link #withFaces(Resource, PathInfo, Caller, int, boolean)} with the candidates of the faces
+	 * where <code>candidates</code> is set, see {@link #CANDIDATES_PARAMETER}.
+	 */
+	private Resource withFaces(Resource answer, PathInfo pathInfo, Caller caller, int viewAs, boolean whole,
+			boolean candidates) {
 		if (!(answer instanceof AlbumInfo)) {
 			return answer;
 		}
@@ -12153,7 +12192,7 @@ public class ImageServlet extends HttpServlet {
 			return album;
 		}
 		File folder = pathInfo.toFile();
-		AlbumInfo result = _faces.derive(album, folder, _people, whole);
+		AlbumInfo result = _faces.derive(album, folder, _people, whole, candidates);
 		if (result.isFacesPending()) {
 			// Whatever is not looked at yet is queued -- after the answer was built, so that what
 			// the answer says about itself is what it was built from. It never waits for the work,
@@ -12161,6 +12200,25 @@ public class ImageServlet extends HttpServlet {
 			_faces.queue(folder);
 		}
 		return result;
+	}
+
+	/**
+	 * The given photograph with its faces as its album answers them (issue #341), the photograph
+	 * itself where there are none: an album of this photograph alone, derived as a search derives the
+	 * photographs it found ({@link FaceIndex#derive(AlbumInfo, File, PeopleStore, boolean)}, the
+	 * album's prototypes left alone).
+	 */
+	private ImagePart withOwnFaces(ImagePart image, PathInfo pathInfo, Caller caller, int viewAs, boolean candidates) {
+		AlbumInfo alone = AlbumInfo.create();
+		alone.addPart(image);
+		Resource faced = withFaces(alone, pathInfo.parent(), caller, viewAs, false, candidates);
+		if (faced instanceof AlbumInfo) {
+			ImagePart result = Crops.findImage((AlbumInfo) faced, image.getName());
+			if (result != null) {
+				return result;
+			}
+		}
+		return image;
 	}
 
 	/**

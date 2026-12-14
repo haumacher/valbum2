@@ -180,6 +180,7 @@ public final class MeasureFaceStore {
 		}
 
 		scans(frequent);
+		searches(rare, medium, frequent);
 
 		for (String person : List.of(rare, frequent)) {
 			naming(person);
@@ -210,6 +211,102 @@ public final class MeasureFaceStore {
 		busy("while everything is judged again", rareFace);
 		heap();
 		close();
+		albumAnswers();
+	}
+
+	/**
+	 * The album answer of slice 3 of issue #341 for albums of 50, 500 and 5 000 faces, written to
+	 * disk as the server writes them: from the store, and judged from the album's caches as before.
+	 */
+	private void albumAnswers() throws Exception {
+		de.haumacher.imageServer.faces.FaceDetection
+			.setDetector(preview -> new de.haumacher.imageServer.faces.FaceDetection.Result(1, 1, List.of()));
+		_index = SpaceIndex.open(_root);
+		de.haumacher.imageServer.faces.FaceIndex faces = new de.haumacher.imageServer.faces.FaceIndex(_root, true, _index);
+		faces.recognition().faceStore().settle();
+		List<Recognition.Prototype> prototypes = new ArrayList<>();
+		for (int album = 0; album < _albums; album++) {
+			for (int photo = 0; photo < _photosPerAlbum; photo++) {
+				for (int n = 0; n < _truth.get(album).get(photo).size(); n++) {
+					float[] vector = _vectors.get(album).get(photo).get(n);
+					if (vector != null && _states.get(album).get(photo).get(n) == FaceState.CONFIRMED) {
+						prototypes.add(new Recognition.Prototype(_truth.get(album).get(photo).get(n), vector));
+					}
+				}
+			}
+		}
+		de.haumacher.imageServer.faces.FaceIndex judged = new de.haumacher.imageServer.faces.FaceIndex(_root, true);
+		judged.recognition().put(new File(_root.toFile(), "prototypes"), prototypes);
+		for (int count : new int[] { 50, 500, 5000 }) {
+			String name = "answer" + count;
+			File folder = writeAlbum(name, count);
+			faces.recognition().refresh(folder);
+			faces.recognition().faceStore().settle();
+			AlbumInfo album = sidecar(folder);
+			faces.derive(album, folder, null);
+			for (int round = 0; round < 4; round++) {
+				int reads = faces.cacheReads();
+				long judgements = Recognition.judgements();
+				long t = System.nanoTime();
+				faces.derive(album, folder, null, true, false);
+				long t1 = System.nanoTime();
+				long judgedPlain = Recognition.judgements() - judgements;
+				faces.derive(album, folder, null, true, true);
+				long t2 = System.nanoTime();
+				int rows = faces.recognition().faceStore().facesOf(name).size();
+				long t3 = System.nanoTime();
+				judged.derive(album, folder, null, true, true);
+				long t4 = System.nanoTime();
+				System.out.printf("album of %d faces: plain from the store %.1f ms (%s, %d photographs judged), with candidates "
+					+ "%.1f ms (its rows alone %.1f ms for %d); judged from the caches with candidates, as before, %.1f ms%n",
+					count, (t1 - t) / 1e6, faces.cacheReads() == reads ? "no cache read" : "CACHE READ", judgedPlain,
+					(t2 - t1) / 1e6, (t3 - t2) / 1e6, rows, (t4 - t3) / 1e6);
+			}
+		}
+		judged.shutdown();
+		faces.shutdown();
+		_index.close();
+	}
+
+	/** Writes an album of about the given number of faces as the server writes one, see TestFaceStore. */
+	private File writeAlbum(String name, int count) throws Exception {
+		File folder = new File(_root.toFile(), name);
+		folder.mkdirs();
+		de.haumacher.imageServer.upload.HashCache hashes = new de.haumacher.imageServer.upload.HashCache(folder);
+		FaceCache cache = new FaceCache(folder);
+		AlbumInfo info = AlbumInfo.create();
+		int made = 0;
+		for (int photo = 0; made < count; photo++) {
+			String file = String.format("IMG_%05d.jpg", photo);
+			byte[] contents = (name + "/" + file).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+			Files.write(new File(folder, file).toPath(), contents);
+			String hash = de.haumacher.imageServer.upload.HashCache.sha256(contents);
+			hashes.put(new File(folder, file), hash);
+			List<FaceCache.Face> found = new ArrayList<>();
+			for (int n = 0; n < 1 + photo % 4 && made < count; n++, made++) {
+				float[] vector = _random.nextDouble() < 0.6 ? around(_centres[_random.nextInt(_persons)], NOISE) : gauss();
+				found.add(new FaceCache.Face(0.02 + 0.24 * n, 0.1, 0.2, 0.2, 0.99, vector));
+			}
+			cache.put(hash, found);
+			// As the detection writes it down, see issue #142.
+			cache.putExif(hash, 1);
+			info.addPart(ImagePart.create().setName(file));
+		}
+		hashes.flush();
+		cache.flush();
+		try (java.io.Writer out = Files.newBufferedWriter(new File(folder, "index.json").toPath());
+				de.haumacher.msgbuf.json.JsonWriter json =
+					new de.haumacher.msgbuf.json.JsonWriter(new de.haumacher.msgbuf.server.io.WriterAdapter(out))) {
+			info.writeTo(json);
+		}
+		return folder;
+	}
+
+	private static AlbumInfo sidecar(File folder) throws IOException {
+		try (java.io.Reader in = Files.newBufferedReader(new File(folder, "index.json").toPath())) {
+			return (AlbumInfo) de.haumacher.imageServer.shared.model.Resource.readResource(
+				new de.haumacher.msgbuf.json.JsonReader(new de.haumacher.msgbuf.server.io.ReaderAdapter(in)));
+		}
 	}
 
 	/**
@@ -241,6 +338,89 @@ public final class MeasureFaceStore {
 			put(face[0]);
 			store().settle();
 		}
+	}
+
+	/**
+	 * The search of slice 2 of issue #341: the person criterion through {@link SearchIndex}, as the
+	 * search request asks it (the album of every match then filters it, which is not measured here),
+	 * and the persons of the options of the whole library.
+	 */
+	private void searches(String rare, String medium, String frequent) {
+		SearchIndex search = new SearchIndex(_root, _index, path -> null, () -> -1, () -> true);
+		search.setSyncOnRequest(Boolean.FALSE);
+		search.setFaces(store());
+		PathInfo root = new PathInfo(_root);
+		for (String person : List.of(rare, medium, frequent)) {
+			de.haumacher.imageServer.shared.model.SearchQuery query = TestSavedSearch.and(TestSavedSearch.person(person));
+			for (int round = 0; round < 4; round++) {
+				long t = System.nanoTime();
+				int found = search.find(root, query, null, SearchIndex.Visibility.ALL).size();
+				System.out.printf("search %s: %d photographs in %.1f ms%n", person, found, (System.nanoTime() - t) / 1e6);
+			}
+		}
+		de.haumacher.imageServer.shared.model.SearchQuery not = TestSavedSearch.and(
+			de.haumacher.imageServer.shared.model.SearchNot.create().setCriterion(TestSavedSearch.person(frequent)));
+		for (int round = 0; round < 4; round++) {
+			long t = System.nanoTime();
+			int found = search.find(root, not, null, SearchIndex.Visibility.ALL).size();
+			System.out.printf("search not %s: %d photographs in %.1f ms%n", frequent, found, (System.nanoTime() - t) / 1e6);
+		}
+		for (int round = 0; round < 4; round++) {
+			long t = System.nanoTime();
+			List<Long> ids = new ArrayList<>();
+			for (PhotoSearch.Match match : search.find(root, null, null, SearchIndex.Visibility.ALL)) {
+				ids.add(Long.valueOf(match.getId()));
+			}
+			long t1 = System.nanoTime();
+			SearchIndex.Facets facets = search.facets(ids);
+			System.out.printf("options of the root: %d persons of %d photographs in %.1f ms (the photographs %.1f ms)%n",
+				facets._persons.size(), ids.size(), (System.nanoTime() - t) / 1e6, (t1 - t) / 1e6);
+		}
+		options(search, root);
+		search.close();
+	}
+
+	/**
+	 * The persons the options offer to a caller who sees a twentieth of the library (the photographs
+	 * of the first 40 albums public, the rest private), at the root and in one album; with the persons
+	 * found by a join of the rows and person by person.
+	 */
+	private void options(SearchIndex search, PathInfo root) {
+		_index.write(connection -> {
+			try (Statement statement = connection.createStatement()) {
+				statement.executeUpdate("UPDATE photos SET privacy = 2");
+				statement.executeUpdate("UPDATE photos SET privacy = 0 WHERE album IN "
+					+ "(SELECT id FROM albums WHERE path < 'album0040')");
+			}
+		});
+		SearchIndex.Visibility guest = new SearchIndex.Visibility(de.haumacher.imageServer.auth.Privacy.PUBLIC,
+			de.haumacher.imageServer.auth.Ratings.MIN, "");
+		PathInfo album = new PathInfo(_root, Paths.get("album0500"));
+		for (Object[] what : new Object[][] { { "root, a twentieth visible", root, guest },
+			{ "one album, all visible", album, SearchIndex.Visibility.ALL },
+			{ "root, all visible", root, SearchIndex.Visibility.ALL } }) {
+			for (int joinRows : new int[] { Integer.MAX_VALUE, 0 }) {
+				SearchIndex.JOIN_ROWS = joinRows;
+				for (int round = 0; round < 3; round++) {
+					long t = System.nanoTime();
+					List<Long> ids = new ArrayList<>();
+					for (PhotoSearch.Match match : search.find((PathInfo) what[1], null, null, (SearchIndex.Visibility) what[2])) {
+						ids.add(Long.valueOf(match.getId()));
+					}
+					long t1 = System.nanoTime();
+					int persons = search.facets(ids)._persons.size();
+					System.out.printf("options of %s (%s): %d persons of %d photographs in %.1f ms (the photographs %.1f ms)%n",
+						what[0], joinRows == 0 ? "person by person" : "joined", persons, ids.size(),
+						(System.nanoTime() - t) / 1e6, (t1 - t) / 1e6);
+				}
+			}
+		}
+		SearchIndex.JOIN_ROWS = 8192;
+		_index.write(connection -> {
+			try (Statement statement = connection.createStatement()) {
+				statement.executeUpdate("UPDATE photos SET privacy = 0");
+			}
+		});
 	}
 
 	/** The plan of the lookup joined to the photographs of the search. */

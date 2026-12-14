@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -335,6 +336,35 @@ public class Recognition {
 		return _faces;
 	}
 
+	/**
+	 * The path of the given folder relative to the root of the space, as the face store names its
+	 * albums; <code>null</code> outside it or for a recognition in memory alone.
+	 */
+	public String pathOf(File folder) {
+		return _store == null ? null : relative(folder);
+	}
+
+	/**
+	 * Whether the face store holds the faces of the given folder as read from its files at the given
+	 * {@link #stampOf(File) stamp}: the stamp the background (or a read of the album's own files)
+	 * recorded, and faces stored with it. What the album answer asks before it answers from the store
+	 * (issue #341), see {@link FaceIndex#derive(AlbumInfo, File, PeopleStore)}.
+	 */
+	public synchronized boolean holds(File folder, long stamp) {
+		String path = pathOf(folder);
+		if (path == null || stamp == UNVERIFIED) {
+			return false;
+		}
+		Long known = _stamps.get(path);
+		return known != null && known.longValue() == stamp && _facesHash.containsKey(path);
+	}
+
+	/** The hash of the faces the face store holds of the given folder, <code>null</code> for none. */
+	public synchronized Long facesHash(File folder) {
+		String path = pathOf(folder);
+		return path == null ? null : _facesHash.get(path);
+	}
+
 	/** Whether the faces are kept at the moment, see {@link FaceStore}. */
 	private boolean facesActive() {
 		return _faces != null && _faces.isActive();
@@ -345,6 +375,8 @@ public class Recognition {
 		if (_store == null) {
 			return;
 		}
+		// Faces of a layout before this build's count as not read, see FaceStore#ROWS_KEY.
+		_faces.upgrade();
 		String model = FaceDetection.MODEL;
 		Map<String, Long> stamps = new HashMap<>();
 		Map<String, Long> facesHash = new HashMap<>();
@@ -624,23 +656,34 @@ public class Recognition {
 		if (!same) {
 			changed();
 		}
+		// The work this hands to the background is recorded in the same transaction as the album,
+		// see FaceStore#PENDING_KEY.
+		String token = !same && facesActive() ? _faces.newToken() : null;
+		boolean recorded = false;
 		try {
-			keep(folder, prototypes, same, faces, stamp, model);
+			recorded = keep(folder, prototypes, same, faces, stamp, model, token);
 		} finally {
 			if (!same && _faces != null) {
 				// Whatever the index made of it: the recognition in memory changed, and so may the
 				// matches of every other album.
-				_faces.prototypesChanged(added(prototypes, previous), added(previous, prototypes));
+				_faces.prototypesChanged(added(prototypes, previous), added(previous, prototypes), token, recorded);
 			}
 		}
 	}
 
-	/** Writes what {@link #put(File, List, FaceStore.Album, long)} remembered through to the index. */
-	private void keep(File folder, List<Prototype> prototypes, boolean same, FaceStore.Album faces, long stamp,
-			String model) {
+	/**
+	 * Writes what {@link #put(File, List, FaceStore.Album, long)} remembered through to the index.
+	 *
+	 * @param token
+	 *        The token of the work the change hands to the background, written in the same
+	 *        transaction; <code>null</code> for none.
+	 * @return Whether the token was committed with the album.
+	 */
+	private boolean keep(File folder, List<Prototype> prototypes, boolean same, FaceStore.Album faces, long stamp,
+			String model, String token) {
 		String path = _store == null ? null : relative(folder);
 		if (path == null) {
-			return;
+			return false;
 		}
 		boolean keepFaces = faces != null && facesActive();
 		Long knownFaces = _facesHash.get(path);
@@ -649,11 +692,11 @@ public class Recognition {
 		if (known == null && prototypes.isEmpty() && stamp == UNVERIFIED && (!keepFaces || faces.isEmpty())) {
 			// Nothing to keep, and nothing anybody checked: an album the index does not know is one
 			// not read yet anyway.
-			return;
+			return false;
 		}
 		long stored = stamp != UNVERIFIED ? stamp : (same && known != null ? known.longValue() : UNVERIFIED);
 		if (same && sameFaces && known != null && known.longValue() == stored) {
-			return;
+			return false;
 		}
 		_stamps.put(path, Long.valueOf(stored));
 		FaceStore.Album written = keepFaces && !sameFaces ? faces : null;
@@ -667,6 +710,9 @@ public class Recognition {
 				if (written != null) {
 					_faces.writeAlbum(connection, path, written, match, result);
 				}
+				if (token != null) {
+					FaceStore.writeToken(connection, token);
+				}
 			});
 			if (committed && written != null) {
 				_facesHash.put(path, Long.valueOf(written.hash()));
@@ -678,6 +724,7 @@ public class Recognition {
 			_stamps.remove(path);
 			_facesHash.remove(path);
 		}
+		return committed && token != null;
 	}
 
 	/** The prototypes of the first list that the second does not hold, each as often as it is missing. */
@@ -765,11 +812,10 @@ public class Recognition {
 			}
 		}
 		String path = _store == null ? null : relative(folder);
-		if (path != null) {
-			remove(path, false);
-		}
+		String token = gone != null && facesActive() ? _faces.newToken() : null;
+		boolean recorded = path != null && remove(path, false, token);
 		if (gone != null && _faces != null) {
-			_faces.prototypesChanged(Collections.emptyList(), gone);
+			_faces.prototypesChanged(Collections.emptyList(), gone, token, recorded);
 		}
 	}
 
@@ -792,28 +838,38 @@ public class Recognition {
 				}
 			}
 		}
-		if (_store != null) {
-			remove(path, true);
-		}
+		String token = !gone.isEmpty() && facesActive() ? _faces.newToken() : null;
+		boolean recorded = _store != null && remove(path, true, token);
 		if (!gone.isEmpty() && _faces != null) {
-			_faces.prototypesChanged(Collections.emptyList(), gone);
+			_faces.prototypesChanged(Collections.emptyList(), gone, token, recorded);
 		}
 	}
 
-	/** Forgets what the index holds of the album at the given path, and of the albums below it. */
-	private synchronized void remove(String path, boolean tree) {
+	/**
+	 * Forgets what the index holds of the album at the given path, and of the albums below it.
+	 *
+	 * @param token
+	 *        The token of the work this hands to the background, written in the same transaction;
+	 *        <code>null</code> for none.
+	 * @return Whether the token was committed with the removal.
+	 */
+	private synchronized boolean remove(String path, boolean tree, String token) {
 		String below = path.isEmpty() ? "" : path + "/";
 		_stamps.keySet().removeIf(known -> known.equals(path) || (tree && (path.isEmpty() || known.startsWith(below))));
 		_facesHash.keySet().removeIf(known -> known.equals(path) || (tree && (path.isEmpty() || known.startsWith(below))));
 		synchronized (_faces.lock()) {
-			removeLocked(path, tree);
+			boolean committed = removeLocked(path, tree, token);
 			// The rows went with the albums (ON DELETE CASCADE); their vectors go after them.
 			_faces.albumsRemoved(path, tree);
+			return committed && token != null;
 		}
 	}
 
-	private void removeLocked(String path, boolean tree) {
-		_store.write(connection -> {
+	private boolean removeLocked(String path, boolean tree, String token) {
+		return _store.write(connection -> {
+			if (token != null) {
+				FaceStore.writeToken(connection, token);
+			}
 			if (tree && path.isEmpty()) {
 				try (Statement delete = connection.createStatement()) {
 					delete.executeUpdate("DELETE FROM face_albums");
@@ -1434,6 +1490,14 @@ public class Recognition {
 		}
 	}
 
+	/** How many photographs were judged in this process, see {@link #judgements()}. */
+	private static final AtomicLong JUDGEMENTS = new AtomicLong();
+
+	/** How many photographs {@link #judge(Match, List, int)} judged in this process; for the tests. */
+	public static long judgements() {
+		return JUDGEMENTS.get();
+	}
+
 	/**
 	 * One face of a photograph as the rule takes it, see {@link #judge(Match, List, int)}.
 	 *
@@ -1471,6 +1535,7 @@ public class Recognition {
 	 *         about. A rejected face is never suggested anybody.
 	 */
 	public static List<Assignment> judge(Match match, List<Judged> faces, int count) {
+		JUDGEMENTS.incrementAndGet();
 		Set<String> confirmed = new LinkedHashSet<>();
 		for (Judged face : faces) {
 			if (face.state() == FaceState.CONFIRMED && !face.person().isEmpty()) {

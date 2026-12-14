@@ -71,10 +71,13 @@ String guessLabel(String name) => "$name?";
 
 /// Who the given face is guessed to be, best first, at most two (issue #340).
 ///
-/// The server's [FaceInfo.candidates]; an answer of an older server carries
-/// none, and there the suggestion of issue #127 alone stands. A confirmed face
-/// is no guess, and a person the face was rejected for never is one.
-List<String> guessesOf(FaceInfo face) {
+/// The server's [FaceInfo.candidates], or the given [candidates] where the
+/// screen asked for them apart (the server answers them only where they are
+/// asked for, issue #341); where there are none — an older server, a plain
+/// answer, an answer still on its way — the suggestion of issue #127 alone
+/// stands. A confirmed face is no guess, and a person the face was rejected
+/// for never is one.
+List<String> guessesOf(FaceInfo face, [List<FaceCandidate>? candidates]) {
   if (face.state == FaceState.confirmed || face.state == FaceState.notAFace) {
     return const [];
   }
@@ -83,7 +86,7 @@ List<String> guessesOf(FaceInfo face) {
   if (face.state == FaceState.undecided && face.person.isNotEmpty) {
     result.add(face.person);
   }
-  for (var candidate in face.candidates) {
+  for (var candidate in candidates ?? face.candidates) {
     var id = candidate.person;
     if (id.isEmpty || id == rejected || result.contains(id)) {
       continue;
@@ -101,8 +104,13 @@ List<String> guessesOf(FaceInfo face) {
 /// the first of most of its faces. A tie goes to the person guessed for more
 /// faces at all, and then to the one guessed first in the group's order — the
 /// similarity itself never reaches the app.
-List<String> groupGuesses(Iterable<FaceInfo> faces, {String first = ""}) {
-  var guesses = [for (var face in faces) guessesOf(face)];
+///
+/// The candidates of each face as [candidatesOf] answers them, see [guessesOf].
+List<String> groupGuesses(Iterable<FaceInfo> faces,
+    {String first = "", List<FaceCandidate>? Function(FaceInfo)? candidatesOf}) {
+  var guesses = [
+    for (var face in faces) guessesOf(face, candidatesOf?.call(face)),
+  ];
   String? best(String excluded) {
     var leads = <String, int>{};
     var any = <String, int>{};

@@ -306,7 +306,8 @@ public class TestFacePrototypes extends FacesTestCase {
 		try (SpaceIndex store = SpaceIndex.open(_base)) {
 			assertTrue(store.write(connection -> {
 				try (Statement statement = connection.createStatement()) {
-					// The faces of issue #341 refer to the albums of the prototypes.
+					// The faces and photographs of issue #341 refer to the albums of the prototypes.
+					statement.execute("DROP TABLE IF EXISTS face_photos");
 					statement.execute("DROP TABLE IF EXISTS faces");
 					statement.execute("DROP TABLE face_prototypes");
 					statement.execute("DROP TABLE face_albums");

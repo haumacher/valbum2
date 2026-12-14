@@ -3,9 +3,10 @@
 /// A face that was *confirmed* as somebody carries a hover region over the
 /// picture: the mouse resting on it is answered with the person's name, and
 /// the box is faintly outlined while it is there. A suggestion of issue #127
-/// is not a decision and names nobody, a face nobody decided about names
-/// nobody, and a share link is told nothing at all — who somebody is, is
-/// bookkeeping among the members of a space (issue #96).
+/// carries one too and asks "Anna?" (issue #341, see
+/// `viewer_face_guess_test.dart`), a face nobody decided about and nobody is
+/// recognised as names nobody, and a share link is told nothing at all — who
+/// somebody is, is bookkeeping among the members of a space (issue #96).
 ///
 /// The region is a hover region and nothing else: the tap, the drag, the pinch
 /// and the long press of the viewer go through it as if it were not there.
@@ -51,9 +52,9 @@ FaceInfo faceOf(
 
 /// The photograph the tests look at: 2000 x 1000, three boxes.
 ///
-/// Face `0` is Anna and is confirmed — the one region that is drawn. Face `1`
-/// is the suggestion of issue #127 for the same person, face `2` is a box
-/// nobody said anything about.
+/// Face `0` is Anna and is confirmed. Face `1` is the suggestion of issue #127
+/// for the same person, whose region asks "Anna?" (issue #341); face `2` is a
+/// box nobody said anything about.
 ImagePart facesImage({
   Orientation orientation = Orientation.identity,
   String knownPerson = "p-anna",
@@ -134,10 +135,10 @@ void main() {
     var asked = <String>[];
     await pumpFaces(tester, facesImage(), client: peopleClient(asked));
 
-    // Exactly one region: the confirmation. The suggestion of face 1 is what a
-    // recogniser believes and says nothing here, face 2 names nobody at all.
+    // The confirmation and the suggestion of face 1, which asks "Anna?" (see
+    // viewer_face_guess_test.dart); face 2 names nobody at all.
     expect(regionOf(0), findsOneWidget);
-    expect(regionOf(1), findsNothing);
+    expect(regionOf(1), findsOneWidget);
     expect(regionOf(2), findsNothing);
     expect(asked, hasLength(1));
 

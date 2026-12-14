@@ -322,16 +322,33 @@ public abstract class FacesTestCase extends TestCase {
 	 * index of the space (issue #264) left out, which the server writes as it reads.
 	 */
 	protected Map<String, String> hashes() throws Exception {
-		Map<String, String> result = new LinkedHashMap<>();
-		try (Stream<Path> files = Files.walk(_base)) {
-			for (Path path : (Iterable<Path>) files.sorted()::iterator) {
-				String relative = _base.relativize(path).toString();
-				if (relative.contains(PreviewCache.CACHE_DIRECTORY_NAME) || Files.isDirectory(path)
-					|| path.startsWith(de.haumacher.imageServer.index.SpaceIndex.directoryOf(_base))) {
-					continue;
-				}
-				result.put(relative, hash(path));
+		// Not even walked into: the background writes the index's files while it is read (issue
+		// #341), and a file listed may be gone when it is looked at.
+		Path index = de.haumacher.imageServer.index.SpaceIndex.directoryOf(_base);
+		java.util.List<Path> paths = new ArrayList<>();
+		Files.walkFileTree(_base, new java.nio.file.SimpleFileVisitor<Path>() {
+			@Override
+			public java.nio.file.FileVisitResult preVisitDirectory(Path dir,
+					java.nio.file.attribute.BasicFileAttributes attributes) {
+				return dir.equals(index) ? java.nio.file.FileVisitResult.SKIP_SUBTREE
+					: java.nio.file.FileVisitResult.CONTINUE;
 			}
+
+			@Override
+			public java.nio.file.FileVisitResult visitFile(Path file,
+					java.nio.file.attribute.BasicFileAttributes attributes) {
+				paths.add(file);
+				return java.nio.file.FileVisitResult.CONTINUE;
+			}
+		});
+		paths.sort(null);
+		Map<String, String> result = new LinkedHashMap<>();
+		for (Path path : paths) {
+			String relative = _base.relativize(path).toString();
+			if (relative.contains(PreviewCache.CACHE_DIRECTORY_NAME)) {
+				continue;
+			}
+			result.put(relative, hash(path));
 		}
 		return result;
 	}

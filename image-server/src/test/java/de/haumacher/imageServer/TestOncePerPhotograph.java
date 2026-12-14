@@ -158,7 +158,11 @@ public class TestOncePerPhotograph extends FacesTestCase {
 	}
 
 	private List<FaceInfo> faces(String folder, String name) throws Exception {
-		ImagePart image = image(album("/" + folder + "/", _adminToken), name);
+		// With the guesses, which an answer carries where they are asked for (issue #341).
+		FakeResponse response = get("/" + folder + "/", "json", _adminToken, TestFaceCandidates.ASKED);
+		assertEquals(response.body(), 200, response.status());
+		ImagePart image = image((de.haumacher.imageServer.shared.model.AlbumInfo) de.haumacher.imageServer.shared.model.Resource
+			.readResource(reader(response.body())), name);
 		assertFalse("No face in '" + folder + "/" + name + "'.", image.getFaces().isEmpty());
 		return image.getFaces();
 	}

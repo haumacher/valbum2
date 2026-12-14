@@ -2179,8 +2179,13 @@ class VAlbumClient {
   /// What a search answers of a photograph is partial ([ImagePart.partial],
   /// issue #243); the viewer asks this for the photograph it shows. A refusal
   /// is thrown with the server's own sentence.
-  Future<ImagePart> imageDescription(String imageUrl) async {
-    var url = "$imageUrl?type=json";
+  ///
+  /// With [candidates], the faces carry the persons each looks most like
+  /// ([FaceInfo.candidates], issue #340): the server judges them only where
+  /// they are asked for (issue #341), so only a screen that shows them asks.
+  Future<ImagePart> imageDescription(String imageUrl,
+      {bool candidates = false}) async {
+    var url = "$imageUrl?type=json${candidates ? "&$candidatesParameter" : ""}";
     var response = await _http.get(Uri.parse(url), headers: authHeaders);
     if (response.statusCode >= 300) {
       throw failure(
@@ -2195,6 +2200,31 @@ class VAlbumClient {
     }
     return resource;
   }
+
+  /// The album at [path] with the persons each face looks most like
+  /// ([FaceInfo.candidates], issue #340), for the persons editor; never
+  /// cached, the album itself is.
+  ///
+  /// The server judges the candidates only where they are asked for (issue
+  /// #341): a plain answer carries the suggestions alone. `null` where the
+  /// answer is no album; a refusal is thrown with the server's own sentence.
+  Future<AlbumInfo?> albumCandidates(List<String> path) async {
+    var url = "${jsonUrl(path)}&$candidatesParameter";
+    var response = await _http.get(Uri.parse(url), headers: authHeaders);
+    if (response.statusCode >= 300) {
+      throw failure(
+        response.statusCode,
+        response.body,
+        platformMessages.doingAsking("'$url'"),
+      );
+    }
+    var resource = Resource.read(JsonReader.fromString(response.body));
+    return resource is AlbumInfo ? resource : null;
+  }
+
+  /// The query parameter that asks for the candidates of the faces, see
+  /// [albumCandidates].
+  static const String candidatesParameter = "candidates=true";
 
   /// Deletes the named entries of the folder at [path], see issue #109.
   ///

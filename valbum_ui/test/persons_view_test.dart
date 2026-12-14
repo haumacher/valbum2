@@ -167,6 +167,16 @@ int albumFetches(List<http.Request> requests) => requests
     .where((request) =>
         request.method == "GET" &&
         request.url.queryParameters["type"] == "json" &&
+        !request.url.queryParameters.containsKey("candidates") &&
+        pathOf(request) == "/valbum/data/")
+    .length;
+
+/// How often the editor asked for the guesses of the album's faces (issue
+/// #341), see [albumFetches].
+int candidateFetches(List<http.Request> requests) => requests
+    .where((request) =>
+        request.method == "GET" &&
+        request.url.queryParameters["candidates"] == "true" &&
         pathOf(request) == "/valbum/data/")
     .length;
 

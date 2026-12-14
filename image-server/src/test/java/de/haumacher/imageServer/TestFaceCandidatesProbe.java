@@ -50,7 +50,7 @@ public class TestFaceCandidatesProbe extends TestFaceCandidates {
 
 		tag(ELSEWHERE, assignment(C, 0, "", "NOT_A_FACE"));
 
-		AlbumInfo album = album("/" + ELSEWHERE + "/", _adminToken);
+		AlbumInfo album = asked("/" + ELSEWHERE + "/");
 		ImagePart image = image(album, C);
 		for (FaceInfo face : image.getFaces()) {
 			assertEquals("An ignored face has no guesses.", List.of(), candidates(face));
