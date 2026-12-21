@@ -9,14 +9,28 @@ JSON API and never modifies the originals. The only front end is the Flutter app
 - Backend (Maven, Java 21): `mvn clean install` from the repo root. Format: `mvn spotless:apply`.
 - Demo server: `mvn exec:java@test-server -pl :image-server` → http://localhost:9090/valbum/
 - App (Flutter SDK in `~/flutter`): in `valbum_ui/` — `flutter pub get`, `flutter analyze`, `flutter test`.
-- A full check runs both toolchains (`build-verify` skill).
 
 ## Rules
 
 - `model.proto` generates the Java model and `valbum_ui/lib/resource.dart` — edit the proto, never the output.
 - Strings: edit only `valbum_ui/lib/l10n/app_en.arb`, then translate and `flutter gen-l10n` (see `faq/localization.md`).
 - New dependencies must be compatible with AGPL-3.0-or-later.
-- Commit directly to `master` and push after each reviewed, gated change (`valbum-workflow` skill).
+- Commit directly to `master` and push after each reviewed, gated change.
+
+## Working method
+
+The method is the personal skills `dev-workflow` and `spec-round` (`~/.claude/skills/`); the
+repository has no skills of its own. What they take from this project:
+
+- Work queue: the issues of `haumacher/valbum2` (labels `status:in-progress`, `priority:p0`);
+  direction-level decisions go into the decisions log of `ROADMAP.md`.
+- Gate: `mvn spotless:apply`, `mvn clean install`, then in `valbum_ui/` `flutter analyze && flutter test`
+  — both toolchains even when one side changed (`model.proto` couples them).
+- Release without asking when no issue is actionable and CI is green (`RELEASE.md`, "Cutting a release").
+- The server writes only sidecar files beside the originals; a sidecar is a persisted format (a
+  compatible read path and a fixture written by the older build). The fixture album gets only tiny
+  generated images (`GenerateTestAlbum`).
+- A quoted screen text is found through `valbum_ui/lib/l10n/app_de.arb`.
 
 ## Talking to the user
 
