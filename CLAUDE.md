@@ -30,6 +30,13 @@ repository has no skills of its own. What they take from this project:
 - The server writes only sidecar files beside the originals; a sidecar is a persisted format (a
   compatible read path and a fixture written by the older build). The fixture album gets only tiny
   generated images (`GenerateTestAlbum`).
+- While the user is still testing the last release, the next one waits for their go; patch releases for
+  what they find do not.
+- A tap on a photo tile opens the viewer, a long press starts the edit mode, whatever else the tile shows.
+  A new feature gets a target of its own; name the gestures in the brief, and ask where the design leaves
+  them open.
+- Android is the only mobile platform supported; the iOS build only has to compile.
+- README and RELEASE are for the ordinary user: short sentences, no internals, developers last.
 - A quoted screen text is found through `valbum_ui/lib/l10n/app_de.arb`.
 
 ## Talking to the user
