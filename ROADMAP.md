@@ -277,6 +277,12 @@ in a separate service, and abuse and law (the DSA, GDPR) come first. Open questi
 - **2026-12-27** — **Names given while the server reads faces reach every album (#351).** For the release notes: faces named while the server was still reading an album are recognised there, too.
 - **2026-12-27** — **Share links (#349):** the picture a messenger shows for a link is turned as in the album.
 
+- **2026-12-28** — 2.21.0 released (tag `valbum-2.21.0` on the commit recording it).
+  - **First photo sync of a phone (#350):** every photo of the chosen albums is uploaded; before, a phone with many photos copied onto it left some out. After the update the app goes through each album once more and uploads what is missing.
+  - **Deleted photos stay deleted (#352):** the photo sync no longer brings back photos that were deleted from the library, and says how many it skipped. A photo uploaded by hand always arrives.
+  - **Share links (#349):** the picture a messenger shows for a link is turned as in the album.
+  - **Persons (#351):** names given while the server is still reading an album reach its faces, too.
+
 - **2026-12-14** — 2.20.0 released (tag `valbum-2.20.0` on the commit recording it).
   - **Signing in (#346, #347, #348):** the menu says "Sign in" for a device that is not signed in and "Settings…" for one that is; the settings no longer show a sign-in form. The sign-in shows the authenticator app, e-mail code, passkey and provider sign-in right away and no longer asks for a device name; "My devices" shows each device by its browser and system, its model or its computer's name.
   - **Persons (#341):** searching for a person also finds the photos in which they are recognised but not yet confirmed; such a face shows the name with a question mark in the full view; albums with many faces open faster. After the update the server builds its face store once in the background.
