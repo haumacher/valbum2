@@ -488,6 +488,76 @@ public class TestFaceStore extends TestCase {
 	}
 
 	/**
+	 * Albums that count as not read lose their vectors in the comparison with H2, and get them back
+	 * with the next read, though not one of their faces changed: a naming reaches them again (issue
+	 * #351: the marker alone was set, and no naming ever found the album's faces any more).
+	 */
+	public void testAnAlbumReadAgainUnchangedGetsItsVectorsBack() throws Exception {
+		open();
+		String anna = library(new Random(12));
+		long detected = count("SELECT COUNT(*) FROM faces WHERE embedding IS NOT NULL");
+		assertTrue(_index.write(connection -> {
+			try (Statement statement = connection.createStatement()) {
+				statement.executeUpdate("UPDATE face_albums SET faces = NULL");
+			}
+		}));
+		close();
+
+		open();
+		store().settle();
+		assertEquals("Not read, no vectors.", 0, _index.faceVectors().size());
+		walk();
+		store().settle();
+		assertEquals("Read again, every vector is back.", detected, _index.faceVectors().size());
+		confirmSomewhere(anna);
+		store().settle();
+		assertEquals(oracle(null), stored(null));
+	}
+
+	/**
+	 * A new space knows its rule before the first face is stored, so that the first faces are no
+	 * reason to judge everything again, during which no reader waits for a naming (issue #351).
+	 */
+	public void testANewSpaceKnowsItsRuleBeforeTheFirstFace() throws Exception {
+		open();
+		assertFalse("Known at once, not once the background ran.", meta(FaceStore.RULES_KEY).isEmpty());
+		library(new Random(13));
+		assertEquals(0, store().fullPasses());
+	}
+
+	/**
+	 * A reader that does not wait, since everything is judged again, is told that the matches are not
+	 * current: the album answer then judges its album itself (issue #351).
+	 */
+	public void testAReaderIsToldThatItDidNotWaitForANaming() throws Exception {
+		open();
+		String anna = library(new Random(14));
+		assertTrue("Nothing pending.", store().awaitCurrent(FaceStore.AWAIT_MILLIS));
+		java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		store().onFullPass(() -> {
+			started.countDown();
+			try {
+				release.await();
+			} catch (InterruptedException ex) {
+				Thread.currentThread().interrupt();
+			}
+		});
+		try {
+			store().judgeAllLater();
+			assertTrue(started.await(10, java.util.concurrent.TimeUnit.SECONDS));
+			confirmSomewhere(anna);
+			assertFalse("The naming is still to be judged.", store().awaitCurrent(FaceStore.AWAIT_MILLIS));
+		} finally {
+			release.countDown();
+			store().onFullPass(null);
+		}
+		store().settle();
+		assertTrue(store().awaitCurrent(FaceStore.AWAIT_MILLIS));
+		assertEquals(oracle(null), stored(null));
+	}
+
+	/**
 	 * More albums than any cache in memory would keep: every album is answered from the store, byte
 	 * for byte as judged from its caches, without a read of a face cache — before a restart and
 	 * after it.

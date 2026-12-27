@@ -1535,9 +1535,9 @@ public class FaceIndex {
 			// Not read in its current state: judged here.
 			return null;
 		}
-		store.awaitCurrent(FaceStore.AWAIT_MILLIS);
-		if (store.judgingAll()) {
-			// Every match is being judged again, and may be stale anywhere: judged here.
+		if (!store.awaitCurrent(FaceStore.AWAIT_MILLIS) || store.judgingAll()) {
+			// A naming is not judged yet, or every match is being judged again, and any may be stale:
+			// judged here.
 			return null;
 		}
 		Map<String, Integer> photos = store.photosOf(path);

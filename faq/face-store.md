@@ -27,7 +27,12 @@ the match as its suggestion. Nothing of it goes to a sidecar; a space without fa
   store's thread is never interrupted (an interrupt closes the channel Lucene writes through).
 - **A reader waits for a naming, never for everything** (`awaitCurrent`, at most 2 s): a search or
   an album answer issued after a naming returned sees it. While everything is judged again the
-  search answers the old matches at once; the album answer judges its album itself meanwhile.
+  search answers the old matches at once; the album answer judges its album itself meanwhile, as it
+  does where the 2 s were not enough. So a needless pass over everything is a defect: a new space
+  records its rule before the first face is stored, not in the background (#351).
+- **A marker promises the vectors.** An album that counts as not read (`face_albums.faces` null)
+  loses vectors and marker, but keeps its rows; read again unchanged, it must be fed again whole.
+  The marker alone would keep every later naming from reaching it (#351).
 - **A listing never writes** faces or prototypes: its album is the caller's, cut down for a member
   who sees less. Where it differs from the store the album is read again from its files.
 - **The album answer from the store** needs the album held current: the stamp of its three files

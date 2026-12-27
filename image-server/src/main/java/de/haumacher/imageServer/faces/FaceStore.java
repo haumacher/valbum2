@@ -495,6 +495,7 @@ public final class FaceStore {
 	/** Sets the register a stored person id is resolved through, and checks the rule against it. */
 	public void setPeople(PeopleStore people) {
 		_people = people;
+		stampRules();
 		peopleChanged();
 	}
 
@@ -550,6 +551,9 @@ public final class FaceStore {
 				_matches.incrementAndGet();
 			}
 		}
+		if (_people != null) {
+			stampRules();
+		}
 		String pending = meta(PENDING_KEY);
 		synchronized (_queue) {
 			_check = true;
@@ -560,6 +564,18 @@ public final class FaceStore {
 				_pendingToken = pending;
 			}
 			schedule();
+		}
+	}
+
+	/**
+	 * Records the rule of the moment where the store holds no face yet, before the first one comes:
+	 * everything that comes is judged by it. Left to the background, the first faces may be there
+	 * before it looks, and everything is judged again for nothing, while no reader waits for a naming
+	 * (issue #351).
+	 */
+	private void stampRules() {
+		if (isActive() && !anyFace()) {
+			storeRules(rules());
 		}
 	}
 
@@ -1224,14 +1240,17 @@ public final class FaceStore {
 	 * this one, which puts right whatever this one read before the write.
 	 * </p>
 	 *
-	 * @param numbers
-	 *        Whether the numbers of the album changed; where they did not, the marker alone is set.
+	 * @param changed
+	 *        Whether the numbers of the album changed; where they did not, the marker alone is set,
+	 *        unless the album has none: its vectors went with it (an album that counted as not read
+	 *        for a while), and a marker without them would hide that for good, see issue #351.
 	 */
-	private void refeed(String path, boolean numbers) {
+	private void refeed(String path, boolean changed) {
 		FaceVectors vectors = _index.faceVectors();
 		if (vectors == null) {
 			return;
 		}
+		boolean numbers = changed || vectors.marker(path) == NONE;
 		Object[] read = _index.read(connection -> {
 			long hash = NONE;
 			try (PreparedStatement select =
@@ -1476,8 +1495,8 @@ public final class FaceStore {
 					current = rules();
 					String stored = storedRules();
 					if (!current.equals(stored)) {
-						if (stored.isEmpty() && !anyFace()) {
-							// A fresh index: nothing judged by another rule, what comes is judged by this one.
+						if (!anyFace()) {
+							// Nothing judged by another rule, what comes is judged by this one.
 							storeRules(current);
 						} else {
 							full = true;
@@ -1534,13 +1553,13 @@ public final class FaceStore {
 	 * background has not judged yet are found as before the change, and the next search finds them.
 	 * </p>
 	 *
-	 * @return Whether nothing is pending any more.
+	 * @return Whether nothing is pending any more: <code>false</code> where the time was up, and where
+	 *         a naming is still to be judged behind a pass over everything.
 	 */
 	public boolean awaitCurrent(long millis) {
 		long end = System.currentTimeMillis() + millis;
 		synchronized (_queue) {
-			while (!_closed && !_full && !_fullRunning && (_working || !_came.isEmpty() || !_went.isEmpty()
-				|| !_refeed.isEmpty() || !_removals.isEmpty())) {
+			while (!_closed && !_full && !_fullRunning && changesPending()) {
 				long remaining = end - System.currentTimeMillis();
 				if (remaining <= 0) {
 					return false;
@@ -1552,8 +1571,13 @@ public final class FaceStore {
 					return false;
 				}
 			}
-			return true;
+			return !changesPending();
 		}
+	}
+
+	/** Whether the work of a naming, or of an album written or gone, is not done yet; under {@link #_queue}. */
+	private boolean changesPending() {
+		return _working || !_came.isEmpty() || !_went.isEmpty() || !_refeed.isEmpty() || !_removals.isEmpty();
 	}
 
 	/**
