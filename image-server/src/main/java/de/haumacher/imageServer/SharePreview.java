@@ -11,11 +11,13 @@ import de.haumacher.imageServer.auth.Spaces;
 import de.haumacher.imageServer.cache.ResourceCache;
 import de.haumacher.imageServer.shared.model.AlbumInfo;
 import de.haumacher.imageServer.shared.model.AlbumPart;
+import de.haumacher.imageServer.shared.model.Crop;
 import de.haumacher.imageServer.shared.model.ErrorInfo;
 import de.haumacher.imageServer.shared.model.FolderInfo;
 import de.haumacher.imageServer.shared.model.ImageGroup;
 import de.haumacher.imageServer.shared.model.ImagePart;
 import de.haumacher.imageServer.shared.model.ListingInfo;
+import de.haumacher.imageServer.shared.model.Orientation;
 import de.haumacher.imageServer.shared.model.Resource;
 import de.haumacher.imageServer.shared.model.ThumbnailInfo;
 import de.haumacher.msgbuf.json.JsonWriter;
@@ -24,9 +26,13 @@ import de.haumacher.util.servlet.ResourceServlet;
 import de.haumacher.util.servlet.Util;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -40,6 +46,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 
 /**
  * What a messenger sees when a share link is posted, see issue #104.
@@ -72,7 +79,8 @@ import java.util.regex.Pattern;
  *
  * <p>
  * Nothing is stored: the tags are built for the request at hand, the cover is the
- * {@link PreviewCache preview} the album serves anyway, and no original is ever touched.
+ * {@link PreviewCache preview} the album serves anyway, turned while answering where the picture was
+ * turned in the app (a crawler has no app to turn it, issue #349), and no original is ever touched.
  * </p>
  *
  * <p>
@@ -168,10 +176,11 @@ public class SharePreview implements ResourceServlet.PageDecorator, ResourceServ
 			refuse(response, HttpServletResponse.SC_NOT_FOUND, COVER_NONE);
 			return true;
 		}
+		Shown as = shownAs(target, shown, image);
 		File preview;
 		try {
 			// A cropped photograph is shown cut on its card as in its tile, see issue #212.
-			double[] region = region(target, shown, image);
+			double[] region = as._region;
 			// A video is shown by the poster its album chose, see issue #285.
 			long poster = Posters.stored(image);
 			ImageServlet data = _data.apply(space.getSegment());
@@ -193,22 +202,48 @@ public class SharePreview implements ResourceServlet.PageDecorator, ResourceServ
 			refuse(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, COVER_FAILED);
 			return true;
 		}
-		send(response, preview);
+		if (as._orientation == Orientation.IDENTITY) {
+			try (FileInputStream in = new FileInputStream(preview)) {
+				send(response, contentType(preview), preview.length(), in);
+			}
+			return true;
+		}
+		byte[] turned;
+		try {
+			turned = turned(preview, as._orientation);
+		} catch (IOException ex) {
+			LOG.log(Level.WARNING, "Cannot turn the cover of " + link + ": " + ex.getMessage(), ex);
+			refuse(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, COVER_FAILED);
+			return true;
+		}
+		send(response, "image/jpeg", turned.length, new ByteArrayInputStream(turned));
 		return true;
 	}
 
-	/** Delivers the given preview as the cover. */
-	private static void send(HttpServletResponse response, File preview) throws IOException {
-		response.setContentType(contentType(preview));
+	/** The given preview turned as the app shows it, as a JPEG; made for this answer and not kept. */
+	private static byte[] turned(File preview, Orientation orientation) throws IOException {
+		BufferedImage rendition = ImageIO.read(preview);
+		if (rendition == null) {
+			throw new IOException("No picture: '" + preview + "'.");
+		}
+		ByteArrayOutputStream result = new ByteArrayOutputStream();
+		if (!ImageIO.write(Crops.turned(rendition, orientation), "jpg", result)) {
+			throw new IOException("Cannot write a JPEG.");
+		}
+		return result.toByteArray();
+	}
+
+	/** Delivers the given picture as the cover. */
+	private static void send(HttpServletResponse response, String type, long length, InputStream in)
+			throws IOException {
+		response.setContentType(type);
 		response.setHeader("Access-Control-Allow-Origin", "*");
 		// A session answer is never stored: the very same address means something else behind
 		// another token, and a deleted link must not be replayed from a cache.
 		response.setHeader("Cache-Control", "no-store");
 		response.setHeader("Vary", "Authorization");
-		response.setContentLengthLong(preview.length());
-		try (FileInputStream in = new FileInputStream(preview)) {
-			Util.sendBytes(response, in);
-		}
+		response.setContentLengthLong(length);
+		Util.sendBytes(response, in);
 	}
 
 	/** What the given preview file is, by its name. */
@@ -593,11 +628,29 @@ public class SharePreview implements ResourceServlet.PageDecorator, ResourceServ
 		return null;
 	}
 
+	/** How the card shows the picture it is drawn with. */
+	private static final class Shown {
+
+		/** The picture as it is. */
+		static final Shown PLAIN = new Shown(null, Orientation.IDENTITY);
+
+		/** The region of the rendition it is cut to, <code>null</code> for the whole picture. */
+		final double[] _region;
+
+		/** How the app turns the rendition, see {@link Crops#turned}. */
+		final Orientation _orientation;
+
+		Shown(double[] region, Orientation orientation) {
+			_region = region;
+			_orientation = orientation;
+		}
+	}
+
 	/**
-	 * The region of the given cover the card shows, <code>null</code> for the whole picture: the
-	 * crop of the photograph (issue #212), read from the very answer the cover was chosen from.
+	 * How the card shows the given cover: the crop of the photograph (issue #212) and the turn made
+	 * in the app (issue #349), read from the very answer the cover was chosen from.
 	 */
-	private static double[] region(PathInfo path, Resource shown, File image) {
+	private static Shown shownAs(PathInfo path, Resource shown, File image) {
 		if (shown instanceof AlbumInfo) {
 			ImagePart part = Crops.findImage((AlbumInfo) shown, image.getName());
 			if (part != null && (PhotoCollections.isReference(part) || !path.child(part.getName()).toFile().equals(image))) {
@@ -614,21 +667,22 @@ public class SharePreview implements ResourceServlet.PageDecorator, ResourceServ
 					}
 				}
 			}
-			return part == null ? null : Crops.renditionRegion(part);
+			return part == null ? Shown.PLAIN : new Shown(Crops.renditionRegion(part), part.getOrientation());
 		}
 		if (shown instanceof ListingInfo) {
 			for (FolderInfo folder : ((ListingInfo) shown).getFolders()) {
 				ThumbnailInfo indexPicture = folder.getIndexPicture();
-				if (indexPicture == null || indexPicture.getCrop() == null) {
+				if (indexPicture == null) {
 					continue;
 				}
 				if (path.child(folder.getName()).child(indexPicture.getImage()).toFile().equals(image)) {
-					de.haumacher.imageServer.shared.model.Crop crop = indexPicture.getCrop();
-					return new double[] { crop.getX(), crop.getY(), crop.getW(), crop.getH() };
+					Crop crop = indexPicture.getCrop();
+					return new Shown(crop == null ? null
+						: new double[] { crop.getX(), crop.getY(), crop.getW(), crop.getH() }, indexPicture.getOrientation());
 				}
 			}
 		}
-		return null;
+		return Shown.PLAIN;
 	}
 
 	/**

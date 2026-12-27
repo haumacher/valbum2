@@ -13,6 +13,7 @@ import de.haumacher.imageServer.auth.ShareStore;
 import de.haumacher.imageServer.auth.SpaceMode;
 import de.haumacher.imageServer.auth.Spaces;
 import de.haumacher.imageServer.shared.model.ErrorInfo;
+import de.haumacher.imageServer.shared.model.Orientation;
 import de.haumacher.imageServer.shared.model.Resource;
 import de.haumacher.imageServer.shared.ui.Settings;
 import de.haumacher.msgbuf.json.JsonReader;
@@ -458,6 +459,132 @@ public class TestSharePreview extends TestCase {
 		shares.setPhotoLabel(none.getLink(), "Night");
 		assertEquals("No photograph carries the label: no cover.", HttpServletResponse.SC_NOT_FOUND,
 			get("/s/" + none.getToken() + "/cover.jpg").status());
+	}
+
+	// --- Turned as the app shows it, see issue #349. ---
+
+	/** The reported case: turned by 180 degrees in the app, upside down on the card. And every other turn. */
+	public void testATurnedCoverIsShownAsInTheApp() throws Exception {
+		single();
+		for (Orientation orientation : Orientation.values()) {
+			turnedAlbum("Turned " + orientation, "\"orientation\":\"" + orientation + "\"");
+			assertQuadrants(orientation, "Turned " + orientation);
+		}
+	}
+
+	/** The region is the stored one, the lower right quarter of the picture as shown. */
+	public void testATurnedAndCroppedCoverShowsTheStoredRegion() throws Exception {
+		single();
+		turnedAlbum("Cut", "\"orientation\":\"ROT_L\",\"crop\":{\"x\":0.5,\"y\":0.5,\"w\":0.5,\"h\":0.5}");
+		BufferedImage card = card("Cut");
+		assertEquals("A quarter of a picture turned upright.", 2.0 / 3, (double) card.getWidth() / card.getHeight(), 0.02);
+		// The quarter of the picture that Crops.toShown puts at the lower right.
+		java.awt.Color expected = null;
+		java.awt.Color[] colors = { TestCrop.RED, TestCrop.GREEN, TestCrop.BLUE, TestCrop.YELLOW };
+		for (int n = 0; n < 4; n++) {
+			de.haumacher.imageServer.shared.model.Crop at =
+				Crops.toShown(Orientation.ROT_L, new double[] { (n % 2) * 0.5, (n / 2) * 0.5, 0.5, 0.5 });
+			if (at.getX() > 0.4 && at.getY() > 0.4) {
+				expected = colors[n];
+			}
+		}
+		TestCrop.assertColor("The region", expected, card.getRGB(card.getWidth() / 2, card.getHeight() / 2), 40);
+	}
+
+	/** A folder of folders: by its first child, and by the child it chose. */
+	public void testAFoldersCoverIsTurnedAsItsTile() throws Exception {
+		single();
+		String cover = "\"indexPicture\":{\"image\":\"q.jpg\",\"orientation\":\"%s\"},";
+		turnedAlbum("Folder/2024 First", "\"orientation\":\"ROT_R\"", String.format(cover, "ROT_R"));
+		assertQuadrants(Orientation.ROT_R, "Folder");
+
+		turnedAlbum("Folder/2020 Chosen", "\"orientation\":\"ROT_180\"", String.format(cover, "ROT_180"));
+		Files.writeString(_base.resolve("Folder/index.json"), "[\"ListingInfo\",{\"index\":\"2020 Chosen\"}]");
+		_data.get("").cache().invalidateTree(new PathInfo(_base, java.nio.file.Paths.get("Folder")));
+		assertQuadrants(Orientation.ROT_180, "Folder");
+	}
+
+	/** A reference is shown as the album it lies in turned it. */
+	public void testTheCoverOfACollectionIsTurned() throws Exception {
+		single();
+		turnedAlbum("Origin", "\"orientation\":\"ROT_L\"");
+		String hash = de.haumacher.imageServer.upload.HashCache.sha256(_base.resolve("Origin/q.jpg").toFile());
+		album(_base, "Picks", "[\"AlbumInfo\",{\"title\":\"Picks\",\"parts\":[[\"ImagePart\",{\"name\":\"r.jpg\","
+			+ "\"ref\":{\"hash\":\"" + hash + "\",\"path\":\"Origin/q.jpg\"}}]]}]");
+		_data.get("").index().indexNow();
+		assertQuadrants(Orientation.ROT_L, "Picks");
+	}
+
+	/** A video's poster is turned too. */
+	public void testAPosterIsTurned() throws Exception {
+		single();
+		Files.createDirectories(_base.resolve("Clip"));
+		Files.copy(new File("src/test/fixtures/test-album/2005-08-24 Blumen und Fliegen/MVI_0450.mp4").toPath(),
+			_base.resolve("Clip/clip.mp4"));
+		Files.writeString(_base.resolve("Clip/index.json"), "[\"AlbumInfo\",{\"title\":\"Clip\",\"parts\":["
+			+ "[\"ImagePart\",{\"name\":\"clip.mp4\",\"kind\":\"VIDEO\",\"width\":320,\"height\":240,"
+			+ "\"orientation\":\"ROT_R\"}]]}]");
+		BufferedImage plain =
+			ImageIO.read(PreviewCache.createPreview(_base.resolve("Clip/clip.mp4").toFile()));
+		BufferedImage card = card("Clip");
+		assertEquals(plain.getHeight(), card.getWidth());
+		assertEquals(plain.getWidth(), card.getHeight());
+	}
+
+	/** While the background has not made the preview, a turned cover is as pending as any other. */
+	public void testATurnedCoverNotMadeYetIsPending() throws Exception {
+		single();
+		turnedAlbum("Later", "\"orientation\":\"ROT_180\"");
+		String token = share("", "Later", Privacy.MEMBERS, Ratings.MIN);
+		assertEquals(HttpServletResponse.SC_OK, get("/s/" + token + "/").status());
+		_data.get("").cache().setBackground(true);
+		assertEquals(HttpServletResponse.SC_ACCEPTED, get("/s/" + token + "/cover.jpg").status());
+	}
+
+	/** Turned while answering: nothing beyond the album's own preview is kept. */
+	public void testATurnedCoverLeavesNothingBehind() throws Exception {
+		single();
+		turnedAlbum("Clean", "\"orientation\":\"ROT_L\"");
+		File preview = PreviewCache.createPreview(_base.resolve("Clean/q.jpg").toFile());
+		byte[] before = Files.readAllBytes(preview.toPath());
+		card("Clean");
+		String token = share("", "Clean", Privacy.MEMBERS, Ratings.MIN);
+		String library = fingerprint(_base);
+		List<String> cached = cached("Clean");
+		assertEquals(HttpServletResponse.SC_OK, get("/s/" + token + "/cover.jpg").status());
+		assertEquals(cached, cached("Clean"));
+		assertTrue(Arrays.equals(before, Files.readAllBytes(preview.toPath())));
+		assertEquals(library, fingerprint(_base));
+	}
+
+	private List<String> cached(String album) throws Exception {
+		try (Stream<Path> files = Files.list(_base.resolve(album).resolve(PreviewCache.CACHE_DIRECTORY_NAME))) {
+			return files.map(file -> file.getFileName().toString()).filter(name -> name.startsWith("preview-")).sorted()
+				.collect(java.util.stream.Collectors.toList());
+		}
+	}
+
+	private void turnedAlbum(String path, String stored) throws Exception {
+		turnedAlbum(path, stored, "");
+	}
+
+	/** An album of the one photograph <code>q.jpg</code>, the quadrants of {@link TestCrop}. */
+	private void turnedAlbum(String path, String stored, String cover) throws Exception {
+		album(_base, path, "[\"AlbumInfo\",{\"title\":\"Turned\"," + cover + "\"parts\":[[\"ImagePart\",{\"name\":\"q.jpg\","
+			+ "\"width\":1200,\"height\":800," + stored + "}]]}]");
+		TestCrop.quadrants(_base.resolve(path).resolve("q.jpg").toFile(), 1200, 800);
+	}
+
+	private void assertQuadrants(Orientation orientation, String path) throws Exception {
+		TestCrop.assertTurned(path + " " + orientation, orientation, card(path), 900, 600, 40);
+	}
+
+	/** The picture a messenger is answered for a link on the given folder. */
+	private BufferedImage card(String path) throws Exception {
+		FakeResponse cover = get("/s/" + share("", path, Privacy.MEMBERS, Ratings.MIN) + "/cover.jpg");
+		assertEquals(cover.body(), HttpServletResponse.SC_OK, cover.status());
+		assertEquals("image/jpeg", cover.contentType());
+		return ImageIO.read(new java.io.ByteArrayInputStream(cover.bodyBytes()));
 	}
 
 	/** A shared folder is drawn with the picture of its first child that has one. */

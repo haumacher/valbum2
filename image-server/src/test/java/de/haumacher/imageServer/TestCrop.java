@@ -74,13 +74,13 @@ public class TestCrop extends TestCase {
 
 	private static final String DAVE_TOKEN = "dave-token";
 
-	private static final Color RED = new Color(0xE0, 0x10, 0x10);
+	static final Color RED = new Color(0xE0, 0x10, 0x10);
 
-	private static final Color GREEN = new Color(0x10, 0xE0, 0x10);
+	static final Color GREEN = new Color(0x10, 0xE0, 0x10);
 
-	private static final Color BLUE = new Color(0x10, 0x10, 0xE0);
+	static final Color BLUE = new Color(0x10, 0x10, 0xE0);
 
-	private static final Color YELLOW = new Color(0xE0, 0xE0, 0x10);
+	static final Color YELLOW = new Color(0xE0, 0xE0, 0x10);
 
 	private Path _base;
 
@@ -126,6 +126,49 @@ public class TestCrop extends TestCase {
 			files.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
 		}
 		super.tearDown();
+	}
+
+	// --- Turned as the app shows it, see issue #349. ---
+
+	public void testARenditionIsTurnedAsTheAppShowsIt() {
+		for (Orientation orientation : Orientation.values()) {
+			assertTurned(orientation.name(), orientation, Crops.turned(picture(120, 80), orientation), 120, 80, 0);
+		}
+	}
+
+	public void testWhatAPictureLeavesOpenIsWhiteOnceTurned() {
+		BufferedImage open = new BufferedImage(12, 8, BufferedImage.TYPE_INT_ARGB);
+		open.setRGB(0, 0, RED.getRGB());
+		BufferedImage turned = Crops.turned(open, Orientation.ROT_180);
+		assertFalse(turned.getColorModel().hasAlpha());
+		assertEquals(Color.WHITE.getRGB(), turned.getRGB(0, 0));
+		assertEquals(RED.getRGB(), turned.getRGB(11, 7));
+	}
+
+	/**
+	 * The {@link #picture(int, int) quadrants} of the given size, shown turned: each where
+	 * {@link Crops#toShown} says, which the shared fixture pins against the app.
+	 */
+	static void assertTurned(String message, Orientation orientation, BufferedImage shown, int width, int height,
+			int tolerance) {
+		boolean quarter = orientation.name().startsWith("ROT_L") || orientation == Orientation.ROT_R;
+		assertEquals(message + ": width", quarter ? height : width, shown.getWidth());
+		assertEquals(message + ": height", quarter ? width : height, shown.getHeight());
+		Color[] colors = { RED, GREEN, BLUE, YELLOW };
+		for (int n = 0; n < 4; n++) {
+			Crop at = Crops.toShown(orientation, new double[] { (n % 2) * 0.5, (n / 2) * 0.5, 0.5, 0.5 });
+			assertColor(message + ": quadrant " + n, colors[n], shown.getRGB(
+				(int) ((at.getX() + at.getW() / 2) * shown.getWidth()), (int) ((at.getY() + at.getH() / 2) * shown.getHeight())),
+				tolerance);
+		}
+	}
+
+	static void assertColor(String message, Color expected, int rgb, int tolerance) {
+		Color actual = new Color(rgb);
+		assertTrue(message + ": expected " + expected + ", was " + actual,
+			Math.abs(expected.getRed() - actual.getRed()) <= tolerance
+				&& Math.abs(expected.getGreen() - actual.getGreen()) <= tolerance
+				&& Math.abs(expected.getBlue() - actual.getBlue()) <= tolerance);
 	}
 
 	// --- The stored form. ---
@@ -569,7 +612,7 @@ public class TestCrop extends TestCase {
 		return result;
 	}
 
-	private static BufferedImage picture(int width, int height) {
+	static BufferedImage picture(int width, int height) {
 		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
 		try {
@@ -587,7 +630,7 @@ public class TestCrop extends TestCase {
 		return image;
 	}
 
-	private static void quadrants(File file, int width, int height) throws Exception {
+	static void quadrants(File file, int width, int height) throws Exception {
 		assertTrue(ImageIO.write(picture(width, height), "jpg", file));
 	}
 

@@ -3,11 +3,14 @@
  */
 package de.haumacher.imageServer;
 
+import de.haumacher.imageServer.faces.Originals;
 import de.haumacher.imageServer.shared.model.Crop;
 import de.haumacher.imageServer.shared.model.ImagePart;
 import de.haumacher.imageServer.shared.model.Orientation;
 import de.haumacher.imageServer.shared.model.ThumbnailInfo;
 import de.haumacher.imageServer.shared.util.Orientations;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -32,8 +35,9 @@ import java.util.Locale;
  * The stored orientation is the <em>app's</em> transform (<code>image_transform.dart</code>,
  * <code>ImageTransform.orientationTransform</code>), which turns {@link Orientation#ROT_L} a quarter
  * counter-clockwise &mdash; the opposite of what the same constant means as an EXIF code, see
- * {@link de.haumacher.imageServer.faces.Faces}. The server never turned a picture by the stored
- * orientation before; the table below is the app's, pinned for both toolchains by the shared
+ * {@link de.haumacher.imageServer.faces.Faces}. The server turns a picture by the
+ * stored orientation in one place alone, {@link #turned}, for a card no app draws; the table below
+ * is the app's, pinned for both toolchains by the shared
  * fixture <code>image-server/src/test/fixtures/crop-orientations.json</code>.
  * </p>
  *
@@ -123,6 +127,35 @@ public final class Crops {
 	private static double[] box(double[] one, double[] two) {
 		return new double[] { Math.min(one[0], two[0]), Math.min(one[1], two[1]), Math.abs(two[0] - one[0]),
 			Math.abs(two[1] - one[1]) };
+	}
+
+	/**
+	 * The given rendition of the server turned the way the app shows it, for whoever is shown a
+	 * picture without the app (the card of a share link, see issue #349).
+	 *
+	 * <p>
+	 * {@link Originals#upright} turns by the EXIF meaning of an orientation, where a quarter turn goes
+	 * the other way round than in the app (see the class comment): the two quarter turns are exchanged
+	 * here, the other six mean the same in both. The result has no transparency: what the picture
+	 * leaves open is shown on {@link PreviewCache#TRANSPARENT_BACKGROUND}.
+	 * </p>
+	 */
+	public static BufferedImage turned(BufferedImage rendition, Orientation stored) {
+		BufferedImage opaque = rendition;
+		if (rendition.getColorModel().hasAlpha()) {
+			opaque = new BufferedImage(rendition.getWidth(), rendition.getHeight(), BufferedImage.TYPE_INT_RGB);
+			Graphics2D g = opaque.createGraphics();
+			try {
+				g.drawImage(rendition, 0, 0, PreviewCache.TRANSPARENT_BACKGROUND, null);
+			} finally {
+				g.dispose();
+			}
+		}
+		switch (stored) {
+			case ROT_L: return Originals.upright(opaque, Orientation.ROT_R);
+			case ROT_R: return Originals.upright(opaque, Orientation.ROT_L);
+			default:    return Originals.upright(opaque, stored);
+		}
 	}
 
 	/** Where the given point of the rendition is shown, the app's transform normalised. */
