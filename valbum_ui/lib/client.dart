@@ -214,6 +214,10 @@ class UploadSummary {
   /// `upload_target.dart`.
   final List<String> storedHashes;
 
+  /// How many files were left out because somebody deleted them from the
+  /// library (issue #352), see [VAlbumClient.uploadNew]'s `skipDeleted`.
+  final int deleted;
+
   const UploadSummary({
     required this.stored,
     required this.present,
@@ -223,10 +227,11 @@ class UploadSummary {
     this.deferred = false,
     this.refused = const [],
     this.storedHashes = const [],
+    this.deleted = 0,
   });
 
   /// The number of files the upload was asked to transfer.
-  int get total => stored + present + remaining + refused.length;
+  int get total => stored + present + deleted + remaining + refused.length;
 
   /// The number of files that are on the server now.
   int get onServer => stored + present;
@@ -2335,6 +2340,10 @@ class VAlbumClient {
   /// request before it reads a single photo (issue #299), and asking again
   /// for the few it then uploads would be a second request saying the same.
   /// Every file must carry its [UploadFile.sha256] then.
+  ///
+  /// [skipDeleted] leaves out what somebody deleted from the library and
+  /// counts it in [UploadSummary.deleted] (issue #352): the camera-roll sync
+  /// does not bring it back. What a person picks by hand is always sent.
   Future<UploadSummary> uploadNew(
     List<String> path,
     List<UploadFile> files, {
@@ -2343,6 +2352,7 @@ class VAlbumClient {
     UploadBatching batching = UploadBatching.standard,
     bool waitForIndex = false,
     bool checked = false,
+    bool skipDeleted = false,
   }) async {
     if (files.isEmpty) {
       return const UploadSummary(stored: 0, present: 0);
@@ -2370,12 +2380,16 @@ class VAlbumClient {
     );
 
     var known = <String>{};
+    var gone = <String>{};
     var presentIn = <String>[];
     IndexProgress? indexed;
     if (!checked) {
       try {
         var check = await checkUploads(path, [for (var f in hashed) f.sha256!]);
         known.addAll([for (var present in check.present) present.hash]);
+        if (skipDeleted) {
+          gone.addAll([for (var deleted in check.deleted) deleted.hash]);
+        }
         indexed = check.indexed;
         // A bare name is a photo of the album that was asked; a path is a
         // photo that lies somewhere else in the library, see issue #118.
@@ -2420,9 +2434,10 @@ class VAlbumClient {
 
     var pending = [
       for (var file in hashed)
-        if (!known.contains(file.sha256)) file,
+        if (!known.contains(file.sha256) && !gone.contains(file.sha256)) file,
     ];
-    var skipped = hashed.length - pending.length;
+    var deleted = hashed.where((file) => gone.contains(file.sha256)).length;
+    var skipped = hashed.length - pending.length - deleted;
     if (pending.isEmpty) {
       // Nothing to transfer: everything the person picked is already there.
       // The wheel is full because the work is done, not because a value said
@@ -2440,6 +2455,7 @@ class VAlbumClient {
         present: skipped,
         presentIn: presentIn,
         indexed: indexed,
+        deleted: deleted,
       );
     }
 
@@ -2539,6 +2555,7 @@ class VAlbumClient {
           present: present,
           remaining: pending.length - sentFiles,
           refused: refused,
+          deleted: deleted,
         );
         throw UploadInterrupted(
           summary: summary,
@@ -2574,6 +2591,7 @@ class VAlbumClient {
       indexed: indexed,
       refused: refused,
       storedHashes: storedHashes,
+      deleted: deleted,
     );
   }
 

@@ -4166,6 +4166,16 @@
     },
     "x-translated": "a587c6a7"
   },
+  "cameraRollDeleted": "{count, plural, =1{One photo deleted earlier was skipped.} other{{count} photos deleted earlier were skipped.}}",
+  "@cameraRollDeleted": {
+    "description": "Added to the camera-roll status line: photos still on the phone that somebody deleted from the photo library before; the sync does not bring them back (issue #352)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "x-translated": "1d8af810"
+  },
   "aboutMenuEntry": "About VAlbum",
   "@aboutMenuEntry": {
     "description": "Menu entry (in every main menu, and in a share link) opening the dialog that tells about the app and links to its GitHub page (issue #187). VAlbum is the app's name and stays as it is.",

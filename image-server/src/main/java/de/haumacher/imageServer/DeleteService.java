@@ -15,6 +15,7 @@ import de.haumacher.imageServer.shared.model.MoveOutcome;
 import de.haumacher.imageServer.shared.model.MoveResult;
 import de.haumacher.imageServer.shared.model.Resource;
 import de.haumacher.imageServer.shared.util.UpdateTransient;
+import de.haumacher.imageServer.upload.DeletedPhotos;
 import de.haumacher.imageServer.upload.HashCache;
 import de.haumacher.util.servlet.Util;
 import jakarta.servlet.http.HttpServletResponse;
@@ -201,6 +202,20 @@ public class DeleteService {
 
 	/** What keeps a referenced photograph out of the trash, <code>null</code> for nothing. */
 	private final ReferencedOriginals _originals;
+
+	/** What remembers the deleted contents, <code>null</code> for nothing. */
+	private DeletedPhotos _deleted;
+
+	/** Has the given memory of the space told what is deleted, see issue #352. */
+	public DeleteService remembering(DeletedPhotos deleted) {
+		_deleted = deleted;
+		return this;
+	}
+
+	/** The folder the given space sets deleted albums and photographs aside in. */
+	public static File trashFolder(Path spaceRoot) {
+		return spaceRoot.resolve(UserStore.DIRECTORY_NAME).resolve(TRASH_FOLDER).toFile();
+	}
 
 	/**
 	 * Deletes the named entries of the given folder.
@@ -529,7 +544,7 @@ public class DeleteService {
 					_cache.invalidateTree(folder);
 				}
 				// The rest as it stands now: nothing of it is referenced any more.
-				DeleteService rest = new DeleteService(_spaceRoot, _cache);
+				DeleteService rest = new DeleteService(_spaceRoot, _cache).remembering(_deleted);
 				for (MoveOutcome outcome : rest.purge(folder, false).getOutcomes()) {
 					result.addOutcome(outcome);
 				}
@@ -544,6 +559,18 @@ public class DeleteService {
 
 		// Read before the files go, so that the refresh below sees them vanish.
 		HashCache hashes = new HashCache(dir);
+		if (_deleted != null) {
+			// Before the files go: a file that stays after all is present, whatever is remembered.
+			Map<String, String> hashByName = hashes.storedHashByName();
+			List<String> gone = new ArrayList<>();
+			for (int n = 0, size = originals.size(); n < size; n++) {
+				gone.add(hashByName.get(originals.get(n).getName()));
+				File companion = companions.get(Integer.valueOf(n));
+				gone.add(companion == null ? null : hashByName.get(companion.getName()));
+			}
+			gone.removeIf(hash -> hash == null);
+			_deleted.add(gone);
+		}
 		boolean changed = false;
 		try {
 			for (int n = 0, size = trashed.size(); n < size; n++) {
@@ -716,15 +743,18 @@ public class DeleteService {
 		// The album keeps its name in the trash, so that what was thrown away is findable by where
 		// it came from. At the root of a space that is the name of the space folder itself.
 		String albumName = folder.getName();
-		File trashAlbum = _spaceRoot.resolve(UserStore.DIRECTORY_NAME).resolve(TRASH_FOLDER).resolve(albumName)
-			.toFile();
+		File trashAlbum = new File(trashFolder(_spaceRoot), albumName);
 		if (!trashAlbum.isDirectory() && !trashAlbum.mkdirs()) {
 			throw new IOException("Cannot create the trash folder: " + trashAlbum.getAbsolutePath());
 		}
 		PathInfo target = new PathInfo(_spaceRoot,
 			Paths.get(UserStore.DIRECTORY_NAME, TRASH_FOLDER, albumName));
 		try {
-			return new MoveService(_cache).move(folder, target, names);
+			MoveResult moved = new MoveService(_cache).move(folder, target, names);
+			if (_deleted != null) {
+				_deleted.addBelow(trashAlbum);
+			}
+			return moved;
 		} catch (MoveRefused ex) {
 			// The target is the server's own folder and the source has just been checked; a
 			// refusal here concerns the request as a whole and every named image alike.
@@ -796,6 +826,9 @@ public class DeleteService {
 
 		File target = trashName(name);
 		Files.move(entry.toPath(), target.toPath());
+		if (_deleted != null) {
+			_deleted.addBelow(target);
+		}
 		LOG.info("Moved '" + entry.getAbsolutePath() + "' to the trash as '" + target.getAbsolutePath() + "'.");
 		return outcome(name, target.getName(), trashed(target.getName()));
 	}
@@ -968,7 +1001,7 @@ public class DeleteService {
 	 * </p>
 	 */
 	private File trashName(String name) throws IOException {
-		File trash = _spaceRoot.resolve(UserStore.DIRECTORY_NAME).resolve(TRASH_FOLDER).toFile();
+		File trash = trashFolder(_spaceRoot);
 		if (!trash.isDirectory() && !trash.mkdirs()) {
 			throw new IOException("Cannot create the trash folder: " + trash.getAbsolutePath());
 		}

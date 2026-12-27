@@ -11,6 +11,11 @@ of what is there is a bump of `SCHEMA` (a rebuild); a build that only adds table
 see `index-migration.md`. The `hash-index.json` of earlier builds is litter,
 deleted after the first complete pass.
 
+What was deleted is no part of the index: `.valbum/deleted.json` (`DeletedPhotos`, #352) holds the
+hashes of everything purged or moved to the trash, so that the camera-roll sync does not bring it
+back. It **is** a truth and part of a backup. A hash is never taken out: the check asks it only for
+what the library does not hold, so an upload by hand or a restore needs no clean-up.
+
 The background pass runs in the executor started in `Main.createServer` — never by a test — and a
 folder whose sidecar stamp matches is not opened. The server's own edits write through:
 `HashCache.flush()` → `HashIndex.sidecarWritten` (upload, move, delete, replace-originals, the lazy

@@ -28,9 +28,14 @@ public class UploadCheckResult extends de.haumacher.msgbuf.data.AbstractDataObje
 	/** @see #getIndexed() */
 	private static final String INDEXED__PROP = "indexed";
 
+	/** @see #getDeleted() */
+	private static final String DELETED__PROP = "deleted";
+
 	private final java.util.List<de.haumacher.imageServer.shared.model.PresentFile> _present = new java.util.ArrayList<>();
 
 	private de.haumacher.imageServer.shared.model.IndexProgress _indexed = null;
+
+	private final java.util.List<de.haumacher.imageServer.shared.model.ContentHash> _deleted = new java.util.ArrayList<>();
 
 	/**
 	 * Creates a {@link UploadCheckResult} instance.
@@ -118,6 +123,54 @@ public class UploadCheckResult extends de.haumacher.msgbuf.data.AbstractDataObje
 		return _indexed != null;
 	}
 
+	/**
+	 * The asked contents the space does not hold because somebody deleted them from it, see issue
+	 * #352; never one of {@link #getPresent()}.
+	 *
+	 * <p>
+	 * A client that syncs a camera roll leaves them alone. An upload somebody asks for by hand sends
+	 * them all the same, and the server takes them. A share-link caller is told none.
+	 * </p>
+	 */
+	public final java.util.List<de.haumacher.imageServer.shared.model.ContentHash> getDeleted() {
+		return _deleted;
+	}
+
+	/**
+	 * @see #getDeleted()
+	 */
+	public de.haumacher.imageServer.shared.model.UploadCheckResult setDeleted(java.util.List<? extends de.haumacher.imageServer.shared.model.ContentHash> value) {
+		internalSetDeleted(value);
+		return this;
+	}
+
+	/** Internal setter for {@link #getDeleted()} without chain call utility. */
+	protected final void internalSetDeleted(java.util.List<? extends de.haumacher.imageServer.shared.model.ContentHash> value) {
+		if (value == null) throw new IllegalArgumentException("Property 'deleted' cannot be null.");
+		_deleted.clear();
+		_deleted.addAll(value);
+	}
+
+	/**
+	 * Adds a value to the {@link #getDeleted()} list.
+	 */
+	public de.haumacher.imageServer.shared.model.UploadCheckResult addDeleted(de.haumacher.imageServer.shared.model.ContentHash value) {
+		internalAddDeleted(value);
+		return this;
+	}
+
+	/** Implementation of {@link #addDeleted(de.haumacher.imageServer.shared.model.ContentHash)} without chain call utility. */
+	protected final void internalAddDeleted(de.haumacher.imageServer.shared.model.ContentHash value) {
+		_deleted.add(value);
+	}
+
+	/**
+	 * Removes a value from the {@link #getDeleted()} list.
+	 */
+	public final void removeDeleted(de.haumacher.imageServer.shared.model.ContentHash value) {
+		_deleted.remove(value);
+	}
+
 	/** Reads a new instance from the given reader. */
 	public static de.haumacher.imageServer.shared.model.UploadCheckResult readUploadCheckResult(de.haumacher.msgbuf.json.JsonReader in) throws java.io.IOException {
 		de.haumacher.imageServer.shared.model.UploadCheckResult result = new de.haumacher.imageServer.shared.model.UploadCheckResult();
@@ -143,6 +196,12 @@ public class UploadCheckResult extends de.haumacher.msgbuf.data.AbstractDataObje
 			out.name(INDEXED__PROP);
 			getIndexed().writeTo(out);
 		}
+		out.name(DELETED__PROP);
+		out.beginArray();
+		for (de.haumacher.imageServer.shared.model.ContentHash x : getDeleted()) {
+			x.writeTo(out);
+		}
+		out.endArray();
 	}
 
 	@Override
@@ -157,6 +216,14 @@ public class UploadCheckResult extends de.haumacher.msgbuf.data.AbstractDataObje
 			}
 			break;
 			case INDEXED__PROP: setIndexed(de.haumacher.imageServer.shared.model.IndexProgress.readIndexProgress(in)); break;
+			case DELETED__PROP: {
+				in.beginArray();
+				while (in.hasNext()) {
+					addDeleted(de.haumacher.imageServer.shared.model.ContentHash.readContentHash(in));
+				}
+				in.endArray();
+			}
+			break;
 			default: super.readField(in, field);
 		}
 	}

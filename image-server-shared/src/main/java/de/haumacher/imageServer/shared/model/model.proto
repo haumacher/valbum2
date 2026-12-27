@@ -2333,6 +2333,17 @@ message UploadCheckResult {
 	 * </p>
 	 */
 	IndexProgress indexed;
+
+	/**
+	 * The asked contents the space does not hold because somebody deleted them from it, see issue
+	 * #352; never one of {@link #present}.
+	 *
+	 * <p>
+	 * A client that syncs a camera roll leaves them alone. An upload somebody asks for by hand sends
+	 * them all the same, and the server takes them. A share-link caller is told none.
+	 * </p>
+	 */
+	repeated ContentHash deleted;
 }
 
 /**

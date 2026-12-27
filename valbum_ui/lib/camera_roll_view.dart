@@ -967,6 +967,9 @@ String _lastRunLine(CameraRollStatus status, AppLocalizations l10n) {
   if (targetNotice != null) {
     line = "$line ${noticeText(targetNotice, l10n)}";
   }
+  if (status.lastDeleted > 0) {
+    line = "$line ${l10n.cameraRollDeleted(status.lastDeleted)}";
+  }
   var skipped = status.lastSkipped;
   if (skipped.isEmpty) {
     return line;

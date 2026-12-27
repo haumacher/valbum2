@@ -463,6 +463,10 @@ class CameraRollStatus {
   final int lastStored;
   final int lastPresent;
 
+  /// How many photos the last successful run left out because somebody deleted
+  /// them from the library (issue #352).
+  final int lastDeleted;
+
   /// Where the photos the server already had are, when that is not the inbox
   /// itself (issue #118); empty otherwise.
   final List<String> lastPresentIn;
@@ -503,6 +507,7 @@ class CameraRollStatus {
     this.lastSuccess,
     this.lastStored = 0,
     this.lastPresent = 0,
+    this.lastDeleted = 0,
     this.lastPresentIn = const [],
     this.indexingDone,
     this.indexingTotal,
@@ -526,6 +531,7 @@ class CameraRollStatus {
           "lastSuccess": lastSuccess!.toUtc().toIso8601String(),
         "lastStored": lastStored,
         "lastPresent": lastPresent,
+        "lastDeleted": lastDeleted,
         "lastPresentIn": lastPresentIn,
         if (indexingDone != null) "indexingDone": indexingDone,
         if (indexingTotal != null) "indexingTotal": indexingTotal,
@@ -557,6 +563,7 @@ class CameraRollStatus {
       lastSuccess: time("lastSuccess"),
       lastStored: count("lastStored"),
       lastPresent: count("lastPresent"),
+      lastDeleted: count("lastDeleted"),
       lastPresentIn: names("lastPresentIn"),
       indexingDone: optional("indexingDone"),
       indexingTotal: optional("indexingTotal"),
@@ -592,6 +599,7 @@ class CameraRollStatus {
     DateTime? lastSuccess,
     int? lastStored,
     int? lastPresent,
+    int? lastDeleted,
     List<String>? lastPresentIn,
     int? indexingDone,
     int? indexingTotal,
@@ -608,6 +616,7 @@ class CameraRollStatus {
         lastSuccess: lastSuccess ?? this.lastSuccess,
         lastStored: lastStored ?? this.lastStored,
         lastPresent: lastPresent ?? this.lastPresent,
+        lastDeleted: lastDeleted ?? this.lastDeleted,
         lastPresentIn: lastPresentIn ?? this.lastPresentIn,
         // Like [message]: what a run is waiting for belongs to that run, so the
         // next transition clears it unless it says otherwise.
@@ -700,6 +709,7 @@ class SyncRunStats {
 class _Tally {
   int stored = 0;
   int present = 0;
+  int deleted = 0;
   final List<String> presentIn = [];
   final List<String> skipped = [];
   int transferred = 0;
@@ -711,6 +721,7 @@ class _Tally {
   void add(UploadSummary summary) {
     stored += summary.stored;
     present += summary.present;
+    deleted += summary.deleted;
     for (var refused in summary.refused) {
       if (!skipped.contains(refused.name)) {
         skipped.add(refused.name);
@@ -1551,6 +1562,7 @@ class CameraRollSync extends ChangeNotifier {
   Future<void> _runPasses(int passes) async {
     var stored = 0;
     var present = 0;
+    var deleted = 0;
     var presentIn = <String>[];
     var skipped = <String>[];
     AppNotice? targetNotice;
@@ -1562,6 +1574,7 @@ class CameraRollSync extends ChangeNotifier {
       if (status.phase == CameraRollPhase.idle) {
         stored += status.lastStored;
         present += status.lastPresent;
+        deleted += status.lastDeleted;
         presentIn.addAll(
             status.lastPresentIn.where((where) => !presentIn.contains(where)));
         skipped.addAll(
@@ -1578,6 +1591,7 @@ class CameraRollSync extends ChangeNotifier {
       _publish(_status.copyWith(
         lastStored: stored,
         lastPresent: present,
+        lastDeleted: deleted,
         lastPresentIn: presentIn,
         lastSkipped: skipped,
         targetNotice: targetNotice,
@@ -2016,7 +2030,7 @@ class CameraRollSync extends ChangeNotifier {
       return;
     }
     if (sources.isEmpty) {
-      _succeed(0, 0, const [], const [], route);
+      _succeed(_Tally(), route);
       return;
     }
     var tally = _Tally();
@@ -2091,8 +2105,7 @@ class CameraRollSync extends ChangeNotifier {
     if (fullScan) {
       await hashCache.retainOnly(seen);
     }
-    _succeed(
-        tally.stored, tally.present, tally.presentIn, tally.skipped, route);
+    _succeed(tally, route);
   }
 
   /// Transfers [pending], scanned from [source], and moves the album's
@@ -2183,6 +2196,9 @@ class CameraRollSync extends ChangeNotifier {
           if (hashes.containsKey(item.id)) item.id
       };
       Set<String>? known;
+      // Deleted from the library by somebody: passed over like what the server
+      // holds, and never brought back (issue #352).
+      var gone = <String>{};
       var checkedPath = route.path;
       if (fresh.isNotEmpty) {
         var checking = Stopwatch()..start();
@@ -2203,6 +2219,7 @@ class CameraRollSync extends ChangeNotifier {
             return false;
           }
           known = {for (var present in check.present) present.hash};
+          gone = {for (var deleted in check.deleted) deleted.hash};
           for (var present in check.present) {
             if (present.name.contains("/") &&
                 !tally.presentIn.contains(present.name)) {
@@ -2231,7 +2248,8 @@ class CameraRollSync extends ChangeNotifier {
       var bytes = 0;
       for (var item in chunk) {
         var send = fresh.contains(item.id) &&
-            (known == null || !known.contains(hashes[item.id]));
+            (known == null || !known.contains(hashes[item.id])) &&
+            !gone.contains(hashes[item.id]);
         if (send) {
           if (current.items.isNotEmpty &&
               (current.send.isEmpty ||
@@ -2264,6 +2282,7 @@ class CameraRollSync extends ChangeNotifier {
                 // Asked already, for this very path; a send that falls back
                 // to the inbox asks the inbox, see [UploadRoute.send].
                 checked: known != null && listEquals(path, checkedPath),
+                skipDeleted: true,
               ));
 
       var uploading = Stopwatch()..start();
@@ -2309,10 +2328,15 @@ class CameraRollSync extends ChangeNotifier {
           break;
         }
         var sent = {for (var item in segment.send) item.id};
-        tally.present += [
-          for (var item in segment.items)
-            if (fresh.contains(item.id) && !sent.contains(item.id)) item
-        ].length;
+        for (var item in segment.items) {
+          if (fresh.contains(item.id) && !sent.contains(item.id)) {
+            if (gone.contains(hashes[item.id])) {
+              tally.deleted++;
+            } else {
+              tally.present++;
+            }
+          }
+        }
         if (summary != null) {
           tally.add(summary);
         }
@@ -2437,6 +2461,7 @@ class CameraRollSync extends ChangeNotifier {
       }
       var stored = 0;
       var present = 0;
+      var deleted = 0;
       var presentIn = <String>[];
       var refused = <RefusedFile>[];
       var storedHashes = <String>[];
@@ -2448,6 +2473,7 @@ class CameraRollSync extends ChangeNotifier {
         }
         stored += summary.stored;
         present += summary.present;
+        deleted += summary.deleted;
         presentIn
             .addAll(summary.presentIn.where((p) => !presentIn.contains(p)));
         refused.addAll(summary.refused);
@@ -2461,6 +2487,7 @@ class CameraRollSync extends ChangeNotifier {
         indexed: indexed,
         refused: refused,
         storedHashes: storedHashes,
+        deleted: deleted,
       );
     }
   }
@@ -2539,13 +2566,7 @@ class CameraRollSync extends ChangeNotifier {
     });
   }
 
-  void _succeed(
-    int stored,
-    int present,
-    List<String> presentIn,
-    List<String> skipped,
-    UploadRoute route,
-  ) {
+  void _succeed(_Tally tally, UploadRoute route) {
     _attempt = 0;
     _retryable = false;
     _retryTimer?.cancel();
@@ -2553,10 +2574,11 @@ class CameraRollSync extends ChangeNotifier {
     _publish(CameraRollStatus(
       phase: CameraRollPhase.idle,
       lastSuccess: clock(),
-      lastStored: stored,
-      lastPresent: present,
-      lastPresentIn: presentIn,
-      lastSkipped: skipped,
+      lastStored: tally.stored,
+      lastPresent: tally.present,
+      lastDeleted: tally.deleted,
+      lastPresentIn: tally.presentIn,
+      lastSkipped: tally.skipped,
       targetNotice: route.notice,
       lastTarget: route.target?.name,
     ));

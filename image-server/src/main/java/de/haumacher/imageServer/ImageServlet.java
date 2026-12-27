@@ -140,6 +140,7 @@ import de.haumacher.imageServer.shared.model.UserList;
 import de.haumacher.imageServer.shared.model.UserPermission;
 import de.haumacher.imageServer.shared.ui.Settings;
 import de.haumacher.imageServer.shared.util.AlbumUtil;
+import de.haumacher.imageServer.upload.DeletedPhotos;
 import de.haumacher.imageServer.upload.HashCache;
 import de.haumacher.imageServer.upload.HashIndex;
 import de.haumacher.imageServer.upload.UploadFactory;
@@ -917,6 +918,9 @@ public class ImageServlet extends HttpServlet {
 	/** Who the photographs of this space are of, see issue #125. */
 	private final PeopleStore _people;
 
+	/** What was deleted from this space, see issue #352. */
+	private final DeletedPhotos _deletedPhotos;
+
 	/** The collections of this space, resolved through {@link #_index}, see issue #221. */
 	private final PhotoCollections _collections;
 
@@ -1136,6 +1140,7 @@ public class ImageServlet extends HttpServlet {
 		Inboxes.register(_basePath, _inbox);
 		boolean facesEnabled = config != null && config.isFacesEnabled();
 		_people = new PeopleStore(_basePath);
+		_deletedPhotos = new DeletedPhotos(_basePath, DeleteService.trashFolder(_basePath));
 		// The register has to exist before the cache does: a photograph that is analysed for the
 		// first time may name people, see FaceImport and issue #129. The zone is the space's: a
 		// photograph that does not say its own is dated in it, see issue #183.
@@ -3512,7 +3517,7 @@ public class ImageServlet extends HttpServlet {
 				: dryRun ? referencesRemoved(references) : removeReferences(folder, (AlbumInfo) collection, references);
 			// A photograph other albums show is kept there, see ReferencedOriginals: whether or not
 			// this caller may add to them, the photograph was shown there already.
-			result = new DeleteService(folder.getBasePath(), _cache, _collections).delete(folder, others, dryRun);
+			result = new DeleteService(folder.getBasePath(), _cache, _collections).remembering(_deletedPhotos).delete(folder, others, dryRun);
 			if (removed != null) {
 				result = inRequestOrder(names, result, removed);
 			}
@@ -4104,7 +4109,7 @@ public class ImageServlet extends HttpServlet {
 		MoveResult result;
 		try {
 			// A photograph other albums still reference is kept there, see ReferencedOriginals.
-			result = new DeleteService(folder.getBasePath(), _cache, _collections).purge(folder, dryRun);
+			result = new DeleteService(folder.getBasePath(), _cache, _collections).remembering(_deletedPhotos).purge(folder, dryRun);
 		} catch (MoveRefused ex) {
 			LOG.warning("Refusing to purge '" + context.request().getPathInfo() + "': " + ex.getMessage());
 			errorInfo(context, ex.getStatus(), ex.getMessage());
@@ -4337,6 +4342,12 @@ public class ImageServlet extends HttpServlet {
 	 * </p>
 	 *
 	 * <p>
+	 * What the space does not hold because it was deleted from it is said too
+	 * ({@link UploadCheckResult#getDeleted()}, issue #352), so that a sync does not bring it back.
+	 * Whoever uploads it by hand all the same is not kept from it.
+	 * </p>
+	 *
+	 * <p>
 	 * A share link is the exception and stays confined to the folder it was made for: a link sees
 	 * no more of the space than its folder, and that includes what it may learn about it.
 	 * </p>
@@ -4432,6 +4443,9 @@ public class ImageServlet extends HttpServlet {
 			}
 			if (name != null) {
 				result.addPresent(PresentFile.create().setHash(asked.getHash()).setName(name));
+			} else if (!confined && _deletedPhotos.contains(asked.getHash())) {
+				// Not here any more because somebody deleted it: the camera-roll sync leaves it alone.
+				result.addDeleted(ContentHash.create().setHash(asked.getHash()));
 			}
 		}
 

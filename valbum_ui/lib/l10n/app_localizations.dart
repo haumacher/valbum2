@@ -4011,6 +4011,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{One file with an unsupported format was skipped:} other{{count} files with an unsupported format were skipped:}} {names}.'**
   String cameraRollSkipped(String names, int count);
 
+  /// Added to the camera-roll status line: photos still on the phone that somebody deleted from the photo library before; the sync does not bring them back (issue #352)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One photo deleted earlier was skipped.} other{{count} photos deleted earlier were skipped.}}'**
+  String cameraRollDeleted(int count);
+
   /// Menu entry (in every main menu, and in a share link) opening the dialog that tells about the app and links to its GitHub page (issue #187). VAlbum is the app's name and stays as it is.
   ///
   /// In en, this message translates to:

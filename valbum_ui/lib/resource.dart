@@ -5327,10 +5327,20 @@ class UploadCheckResult extends _JsonObject {
 	///  </p>
 	IndexProgress? indexed;
 
+	///  The asked contents the space does not hold because somebody deleted them from it, see issue
+	///  #352; never one of {@link #present}.
+	/// 
+	///  <p>
+	///  A client that syncs a camera roll leaves them alone. An upload somebody asks for by hand sends
+	///  them all the same, and the server takes them. A share-link caller is told none.
+	///  </p>
+	List<ContentHash> deleted;
+
 	/// Creates a UploadCheckResult.
 	UploadCheckResult({
 			this.present = const [], 
 			this.indexed, 
+			this.deleted = const [], 
 	});
 
 	/// Parses a UploadCheckResult from a string source.
@@ -5368,6 +5378,19 @@ class UploadCheckResult extends _JsonObject {
 				indexed = json.tryNull() ? null : IndexProgress.read(json);
 				break;
 			}
+			case "deleted": {
+				json.expectArray();
+				deleted = [];
+				while (json.hasNext()) {
+					if (!json.tryNull()) {
+						var value = ContentHash.read(json);
+						if (value != null) {
+							deleted.add(value);
+						}
+					}
+				}
+				break;
+			}
 			default: super._readProperty(key, json);
 		}
 	}
@@ -5388,6 +5411,13 @@ class UploadCheckResult extends _JsonObject {
 			json.addKey("indexed");
 			_indexed.writeContent(json);
 		}
+
+		json.addKey("deleted");
+		json.startArray();
+		for (var _element in deleted) {
+			_element.writeContent(json);
+		}
+		json.endArray();
 	}
 
 }

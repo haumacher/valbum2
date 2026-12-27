@@ -342,6 +342,8 @@ public class TestRawPhotos extends ShareTestCase {
 				.collect(Collectors.toList());
 			assertTrue("Nothing generated of the pair is left: " + left, left.isEmpty());
 		}
+		assertEquals("Both are remembered as deleted, see issue #352.", 2,
+			read(_base.resolve(".valbum").resolve("deleted.json")).split("[0-9a-f]{64}", -1).length - 1);
 		assertFalse(read(dir.resolve(".hashes.json")).contains("IMG_1"));
 	}
 

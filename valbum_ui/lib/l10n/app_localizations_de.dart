@@ -2490,6 +2490,17 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String cameraRollDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zuvor gelöschte Fotos wurden übersprungen.',
+      one: 'Ein zuvor gelöschtes Foto wurde übersprungen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get aboutMenuEntry => 'Über VAlbum';
 
   @override

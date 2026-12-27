@@ -92,6 +92,12 @@ class Server {
   /// The hashes the server holds.
   final Set<String> known = {};
 
+  /// The hashes of the photos somebody deleted from the library.
+  final Set<String> deleted = {};
+
+  /// How many of the next checks fail.
+  int failChecks = 0;
+
   /// The file names of every accepted upload, one list per request.
   final List<List<String>> uploads = [];
 
@@ -117,12 +123,17 @@ class Server {
         }
         if (request.method == "POST") {
           device.counts.checks++;
+          if (failChecks > 0) {
+            failChecks--;
+            return http.Response("", 503);
+          }
           var asked = [
             for (var entry in (jsonDecode(request.body)["hashes"] as List))
               "${entry["hash"]}"
           ];
           return http.Response(
-              '{"present":[${asked.where(known.contains).map((hash) => '{"hash":"$hash","name":"x.jpg"}').join(",")}]}',
+              '{"present":[${asked.where(known.contains).map((hash) => '{"hash":"$hash","name":"x.jpg"}').join(",")}],'
+              '"deleted":[${asked.where((hash) => deleted.contains(hash) && !known.contains(hash)).map((hash) => '{"hash":"$hash"}').join(",")}]}',
               200);
         }
         if (request.method == "PUT") {

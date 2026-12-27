@@ -248,6 +248,18 @@ public class TestHashIndex extends ShareTestCase {
 			Files.exists(_base.resolve(SharingFixture.PUBLIC).resolve(HashCache.FILE_NAME)));
 	}
 
+	/** What was deleted from the space is told a member, never a share link, see issue #352. */
+	public void testAShareLinkIsToldNothingAboutDeletedPhotos() throws Exception {
+		index();
+		String hash = "ab".repeat(32);
+		servlet();
+		Files.writeString(_base.resolve(".valbum").resolve("deleted.json"),
+			"{\"version\":1,\"hashes\":[\"" + hash + "\"]}");
+
+		assertEquals(1, check(INBOX, SharingFixture.ALICE, hash).getDeleted().size());
+		assertEquals(0, check("/", shareToken(), hash).getDeleted().size());
+	}
+
 	// --- Helpers. ---
 
 	/** Runs the whole background pass of the servlet's space in this thread. */
