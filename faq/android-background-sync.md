@@ -56,3 +56,7 @@ not show (verified against work-runtime 2.11.2 bytecode and workmanager_android 
   limits `dataSync` to six hours a day. An expedited job alone is sure of about one minute; the
   upload asks for the `dataSync` foreground work to go on longer, which works from the app on the
   screen. From the background, a long upload may be stopped and continues with the next run.
+- **`photo_manager` filters and orders by `DATE_ADDED` but reports `DATE_TAKEN`** (`createDateTime`,
+  Android 10+). A position made of the reported date left photos out for good (#350): 500 photos
+  copied onto a phone answer every scan from there on. The sync's position is `PhotoItem.addedAt`,
+  asked of the app's own `media_location` plugin; never compare it with `takenAt`.

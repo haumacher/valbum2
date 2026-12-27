@@ -78,11 +78,19 @@ class PhotoItem {
   /// The file name to announce to the server, e.g. `IMG_0417.JPG`.
   final String name;
 
-  /// When the photo was taken.
+  /// When the photo was taken, which is what a person sorts photos by.
   ///
-  /// The watermark of the sync is a taken-at stamp, so this is what orders the
-  /// items, see [PhotoLibrary.itemsSince].
+  /// Never the position of the sync, see [addedAt].
   final DateTime takenAt;
+
+  /// The date the library finds and orders the item by, see
+  /// [PhotoLibrary.itemsSince]: when it arrived on the device where the
+  /// platform keeps that (Android), else [takenAt].
+  ///
+  /// The watermark of the sync is such a stamp. It must be the very date the
+  /// library filters by: with any other one a bounded scan answers the same
+  /// items for ever, or passes over some (issue #350).
+  final DateTime addedAt;
 
   /// The number of bytes [openRead] produces.
   final int length;
@@ -111,9 +119,10 @@ class PhotoItem {
     required this.takenAt,
     required this.length,
     required this.openRead,
+    DateTime? addedAt,
     this.modifiedAt,
     this.filePath,
-  });
+  }) : addedAt = addedAt ?? takenAt;
 
   /// The upload of this item.
   UploadFile get upload =>
@@ -199,7 +208,8 @@ abstract class PhotoLibrary {
   /// text, see [PhotoLibraryException.error].
   Object? get accessError => null;
 
-  /// The items taken at or after [since], oldest first.
+  /// The items whose [PhotoItem.addedAt] is at or after [since], in the order
+  /// of that date.
   ///
   /// `null` asks from the beginning of time: that is what a freshly installed
   /// app does. The bound is inclusive, so the newest item of the previous run
@@ -224,6 +234,11 @@ abstract class PhotoLibrary {
   /// full phone starts transferring before it has described ten thousand
   /// photos; the sync then knows that a full answer may have left more behind
   /// and scans again after the watermark advanced.
+  ///
+  /// Such an answer never ends between two items of the same
+  /// [PhotoItem.addedAt], and the items at the bound itself do not count: it
+  /// may be longer than this, and it always leads past the bound (issue
+  /// #350).
   int get scanLimit => 0;
 
   /// The albums of the device, the fullest one first (issue #64).
@@ -351,9 +366,9 @@ class FakePhotoLibrary extends PhotoLibrary {
     }
     var result = [
       for (var item in candidates)
-        if (since == null || !item.takenAt.isBefore(since)) item
+        if (since == null || !item.addedAt.isBefore(since)) item
     ];
-    result.sort((a, b) => a.takenAt.compareTo(b.takenAt));
+    result.sort((a, b) => a.addedAt.compareTo(b.addedAt));
     return result;
   }
 
@@ -420,12 +435,14 @@ PhotoItem fakePhoto(
   List<int> contents, {
   required DateTime takenAt,
   String? id,
+  DateTime? addedAt,
   DateTime? modifiedAt,
 }) =>
     PhotoItem(
       id: id ?? name,
       name: name,
       takenAt: takenAt,
+      addedAt: addedAt,
       length: contents.length,
       openRead: () => Stream.value(contents),
       modifiedAt: modifiedAt,

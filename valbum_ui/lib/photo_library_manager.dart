@@ -101,11 +101,24 @@ class PhotoManagerLibrary extends PhotoLibrary {
   /// replaces it.
   final Future<MediaAccess> Function() photoAccess;
 
+  /// When the media with the given ids were added to the device, by id; an id
+  /// that is gone meanwhile is missing from the answer. `null` where the
+  /// platform finds photos by the date they were taken.
+  ///
+  /// `photo_manager` filters and orders by MediaStore's `DATE_ADDED` on
+  /// Android, but the date it reports of an asset is `DATE_TAKEN`; so the one
+  /// the sync's position needs is asked of the app's own plugin
+  /// (`packages/media_location`), see issue #350. A test replaces it.
+  final Future<Map<String, DateTime>> Function(List<String> ids)? addedDates;
+
   PhotoManagerLibrary({
     this.interactive = true,
     Future<bool> Function()? locationGranted,
     Future<MediaAccess> Function()? photoAccess,
-  })  : locationGranted = locationGranted ?? _deviceLocationGranted,
+    Future<Map<String, DateTime>> Function(List<String> ids)? addedDates,
+  })  : addedDates =
+            addedDates ?? (Platform.isAndroid ? readMediaAddedDates : null),
+        locationGranted = locationGranted ?? _deviceLocationGranted,
         photoAccess = photoAccess ?? _devicePhotoAccess;
 
   /// The device's answer: asked on Android, where the position is redacted
@@ -228,6 +241,7 @@ class PhotoManagerLibrary extends PhotoLibrary {
           filterOption: filter,
           type: RequestType.common,
         ),
+        since,
       );
     }
 
@@ -252,6 +266,7 @@ class PhotoManagerLibrary extends PhotoLibrary {
       }
       for (var item in await _paged(
         (page) => bounded.getAssetListPaged(page: page, size: _pageSize),
+        since,
         limit: photoScanLimit - result.length,
       )) {
         // A photo can lie in two of the chosen albums; it is one item.
@@ -263,29 +278,49 @@ class PhotoManagerLibrary extends PhotoLibrary {
         break;
       }
     }
-    result.sort((a, b) => a.takenAt.compareTo(b.takenAt));
+    result.sort((a, b) => a.addedAt.compareTo(b.addedAt));
     return result;
   }
 
-  /// The items of a paged source, at most [limit] of them.
+  /// The items of a paged source that is bounded by [since] and ordered by
+  /// the date of [PhotoItem.addedAt].
+  ///
+  /// Ends after [limit] items, but never between two of the same date, and
+  /// without counting the ones at [since] itself: the sync's position is a
+  /// date, so an answer that ended there could not be continued — hundreds of
+  /// photos copied in one second would be all it ever got (issue #350).
   Future<List<PhotoItem>> _paged(
-    Future<List<AssetEntity>> Function(int page) page, {
+    Future<List<AssetEntity>> Function(int page) page,
+    DateTime? since, {
     int limit = photoScanLimit,
   }) async {
     var result = <PhotoItem>[];
-    for (var index = 0; result.length < limit; index++) {
+    var counted = 0;
+    DateTime? last;
+    for (var index = 0;; index++) {
       var assets = await page(index);
+      var dates = assets.isEmpty
+          ? null
+          : await addedDates?.call([for (var asset in assets) asset.id]);
       for (var asset in assets) {
-        result.add(await _item(asset));
-        if (result.length >= limit) {
-          break;
+        var addedAt = dates == null ? asset.createDateTime : dates[asset.id];
+        if (addedAt == null) {
+          // Deleted since the page was read.
+          continue;
         }
+        if (counted >= limit && !addedAt.isAtSameMomentAs(last!)) {
+          return result;
+        }
+        if (since == null || addedAt.isAfter(since)) {
+          counted++;
+        }
+        last = addedAt;
+        result.add(await _item(asset, addedAt: addedAt));
       }
       if (assets.length < _pageSize) {
-        break;
+        return result;
       }
     }
-    return result;
   }
 
   /// The album of the given [PhotoAlbum.id], `null` where the device has none
@@ -406,12 +441,13 @@ class PhotoManagerLibrary extends PhotoLibrary {
   ///
   /// The contents are opened lazily: an asset that lives in iCloud is fetched
   /// when it is transferred, not while the library is scanned.
-  Future<PhotoItem> _item(AssetEntity asset) async {
+  Future<PhotoItem> _item(AssetEntity asset, {DateTime? addedAt}) async {
     var name = asset.title ?? await asset.titleAsync;
     return PhotoItem(
       id: asset.id,
       name: name.isEmpty ? "${asset.id}.jpg" : name,
       takenAt: asset.createDateTime,
+      addedAt: addedAt,
       length: await asset.fileSize,
       openRead: () => _read(asset),
       // Seconds, as the platform keeps it; absent means "never cached", see

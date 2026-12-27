@@ -3,10 +3,16 @@ package de.haumacher.valbum.media_location;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.os.Build;
+import android.provider.MediaStore;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.MethodCall;
@@ -14,7 +20,8 @@ import io.flutter.plugin.common.MethodChannel;
 
 /**
  * Answers which media permissions the app holds: {@code ACCESS_MEDIA_LOCATION} (issue #169), and
- * whether the photos and videos may be read at all.
+ * whether the photos and videos may be read at all; and when they were added to the device (issue
+ * #350), which {@code photo_manager} filters by but does not report.
  *
  * <p>
  * A {@link FlutterPlugin} and nothing more — no {@code ActivityAware} — because both questions
@@ -43,6 +50,8 @@ public class MediaLocationPlugin implements FlutterPlugin, MethodChannel.MethodC
 	private static final String IS_GRANTED = "isGranted";
 
 	private static final String MEDIA_ACCESS = "mediaAccess";
+
+	private static final String ADDED_DATES = "addedDates";
 
 	/** The app may read every photo and video. */
 	private static final String FULL = "full";
@@ -95,6 +104,8 @@ public class MediaLocationPlugin implements FlutterPlugin, MethodChannel.MethodC
 				result.success(isLocationGranted(context));
 			} else if (MEDIA_ACCESS.equals(call.method)) {
 				result.success(mediaAccess(context));
+			} else if (ADDED_DATES.equals(call.method)) {
+				result.success(addedDates(context, call.arguments()));
 			} else {
 				result.notImplemented();
 			}
@@ -139,6 +150,38 @@ public class MediaLocationPlugin implements FlutterPlugin, MethodChannel.MethodC
 			return held(context, READ_MEDIA_IMAGES) && held(context, READ_MEDIA_VIDEO) ? FULL : NONE;
 		}
 		return held(context, Manifest.permission.READ_EXTERNAL_STORAGE) ? FULL : NONE;
+	}
+
+	/**
+	 * {@code DATE_ADDED} (seconds) of the media with the given ids, by id; an id that is not there
+	 * is missing.
+	 *
+	 * <p>
+	 * Asked for one page of a scan at a time, which bounds the number of query arguments.
+	 * </p>
+	 */
+	private static Map<String, Long> addedDates(Context context, List<String> ids) {
+		Map<String, Long> result = new HashMap<>();
+		if (ids == null || ids.isEmpty()) {
+			return result;
+		}
+		StringBuilder selection = new StringBuilder(MediaStore.MediaColumns._ID).append(" IN (?");
+		for (int n = 1; n < ids.size(); n++) {
+			selection.append(",?");
+		}
+		selection.append(")");
+		String[] columns = { MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED };
+		try (Cursor cursor = context.getContentResolver().query(
+			MediaStore.Files.getContentUri("external"), columns, selection.toString(),
+			ids.toArray(new String[0]), null)) {
+			if (cursor == null) {
+				throw new IllegalStateException("MediaStore answered no cursor.");
+			}
+			while (cursor.moveToNext()) {
+				result.put(cursor.getString(0), cursor.getLong(1));
+			}
+		}
+		return result;
 	}
 
 	private static boolean held(Context context, String permission) {

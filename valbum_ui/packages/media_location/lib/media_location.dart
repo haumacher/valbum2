@@ -1,5 +1,6 @@
 /// Which media permissions this app holds: whether it may read where the
-/// photos were taken (issue #169), and whether it may read them at all.
+/// photos were taken (issue #169), and whether it may read them at all; and
+/// when they were added to the device (issue #350).
 ///
 /// Since Android 10 the media provider hands an app without
 /// `ACCESS_MEDIA_LOCATION` a copy of every photograph with its position
@@ -70,4 +71,32 @@ Future<MediaAccess> readMediaAccess() async {
   throw FormatException(
     "media_location answered '$answer' to $mediaAccessMethod",
   );
+}
+
+/// The method of [mediaLocationChannel] behind [readMediaAddedDates].
+const String mediaAddedDatesMethod = "addedDates";
+
+/// When the photos and videos with the given MediaStore [ids] were added to
+/// the device, by id (issue #350); an id that is not there is missing.
+///
+/// `photo_manager` filters and orders by this date (`DATE_ADDED`) but reports
+/// the date a photo was taken. Only to be asked on Android: no other platform
+/// implements the channel.
+Future<Map<String, DateTime>> readMediaAddedDates(List<String> ids) async {
+  var seconds = await mediaLocationChannel.invokeMapMethod<String, int>(
+    mediaAddedDatesMethod,
+    ids,
+  );
+  if (seconds == null) {
+    throw const FormatException(
+      "media_location answered nothing to $mediaAddedDatesMethod",
+    );
+  }
+  return {
+    for (var entry in seconds.entries)
+      entry.key: DateTime.fromMillisecondsSinceEpoch(
+        entry.value * 1000,
+        isUtc: true,
+      ),
+  };
 }

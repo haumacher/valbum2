@@ -293,10 +293,10 @@ void main() {
       );
       expect(
         config.markOf("cam").since,
-        DateTime.utc(2026, 3, 1, 12, 5),
-        reason: "the single watermark carries over to the camera album",
+        isNull,
+        reason: "a position by the date taken is not trusted (issue #350)",
       );
-      expect(config.markOf("cam").done, ["a.jpg"]);
+      expect(config.markOf("cam").done, isEmpty);
     });
 
     test('round-trips the ticks and the per-album marks', () async {

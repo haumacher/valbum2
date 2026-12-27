@@ -8,7 +8,7 @@
 ///
 /// * a **trigger** (the library's change stream, the periodic scan, app
 ///   start-up, or the user's "Sync now") asks for a run;
-/// * a run asks the library for everything taken at or after the *watermark*
+/// * a run asks the library for everything added at or after the *watermark*
 ///   ([CameraRollConfig.since]), drops the ids it already handled
 ///   ([CameraRollConfig.done]), and hands the rest to
 ///   [VAlbumClient.uploadNew] in batches;
@@ -75,14 +75,14 @@ const AppNotice guestNoSpaceNotice = GuestHasNoSpace();
 /// was ticked (issue #117).
 @immutable
 class SourceMark {
-  /// The taken-at stamp of the newest item of this album that was handled,
+  /// The [PhotoItem.addedAt] of the newest item of this album that was handled,
   /// `null` while the album was never scanned — which asks for all of it.
   final DateTime? since;
 
   /// The ids of the handled items that carry exactly [since] as their
-  /// taken-at stamp.
+  /// [PhotoItem.addedAt].
   ///
-  /// Two photos taken in the same second must not make the sync choose
+  /// Two photos added in the same second must not make the sync choose
   /// between uploading one twice and skipping the other, so a mark is a stamp
   /// *plus* the ids at that stamp.
   final List<String> done;
@@ -152,17 +152,17 @@ class CameraRollConfig {
   /// real money, so the safe answer is the one an app that was updated gets.
   final bool wifiOnly;
 
-  /// The taken-at stamp of the newest item that was handled, `null` before the
-  /// first run.
+  /// The [PhotoItem.addedAt] of the newest item that was handled, `null`
+  /// before the first run.
   ///
   /// The next run asks the library for everything from here on — inclusively,
   /// so the newest handled item shows up again and is recognised by [done].
   final DateTime? since;
 
   /// The ids of the items already handled that carry exactly [since] as their
-  /// taken-at stamp.
+  /// [PhotoItem.addedAt].
   ///
-  /// Two photos taken in the same second must not make the sync choose between
+  /// Two photos added in the same second must not make the sync choose between
   /// uploading one twice and skipping the other, so the watermark is a stamp
   /// *plus* the ids at that stamp.
   final List<String> done;
@@ -243,9 +243,14 @@ class CameraRollConfig {
         marks: marks ?? this.marks,
       );
 
+  /// What the stored positions ([since], [marks]) count by: the date a photo
+  /// was added to the device, see [PhotoItem.addedAt].
+  static const String positionByAdded = "added";
+
   /// This configuration as the JSON blob the store keeps.
   String toJson() => jsonEncode({
         "enabled": enabled,
+        "position": positionByAdded,
         "wifiOnly": wifiOnly,
         if (syncWhileIndexing) "syncWhileIndexing": true,
         if (since != null) "since": since!.toUtc().toIso8601String(),
@@ -266,6 +271,12 @@ class CameraRollConfig {
   /// The `inbox` an app before issue #226 stored is ignored: the server names
   /// the one inbox of the space, see [CallerInfo.inbox].
   ///
+  /// The positions of a store written before issue #350 count by the date a
+  /// photo was taken and may lie past photos that were never handled. They are
+  /// dropped, so every watched album is scanned once from its beginning; the
+  /// hashes are remembered and the server is asked first, so nothing it holds
+  /// is sent again.
+  ///
   /// A text that is no configuration reads as [disabled] — and is handed to
   /// [onError], since a sync that switched itself off must say why somewhere.
   static CameraRollConfig parse(
@@ -280,7 +291,8 @@ class CameraRollConfig {
       if (json is! Map) {
         throw FormatException("not a JSON object", text);
       }
-      var since = json["since"];
+      var positioned = json["position"] == positionByAdded;
+      var since = positioned ? json["since"] : null;
       return CameraRollConfig(
         enabled: json["enabled"] == true,
         // Absent means on: a store from before issue #36 must not start
@@ -290,7 +302,10 @@ class CameraRollConfig {
         // against an index that cannot yet answer for the whole library.
         syncWhileIndexing: json["syncWhileIndexing"] == true,
         since: since is String ? DateTime.tryParse(since) : null,
-        done: [for (var id in (json["done"] as List? ?? [])) "$id"],
+        done: [
+          if (positioned)
+            for (var id in (json["done"] as List? ?? [])) "$id"
+        ],
         // Absent means "the camera album" (issue #117), which only the device
         // can name; a missing list is therefore kept missing rather than read
         // as "nothing" or as "everything", see [sourcesOf].
@@ -298,8 +313,9 @@ class CameraRollConfig {
             ? [for (var id in (json["sources"] as List)) "$id"]
             : null,
         marks: {
-          for (var entry in (json["marks"] as Map? ?? {}).entries)
-            "${entry.key}": SourceMark.parse(entry.value)
+          if (positioned)
+            for (var entry in (json["marks"] as Map? ?? {}).entries)
+              "${entry.key}": SourceMark.parse(entry.value)
         },
       );
     } catch (error) {
@@ -2496,7 +2512,7 @@ class CameraRollSync extends ChangeNotifier {
 
   /// Records that [batch], scanned from [source], was accepted by the server.
   ///
-  /// The album's watermark becomes the newest taken-at stamp handled so far;
+  /// The album's watermark becomes the newest [PhotoItem.addedAt] handled so far;
   /// the ids kept beside it are exactly those at that stamp — the older ones
   /// can never be offered again, because the next scan of this album starts
   /// at its watermark.
@@ -2505,8 +2521,8 @@ class CameraRollSync extends ChangeNotifier {
       var previous = config.markOf(source);
       var stamp = previous.since;
       for (var item in batch) {
-        if (stamp == null || item.takenAt.isAfter(stamp)) {
-          stamp = item.takenAt;
+        if (stamp == null || item.addedAt.isAfter(stamp)) {
+          stamp = item.addedAt;
         }
       }
       var kept = <String>{
@@ -2514,7 +2530,7 @@ class CameraRollSync extends ChangeNotifier {
         // survive only while that watermark is still the current one.
         if (stamp == previous.since) ...previous.done,
         for (var item in batch)
-          if (item.takenAt == stamp) item.id,
+          if (stamp != null && item.addedAt.isAtSameMomentAs(stamp)) item.id,
       };
       return config.withMark(
         source,

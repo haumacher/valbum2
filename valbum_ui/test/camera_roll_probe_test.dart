@@ -255,7 +255,8 @@ void main() {
 
   test('an unknown key in the stored blob does not lose the rest', () {
     var config = CameraRollConfig.parse(
-      '{"enabled":true,"inbox":["a","b"],"since":"2026-03-01T12:05:00.000Z",'
+      '{"enabled":true,"inbox":["a","b"],"position":"added",'
+      '"since":"2026-03-01T12:05:00.000Z",'
       '"done":["x"],"somethingNew":42}',
     );
 
