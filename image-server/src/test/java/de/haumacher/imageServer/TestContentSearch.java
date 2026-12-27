@@ -763,6 +763,8 @@ public class TestContentSearch extends TestCase {
 			assertTrue("The new photo is described.", System.currentTimeMillis() < end);
 			Thread.sleep(50);
 		}
+		// It is counted as described a moment before its unit leaves the queue.
+		awaitCatchUp();
 		assertEquals(0, status().getContentRemaining());
 	}
 
